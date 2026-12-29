@@ -168,7 +168,8 @@ db-up:
 	  docker rm -f $(PG_NAME) >/dev/null 2>&1; \
 	  docker run -d --name $(PG_NAME) -p 55432:5432 -e POSTGRES_PASSWORD=devpw postgres:17 >/dev/null; \
 	fi
-	@until docker exec $(PG_NAME) pg_isready -U postgres >/dev/null 2>&1; do sleep 0.3; done
+	@# Over TCP: a new container first runs a socket-only server, then restarts.
+	@until docker exec $(PG_NAME) pg_isready -h 127.0.0.1 -U postgres >/dev/null 2>&1; do sleep 0.3; done
 	@docker exec $(PG_NAME) psql -U postgres -tAc "SELECT 1 FROM pg_database WHERE datname='canopy_t02'" | grep -q 1 \
 	  || docker exec $(PG_NAME) psql -U postgres -c "CREATE DATABASE canopy_t02"
 	@echo "db-up: $(PG_NAME) ready (dsn: $(PGTEST_DSN))"

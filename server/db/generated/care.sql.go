@@ -1795,21 +1795,26 @@ func (q *Queries) ListEnabledCarePlans(ctx context.Context) ([]CarePlan, error) 
 }
 
 const listLocationsWithCoordinates = `-- name: ListLocationsWithCoordinates :many
-SELECT id, workspace_id, latitude, longitude FROM locations
-WHERE latitude IS NOT NULL AND longitude IS NOT NULL
-ORDER BY workspace_id, id
+SELECT l.id, l.workspace_id,
+  (CASE WHEN l.latitude IS NOT NULL AND l.longitude IS NOT NULL THEN l.latitude ELSE w.latitude END)::numeric AS latitude,
+  (CASE WHEN l.latitude IS NOT NULL AND l.longitude IS NOT NULL THEN l.longitude ELSE w.longitude END)::numeric AS longitude
+FROM locations l JOIN workspace w ON w.id = l.workspace_id
+WHERE (l.latitude IS NOT NULL AND l.longitude IS NOT NULL)
+   OR (w.latitude IS NOT NULL AND w.longitude IS NOT NULL)
+ORDER BY l.workspace_id, l.id
 `
 
 type ListLocationsWithCoordinatesRow struct {
 	ID          pgtype.UUID
 	WorkspaceID pgtype.UUID
-	Latitude    *pgtype.Numeric
-	Longitude   *pgtype.Numeric
+	Latitude    pgtype.Numeric
+	Longitude   pgtype.Numeric
 }
 
 // Weather opt-in surface: only locations whose owner entered coordinates
 // are ever fetched (03: "Approximate, private, user-entered"). Stable
-// order keeps worker runs deterministic for tests.
+// order keeps worker runs deterministic for tests. A place without its own
+// coordinates uses the garden location the owner entered in Settings.
 func (q *Queries) ListLocationsWithCoordinates(ctx context.Context) ([]ListLocationsWithCoordinatesRow, error) {
 	rows, err := q.db.Query(ctx, listLocationsWithCoordinates)
 	if err != nil {

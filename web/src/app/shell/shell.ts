@@ -11,6 +11,7 @@ import { UiToastRegion } from '../ui/toast';
 /** Human route names for the topbar breadcrumb. Never a UUID or session value. */
 const ROUTE_LABELS: Record<string, string> = {
   '': 'Today',
+  watch: 'Garden watch',
   plants: 'Plants',
   'plants/new': 'New plant',
   journal: 'Journal',
@@ -49,7 +50,7 @@ export function routeLabelFor(url: string): string {
     case 'care':
       return rest[0] === 'plan' ? 'Care plan' : 'Care';
     default:
-      return ROUTE_LABELS[section] ?? 'Today';
+      return ROUTE_LABELS[section] ?? 'Page not found';
   }
 }
 
@@ -70,6 +71,7 @@ export class AppShell {
   private readonly session = inject(SessionService);
   private readonly router = inject(Router);
 
+  private path = this.router.url.split(/[?#]/)[0];
   protected readonly routeLabel = signal(routeLabelFor(this.router.url));
 
   constructor() {
@@ -79,7 +81,13 @@ export class AppShell {
         filter((ev): ev is NavigationEnd => ev instanceof NavigationEnd),
         takeUntilDestroyed(),
       )
-      .subscribe((ev) => this.routeLabel.set(routeLabelFor(ev.urlAfterRedirects)));
+      .subscribe((ev) => {
+        this.routeLabel.set(routeLabelFor(ev.urlAfterRedirects));
+        // A new page starts at its top; tab and filter changes keep their place.
+        const path = ev.urlAfterRedirects.split(/[?#]/)[0];
+        if (path !== this.path && !ev.urlAfterRedirects.includes('#')) window.scrollTo(0, 0);
+        this.path = path;
+      });
 
     // A 401 from any GraphQL call (session.markExpired) flips state to 'anon'
     // with ended 'expired', but nothing navigates: a busy/dirty modal route
@@ -95,6 +103,12 @@ export class AppShell {
         });
       }
     });
+  }
+
+  protected skip(ev: Event): void {
+    // <base href="/"> would turn a bare #main link into a trip home.
+    ev.preventDefault();
+    document.getElementById('main')?.focus();
   }
 
   protected async signOut(): Promise<void> {

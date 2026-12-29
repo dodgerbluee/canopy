@@ -9,10 +9,15 @@ import {
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
-import { GardenKnowledgeDocument, RefreshGardenKnowledgeDocument } from '@canopy/contracts';
+import {
+  GardenKnowledgeDocument,
+  GardenWatchDocument,
+  RefreshGardenKnowledgeDocument,
+} from '@canopy/contracts';
 import { GraphQLClient } from '../../core/graphql/client';
 import { UiEntryDialog } from '../../ui/entry-dialog';
 import { UiIcon, type UiIconName } from '../../ui/icon';
+import { counted } from '../../ui/counted';
 import { resultData } from '../calendar/calendar-data';
 import { YearPlantings } from '../planning/year-plantings';
 import { GardenOverview } from './garden-overview';
@@ -95,6 +100,8 @@ export class SeasonsPage {
   private readonly refreshKeys = new Map<string, string>();
   readonly chatDialog = viewChild<GardenChatDialog>('chatDialog');
   readonly chatOpen = signal(false);
+  /** Why chat cannot run. Empty while unknown: the chat explains itself then. */
+  readonly chatUnavailable = signal('');
   readonly brokenImages = signal(new Set<string>());
   readonly ready = computed(
     () => this.garden()?.plants.filter((p) => p.state === 'READY').length ?? 0,
@@ -130,6 +137,16 @@ export class SeasonsPage {
       clearTimeout(this.timer);
     });
     void this.load();
+    void this.loadChatStatus();
+  }
+  /** Chat needs a model, not regional guidance, so it has its own check. */
+  private async loadChatStatus(): Promise<void> {
+    try {
+      const { gardenWatch } = resultData(await this.gql.query(GardenWatchDocument, {}));
+      if (this.alive) this.chatUnavailable.set(gardenWatch.settings.briefUnavailableReason ?? '');
+    } catch {
+      // Unknown is not unavailable.
+    }
   }
   async load(background = false): Promise<void> {
     const n = ++this.generation;
@@ -160,7 +177,6 @@ export class SeasonsPage {
     const year = this.year() + offset;
     if (year < 1900 || year > 2200) return;
     this.year.set(year);
-    this.chatDialog()?.reset();
     void this.load();
   }
   toggle(kind: string): void {
@@ -204,7 +220,11 @@ export class SeasonsPage {
     const water = records.reduce((n, r) => n + r.waterings, 0),
       photos = records.reduce((n, r) => n + r.photos, 0),
       harvests = records.reduce((n, r) => n + r.harvests, 0);
-    return `${water} waterings · ${photos} photos · ${harvests} harvest logs`;
+    return [
+      counted(water, 'watering'),
+      counted(photos, 'photo'),
+      counted(harvests, 'harvest log'),
+    ].join(' · ');
   }
   async refresh(plantId?: string): Promise<void> {
     if (this.refreshing()) return;

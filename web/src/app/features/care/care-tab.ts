@@ -27,6 +27,7 @@ import {
   type AgendaItem,
   type PlanFields,
   type PlanRule,
+  ruleLabel,
 } from './care-view';
 
 /**
@@ -75,7 +76,7 @@ import {
         </div>
         <p class="caption" style="margin:var(--sp-2) 0 0">
           {{ plan()!.enabled ? 'Enabled' : 'Paused' }} · dates computed in {{ plan()!.timezone }} ·
-          notifications at {{ plan()!.notificationTime }} · rev {{ plan()!.revision }}
+          reminders at {{ plan()!.notificationTime }}
         </p>
       </section>
 
@@ -89,7 +90,7 @@ import {
           @for (r of rules(); track r.ruleKey) {
             <div style="border-top:1px solid var(--border-decorative); padding:var(--sp-3) 0">
               <strong class="small"
-                >{{ r.ruleKey }}
+                >{{ ruleLabel(r.ruleKey) }}
                 <span class="caption">
                   ·
                   {{
@@ -132,7 +133,7 @@ import {
                   @for (o of g.items; track o.id) {
                     <li class="card" [class.is-check]="isCheck(o)">
                       <div class="row spread wrap">
-                        <strong class="small">{{ o.ruleKey }}</strong>
+                        <strong class="small">{{ ruleLabel(o.ruleKey) }}</strong>
                         <span class="row wrap">
                           <span class="badge" [class.badge-check]="isCheck(o)">{{
                             kindLabel(o)
@@ -171,6 +172,7 @@ import {
   ],
 })
 export class CareTab implements OnInit, OnDestroy {
+  protected readonly ruleLabel = ruleLabel;
   readonly plantId = input.required<string>();
 
   private readonly gql = inject(GraphQLClient);

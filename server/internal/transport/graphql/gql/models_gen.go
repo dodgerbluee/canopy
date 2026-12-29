@@ -96,6 +96,11 @@ type AIFeatureBindingInput struct {
 	ExpectedRevision int                 `json:"expectedRevision"`
 }
 
+type AIModelsPayload struct {
+	Models   []string           `json:"models"`
+	Problems []*MutationProblem `json:"problems"`
+}
+
 type AcceptSuggestionInput struct {
 	SuggestionID string `json:"suggestionId"`
 	// Exact suggestion version (03: acceptSuggestion references the exact suggestion version).
@@ -388,6 +393,20 @@ type AttachReceiptPayload struct {
 	ClientMutationID *string            `json:"clientMutationId,omitempty"`
 }
 
+type BriefLookout struct {
+	Title      string        `json:"title"`
+	Why        string        `json:"why"`
+	Action     string        `json:"action"`
+	Severity   WatchSeverity `json:"severity"`
+	SignalKeys []string      `json:"signalKeys"`
+	PlantIds   []string      `json:"plantIds"`
+}
+
+type BriefTrend struct {
+	Text       string   `json:"text"`
+	SignalKeys []string `json:"signalKeys"`
+}
+
 // Calendar days use workspace timezone; photos appear on their recorded capture date. Unknown/upload-fallback capture dates are excluded.
 type CalendarEvent struct {
 	ID           string            `json:"id"`
@@ -596,6 +615,18 @@ type ChangePlantingPlanStateInput struct {
 	ExpectedRevision int    `json:"expectedRevision"`
 	// Cancel/restore use their dedicated commands; legal transitions are frozen in PLAN01-contract-change.md.
 	State PlantingPlanState `json:"state"`
+}
+
+// url is set for published regional guidance.
+type ChatSource struct {
+	Key  string  `json:"key"`
+	Text string  `json:"text"`
+	URL  *string `json:"url,omitempty"`
+}
+
+type ChatTurnInput struct {
+	Mine bool   `json:"mine"`
+	Text string `json:"text"`
 }
 
 type Citation struct {
@@ -955,6 +986,27 @@ type GardenAnswer struct {
 	PlantIds []string        `json:"plantIds"`
 }
 
+type GardenBrief struct {
+	ID        string           `json:"id"`
+	Day       scalars.Date     `json:"day"`
+	Headline  string           `json:"headline"`
+	Summary   string           `json:"summary"`
+	Lookouts  []*BriefLookout  `json:"lookouts"`
+	Trends    []*BriefTrend    `json:"trends"`
+	Model     *string          `json:"model,omitempty"`
+	CreatedAt scalars.DateTime `json:"createdAt"`
+	// Plants with a watering recorded after this brief was asked for.
+	WateredSince []string `json:"wateredSince"`
+}
+
+type GardenChatPayload struct {
+	Answer *string `json:"answer,omitempty"`
+	// Evidence from this garden the answer relied on. Empty means general advice.
+	Sources  []*ChatSource      `json:"sources"`
+	PlantIds []string           `json:"plantIds"`
+	Problems []*MutationProblem `json:"problems"`
+}
+
 type GardenKnowledge struct {
 	Settings *GardenKnowledgeSettings `json:"settings"`
 	Plants   []*PlantKnowledge        `json:"plants"`
@@ -997,6 +1049,28 @@ type GardenPlace struct {
 	Latitude  scalars.Decimal `json:"latitude"`
 	Longitude scalars.Decimal `json:"longitude"`
 	Timezone  string          `json:"timezone"`
+}
+
+type GardenWatch struct {
+	Today scalars.Date `json:"today"`
+	// The garden's IANA timezone, for showing times.
+	Timezone         string            `json:"timezone"`
+	Area             string            `json:"area"`
+	Season           *GardenSeason     `json:"season,omitempty"`
+	SeasonNote       *string           `json:"seasonNote,omitempty"`
+	WeatherState     WatchWeatherState `json:"weatherState"`
+	WeatherFetchedAt *scalars.DateTime `json:"weatherFetchedAt,omitempty"`
+	// Rain that reached roots minus evaporation over the past week.
+	WaterBalanceMm *float64           `json:"waterBalanceMm,omitempty"`
+	Days           []*WatchDay        `json:"days"`
+	Signals        []*WatchSignal     `json:"signals"`
+	Watering       []*WateringOutlook `json:"watering"`
+	Sensors        []*SoilSensor      `json:"sensors"`
+	Brief          *GardenBrief       `json:"brief,omitempty"`
+	BriefPending   bool               `json:"briefPending"`
+	BriefError     *string            `json:"briefError,omitempty"`
+	PhotoChecks    []*PhotoCheck      `json:"photoChecks"`
+	Settings       *WatchSettings     `json:"settings"`
 }
 
 type Hypothesis struct {
@@ -1225,6 +1299,27 @@ type PageInfo struct {
 	HasNextPage bool    `json:"hasNextPage"`
 }
 
+type PhotoCheck struct {
+	ID           string          `json:"id"`
+	PlantID      string          `json:"plantId"`
+	PlantName    string          `json:"plantName"`
+	PhotoID      string          `json:"photoId"`
+	AssetID      string          `json:"assetId"`
+	State        PhotoCheckState `json:"state"`
+	Verdict      *PhotoVerdict   `json:"verdict,omitempty"`
+	Headline     *string         `json:"headline,omitempty"`
+	Observations []string        `json:"observations"`
+	Changes      []string        `json:"changes"`
+	Lookouts     []*PhotoLookout `json:"lookouts"`
+	NextStep     *string         `json:"nextStep,omitempty"`
+	// True when an earlier photo of the plant was compared.
+	Compared  bool             `json:"compared"`
+	Dismissed bool             `json:"dismissed"`
+	Model     *string          `json:"model,omitempty"`
+	Error     *string          `json:"error,omitempty"`
+	CreatedAt scalars.DateTime `json:"createdAt"`
+}
+
 type PhotoEntry struct {
 	ID      string `json:"id"`
 	PlantID string `json:"plantId"`
@@ -1237,6 +1332,11 @@ type PhotoEntry struct {
 }
 
 func (PhotoEntry) IsJournalEntry() {}
+
+type PhotoLookout struct {
+	Text       string            `json:"text"`
+	Confidence LookoutConfidence `json:"confidence"`
+}
 
 type PlanRuleOverride struct {
 	RuleKey string `json:"ruleKey"`
@@ -2136,6 +2236,47 @@ type SaveGardenKnowledgeSettingsInput struct {
 	ExpectedRevision int              `json:"expectedRevision"`
 }
 
+type SaveHomeAssistantInput struct {
+	BaseURL string `json:"baseUrl"`
+	// Omitted keeps the saved token. Write-only.
+	Token *string `json:"token,omitempty"`
+	// Trusts exactly this certificate. Omit for a publicly trusted one.
+	CertificateFingerprint *string `json:"certificateFingerprint,omitempty"`
+	Enabled                bool    `json:"enabled"`
+	// 0 for a first connection.
+	ExpectedRevision int `json:"expectedRevision"`
+}
+
+// Null choices return to automatic.
+type SavePlantWatchInput struct {
+	PlantID          string     `json:"plantId"`
+	WaterNeed        *WaterNeed `json:"waterNeed,omitempty"`
+	FrostTender      *bool      `json:"frostTender,omitempty"`
+	ExpectedRevision int        `json:"expectedRevision"`
+}
+
+type SaveSoilSensorInput struct {
+	ID               string  `json:"id"`
+	Name             string  `json:"name"`
+	PlantID          *string `json:"plantId,omitempty"`
+	LocationID       *string `json:"locationId,omitempty"`
+	DryBelow         int     `json:"dryBelow"`
+	WetAbove         int     `json:"wetAbove"`
+	ExpectedRevision int     `json:"expectedRevision"`
+}
+
+type SaveWatchSettingsInput struct {
+	PhotoChecks *bool            `json:"photoChecks,omitempty"`
+	DailyBrief  *bool            `json:"dailyBrief,omitempty"`
+	Alerts      bool             `json:"alerts"`
+	Units       MeasurementUnits `json:"units"`
+	// Omitted keeps the current line.
+	FrostC           *float64 `json:"frostC,omitempty"`
+	HeatC            *float64 `json:"heatC,omitempty"`
+	WindKmh          *float64 `json:"windKmh,omitempty"`
+	ExpectedRevision int      `json:"expectedRevision"`
+}
+
 type SeasonalFact struct {
 	ID            string           `json:"id"`
 	Kind          SeasonalKind     `json:"kind"`
@@ -2150,6 +2291,29 @@ type SeasonalFact struct {
 	SourceRegion  string           `json:"sourceRegion"`
 	RetrievedAt   scalars.DateTime `json:"retrievedAt"`
 	ContentSha256 string           `json:"contentSha256"`
+}
+
+type SensorSource struct {
+	Kind SensorSourceKind `json:"kind"`
+	// Home Assistant address. Null for a gateway.
+	BaseURL       *string `json:"baseUrl,omitempty"`
+	HasCredential bool    `json:"hasCredential"`
+	HasToken      bool    `json:"hasToken"`
+	// SHA-256 of a certificate the owner chose to trust, for a self-signed address.
+	CertificateFingerprint *string           `json:"certificateFingerprint,omitempty"`
+	Enabled                bool              `json:"enabled"`
+	LastAttemptAt          *scalars.DateTime `json:"lastAttemptAt,omitempty"`
+	LastSuccessAt          *scalars.DateTime `json:"lastSuccessAt,omitempty"`
+	LastError              *string           `json:"lastError,omitempty"`
+	// Gateway channels the owner removed. Uploads skip them.
+	RemovedChannels []string `json:"removedChannels"`
+	Revision        int      `json:"revision"`
+}
+
+// The token is shown once. Only its hash is stored.
+type SensorTokenPayload struct {
+	Token    *string            `json:"token,omitempty"`
+	Problems []*MutationProblem `json:"problems"`
 }
 
 type Session struct {
@@ -2195,6 +2359,50 @@ type SnoozeOccurrenceInput struct {
 	ExpectedRevision int    `json:"expectedRevision"`
 	// Must be >= currentDueDate; past dates return VALIDATION.
 	Until scalars.Date `json:"until"`
+}
+
+type SoilDiscoveryPayload struct {
+	Sensors  []*SoilSensorCandidate `json:"sensors"`
+	Problems []*MutationProblem     `json:"problems"`
+}
+
+type SoilPoint struct {
+	At  scalars.DateTime `json:"at"`
+	Pct float64          `json:"pct"`
+}
+
+type SoilSensor struct {
+	ID           string           `json:"id"`
+	Name         string           `json:"name"`
+	Source       SensorSourceKind `json:"source"`
+	PlantID      *string          `json:"plantId,omitempty"`
+	PlantName    *string          `json:"plantName,omitempty"`
+	LocationID   *string          `json:"locationId,omitempty"`
+	LocationName *string          `json:"locationName,omitempty"`
+	// The saved lines. 30 and 65 are automatic and follow the plant's water need.
+	DryBelow int `json:"dryBelow"`
+	WetAbove int `json:"wetAbove"`
+	// The lines in use, after the plant's water need.
+	DryLine     int               `json:"dryLine"`
+	WetLine     int               `json:"wetLine"`
+	State       SoilState         `json:"state"`
+	MoisturePct *float64          `json:"moisturePct,omitempty"`
+	ObservedAt  *scalars.DateTime `json:"observedAt,omitempty"`
+	// Points gained or lost per day since the last wetting.
+	ChangePerDay *float64          `json:"changePerDay,omitempty"`
+	DaysToDry    *float64          `json:"daysToDry,omitempty"`
+	LastWettedAt *scalars.DateTime `json:"lastWettedAt,omitempty"`
+	LowBattery   bool              `json:"lowBattery"`
+	Revision     int               `json:"revision"`
+}
+
+type SoilSensorCandidate struct {
+	EntityID    string   `json:"entityId"`
+	Name        string   `json:"name"`
+	MoisturePct *float64 `json:"moisturePct,omitempty"`
+	Added       bool     `json:"added"`
+	// False when the name suggests something other than soil, such as a leak detector.
+	LikelySoil bool `json:"likelySoil"`
 }
 
 type Source struct {
@@ -2601,6 +2809,80 @@ type VoidRainPayload struct {
 	RemovedID        *string            `json:"removedId,omitempty"`
 	Problems         []*MutationProblem `json:"problems"`
 	ClientMutationID *string            `json:"clientMutationId,omitempty"`
+}
+
+type WatchDay struct {
+	Day scalars.Date `json:"day"`
+	// False for days already observed.
+	Forecast   bool     `json:"forecast"`
+	HighC      *float64 `json:"highC,omitempty"`
+	LowC       *float64 `json:"lowC,omitempty"`
+	RainMm     *float64 `json:"rainMm,omitempty"`
+	RainChance *int     `json:"rainChance,omitempty"`
+	Et0Mm      *float64 `json:"et0Mm,omitempty"`
+	WindKmh    *float64 `json:"windKmh,omitempty"`
+}
+
+type WatchPayload struct {
+	Ok       bool               `json:"ok"`
+	Problems []*MutationProblem `json:"problems"`
+}
+
+type WatchSettings struct {
+	// Null follows the automatic rule: on when the assigned model runs on your own hardware.
+	PhotoChecks       *bool `json:"photoChecks,omitempty"`
+	DailyBrief        *bool `json:"dailyBrief,omitempty"`
+	PhotoChecksActive bool  `json:"photoChecksActive"`
+	DailyBriefActive  bool  `json:"dailyBriefActive"`
+	// Null when ready; otherwise why the feature cannot run.
+	PhotoUnavailableReason *string          `json:"photoUnavailableReason,omitempty"`
+	BriefUnavailableReason *string          `json:"briefUnavailableReason,omitempty"`
+	PhotoModelLocal        bool             `json:"photoModelLocal"`
+	BriefModelLocal        bool             `json:"briefModelLocal"`
+	PhotoModel             *string          `json:"photoModel,omitempty"`
+	BriefModel             *string          `json:"briefModel,omitempty"`
+	Alerts                 bool             `json:"alerts"`
+	Units                  MeasurementUnits `json:"units"`
+	// Warn about frost at or below this low.
+	FrostC   float64 `json:"frostC"`
+	HeatC    float64 `json:"heatC"`
+	WindKmh  float64 `json:"windKmh"`
+	Revision int     `json:"revision"`
+}
+
+type WatchSettingsPayload struct {
+	Settings *WatchSettings     `json:"settings,omitempty"`
+	Problems []*MutationProblem `json:"problems"`
+}
+
+type WatchSignal struct {
+	// Stable while the condition lasts. The brief cites these.
+	Key      string        `json:"key"`
+	Kind     string        `json:"kind"`
+	Severity WatchSeverity `json:"severity"`
+	Title    string        `json:"title"`
+	Detail   string        `json:"detail"`
+	Day      *scalars.Date `json:"day,omitempty"`
+	PlantIds []string      `json:"plantIds"`
+	SensorID *string       `json:"sensorId,omitempty"`
+}
+
+type WateringOutlook struct {
+	PlantID   string        `json:"plantId"`
+	PlantName string        `json:"plantName"`
+	State     WaterState    `json:"state"`
+	Reason    string        `json:"reason"`
+	SensorID  *string       `json:"sensorId,omitempty"`
+	NextCheck *scalars.Date `json:"nextCheck,omitempty"`
+	// What the outlook assumes the plant needs.
+	WaterNeed WaterNeed `json:"waterNeed"`
+	// The gardener's choice. Null works it out from the plant's name.
+	WaterNeedChoice *WaterNeed `json:"waterNeedChoice,omitempty"`
+	// Null when nothing says how the plant takes frost.
+	FrostTender       *bool `json:"frostTender,omitempty"`
+	FrostTenderChoice *bool `json:"frostTenderChoice,omitempty"`
+	// 0 before the first saved choice.
+	SettingsRevision int `json:"settingsRevision"`
 }
 
 type WeatherSnapshot struct {
@@ -3627,6 +3909,67 @@ func (e ExportState) MarshalJSON() ([]byte, error) {
 	return buf.Bytes(), nil
 }
 
+type GardenSeason string
+
+const (
+	GardenSeasonWinter   GardenSeason = "WINTER"
+	GardenSeasonSpring   GardenSeason = "SPRING"
+	GardenSeasonSummer   GardenSeason = "SUMMER"
+	GardenSeasonAutumn   GardenSeason = "AUTUMN"
+	GardenSeasonTropical GardenSeason = "TROPICAL"
+)
+
+var AllGardenSeason = []GardenSeason{
+	GardenSeasonWinter,
+	GardenSeasonSpring,
+	GardenSeasonSummer,
+	GardenSeasonAutumn,
+	GardenSeasonTropical,
+}
+
+func (e GardenSeason) IsValid() bool {
+	switch e {
+	case GardenSeasonWinter, GardenSeasonSpring, GardenSeasonSummer, GardenSeasonAutumn, GardenSeasonTropical:
+		return true
+	}
+	return false
+}
+
+func (e GardenSeason) String() string {
+	return string(e)
+}
+
+func (e *GardenSeason) UnmarshalGQL(v any) error {
+	str, ok := v.(string)
+	if !ok {
+		return fmt.Errorf("enums must be strings")
+	}
+
+	*e = GardenSeason(str)
+	if !e.IsValid() {
+		return fmt.Errorf("%s is not a valid GardenSeason", str)
+	}
+	return nil
+}
+
+func (e GardenSeason) MarshalGQL(w io.Writer) {
+	_, _ = fmt.Fprint(w, strconv.Quote(e.String()))
+}
+
+func (e *GardenSeason) UnmarshalJSON(b []byte) error {
+	s, err := strconv.Unquote(string(b))
+	if err != nil {
+		return err
+	}
+	return e.UnmarshalGQL(s)
+}
+
+func (e GardenSeason) MarshalJSON() ([]byte, error) {
+	var buf bytes.Buffer
+	e.MarshalGQL(&buf)
+	return buf.Bytes(), nil
+}
+
 type JournalEntryType string
 
 const (
@@ -3813,6 +4156,63 @@ func (e LocationSituation) MarshalJSON() ([]byte, error) {
 	return buf.Bytes(), nil
 }
 
+type LookoutConfidence string
+
+const (
+	LookoutConfidenceLow    LookoutConfidence = "LOW"
+	LookoutConfidenceMedium LookoutConfidence = "MEDIUM"
+	LookoutConfidenceHigh   LookoutConfidence = "HIGH"
+)
+
+var AllLookoutConfidence = []LookoutConfidence{
+	LookoutConfidenceLow,
+	LookoutConfidenceMedium,
+	LookoutConfidenceHigh,
+}
+
+func (e LookoutConfidence) IsValid() bool {
+	switch e {
+	case LookoutConfidenceLow, LookoutConfidenceMedium, LookoutConfidenceHigh:
+		return true
+	}
+	return false
+}
+
+func (e LookoutConfidence) String() string {
+	return string(e)
+}
+
+func (e *LookoutConfidence) UnmarshalGQL(v any) error {
+	str, ok := v.(string)
+	if !ok {
+		return fmt.Errorf("enums must be strings")
+	}
+
+	*e = LookoutConfidence(str)
+	if !e.IsValid() {
+		return fmt.Errorf("%s is not a valid LookoutConfidence", str)
+	}
+	return nil
+}
+
+func (e LookoutConfidence) MarshalGQL(w io.Writer) {
+	_, _ = fmt.Fprint(w, strconv.Quote(e.String()))
+}
+
+func (e *LookoutConfidence) UnmarshalJSON(b []byte) error {
+	s, err := strconv.Unquote(string(b))
+	if err != nil {
+		return err
+	}
+	return e.UnmarshalGQL(s)
+}
+
+func (e LookoutConfidence) MarshalJSON() ([]byte, error) {
+	var buf bytes.Buffer
+	e.MarshalGQL(&buf)
+	return buf.Bytes(), nil
+}
+
 type MeasurementMethod string
 
 const (
@@ -3865,6 +4265,61 @@ func (e *MeasurementMethod) UnmarshalJSON(b []byte) error {
 }
 
 func (e MeasurementMethod) MarshalJSON() ([]byte, error) {
+	var buf bytes.Buffer
+	e.MarshalGQL(&buf)
+	return buf.Bytes(), nil
+}
+
+type MeasurementUnits string
+
+const (
+	MeasurementUnitsMetric   MeasurementUnits = "METRIC"
+	MeasurementUnitsImperial MeasurementUnits = "IMPERIAL"
+)
+
+var AllMeasurementUnits = []MeasurementUnits{
+	MeasurementUnitsMetric,
+	MeasurementUnitsImperial,
+}
+
+func (e MeasurementUnits) IsValid() bool {
+	switch e {
+	case MeasurementUnitsMetric, MeasurementUnitsImperial:
+		return true
+	}
+	return false
+}
+
+func (e MeasurementUnits) String() string {
+	return string(e)
+}
+
+func (e *MeasurementUnits) UnmarshalGQL(v any) error {
+	str, ok := v.(string)
+	if !ok {
+		return fmt.Errorf("enums must be strings")
+	}
+
+	*e = MeasurementUnits(str)
+	if !e.IsValid() {
+		return fmt.Errorf("%s is not a valid MeasurementUnits", str)
+	}
+	return nil
+}
+
+func (e MeasurementUnits) MarshalGQL(w io.Writer) {
+	_, _ = fmt.Fprint(w, strconv.Quote(e.String()))
+}
+
+func (e *MeasurementUnits) UnmarshalJSON(b []byte) error {
+	s, err := strconv.Unquote(string(b))
+	if err != nil {
+		return err
+	}
+	return e.UnmarshalGQL(s)
+}
+
+func (e MeasurementUnits) MarshalJSON() ([]byte, error) {
 	var buf bytes.Buffer
 	e.MarshalGQL(&buf)
 	return buf.Bytes(), nil
@@ -3931,17 +4386,19 @@ const (
 	NotificationRefKindOccurrence     NotificationRefKind = "OCCURRENCE"
 	NotificationRefKindSuggestion     NotificationRefKind = "SUGGESTION"
 	NotificationRefKindPlantingAction NotificationRefKind = "PLANTING_ACTION"
+	NotificationRefKindGardenWatch    NotificationRefKind = "GARDEN_WATCH"
 )
 
 var AllNotificationRefKind = []NotificationRefKind{
 	NotificationRefKindOccurrence,
 	NotificationRefKindSuggestion,
 	NotificationRefKindPlantingAction,
+	NotificationRefKindGardenWatch,
 }
 
 func (e NotificationRefKind) IsValid() bool {
 	switch e {
-	case NotificationRefKindOccurrence, NotificationRefKindSuggestion, NotificationRefKindPlantingAction:
+	case NotificationRefKindOccurrence, NotificationRefKindSuggestion, NotificationRefKindPlantingAction, NotificationRefKindGardenWatch:
 		return true
 	}
 	return false
@@ -4045,6 +4502,65 @@ func (e OccurrenceStatus) MarshalJSON() ([]byte, error) {
 	return buf.Bytes(), nil
 }
 
+type PhotoCheckState string
+
+const (
+	PhotoCheckStatePending PhotoCheckState = "PENDING"
+	PhotoCheckStateRunning PhotoCheckState = "RUNNING"
+	PhotoCheckStateReady   PhotoCheckState = "READY"
+	PhotoCheckStateFailed  PhotoCheckState = "FAILED"
+)
+
+var AllPhotoCheckState = []PhotoCheckState{
+	PhotoCheckStatePending,
+	PhotoCheckStateRunning,
+	PhotoCheckStateReady,
+	PhotoCheckStateFailed,
+}
+
+func (e PhotoCheckState) IsValid() bool {
+	switch e {
+	case PhotoCheckStatePending, PhotoCheckStateRunning, PhotoCheckStateReady, PhotoCheckStateFailed:
+		return true
+	}
+	return false
+}
+
+func (e PhotoCheckState) String() string {
+	return string(e)
+}
+
+func (e *PhotoCheckState) UnmarshalGQL(v any) error {
+	str, ok := v.(string)
+	if !ok {
+		return fmt.Errorf("enums must be strings")
+	}
+
+	*e = PhotoCheckState(str)
+	if !e.IsValid() {
+		return fmt.Errorf("%s is not a valid PhotoCheckState", str)
+	}
+	return nil
+}
+
+func (e PhotoCheckState) MarshalGQL(w io.Writer) {
+	_, _ = fmt.Fprint(w, strconv.Quote(e.String()))
+}
+
+func (e *PhotoCheckState) UnmarshalJSON(b []byte) error {
+	s, err := strconv.Unquote(string(b))
+	if err != nil {
+		return err
+	}
+	return e.UnmarshalGQL(s)
+}
+
+func (e PhotoCheckState) MarshalJSON() ([]byte, error) {
+	var buf bytes.Buffer
+	e.MarshalGQL(&buf)
+	return buf.Bytes(), nil
+}
+
 type PhotoDateSource string
 
 const (
@@ -4100,6 +4616,65 @@ func (e *PhotoDateSource) UnmarshalJSON(b []byte) error {
 }
 
 func (e PhotoDateSource) MarshalJSON() ([]byte, error) {
+	var buf bytes.Buffer
+	e.MarshalGQL(&buf)
+	return buf.Bytes(), nil
+}
+
+type PhotoVerdict string
+
+const (
+	PhotoVerdictHealthy PhotoVerdict = "HEALTHY"
+	PhotoVerdictWatch   PhotoVerdict = "WATCH"
+	PhotoVerdictAct     PhotoVerdict = "ACT"
+	PhotoVerdictUnclear PhotoVerdict = "UNCLEAR"
+)
+
+var AllPhotoVerdict = []PhotoVerdict{
+	PhotoVerdictHealthy,
+	PhotoVerdictWatch,
+	PhotoVerdictAct,
+	PhotoVerdictUnclear,
+}
+
+func (e PhotoVerdict) IsValid() bool {
+	switch e {
+	case PhotoVerdictHealthy, PhotoVerdictWatch, PhotoVerdictAct, PhotoVerdictUnclear:
+		return true
+	}
+	return false
+}
+
+func (e PhotoVerdict) String() string {
+	return string(e)
+}
+
+func (e *PhotoVerdict) UnmarshalGQL(v any) error {
+	str, ok := v.(string)
+	if !ok {
+		return fmt.Errorf("enums must be strings")
+	}
+
+	*e = PhotoVerdict(str)
+	if !e.IsValid() {
+		return fmt.Errorf("%s is not a valid PhotoVerdict", str)
+	}
+	return nil
+}
+
+func (e PhotoVerdict) MarshalGQL(w io.Writer) {
+	_, _ = fmt.Fprint(w, strconv.Quote(e.String()))
+}
+
+func (e *PhotoVerdict) UnmarshalJSON(b []byte) error {
+	s, err := strconv.Unquote(string(b))
+	if err != nil {
+		return err
+	}
+	return e.UnmarshalGQL(s)
+}
+
+func (e PhotoVerdict) MarshalJSON() ([]byte, error) {
 	var buf bytes.Buffer
 	e.MarshalGQL(&buf)
 	return buf.Bytes(), nil
@@ -5831,6 +6406,61 @@ func (e SeasonalKind) MarshalJSON() ([]byte, error) {
 	return buf.Bytes(), nil
 }
 
+type SensorSourceKind string
+
+const (
+	SensorSourceKindHomeAssistant SensorSourceKind = "HOME_ASSISTANT"
+	SensorSourceKindEcowitt       SensorSourceKind = "ECOWITT"
+)
+
+var AllSensorSourceKind = []SensorSourceKind{
+	SensorSourceKindHomeAssistant,
+	SensorSourceKindEcowitt,
+}
+
+func (e SensorSourceKind) IsValid() bool {
+	switch e {
+	case SensorSourceKindHomeAssistant, SensorSourceKindEcowitt:
+		return true
+	}
+	return false
+}
+
+func (e SensorSourceKind) String() string {
+	return string(e)
+}
+
+func (e *SensorSourceKind) UnmarshalGQL(v any) error {
+	str, ok := v.(string)
+	if !ok {
+		return fmt.Errorf("enums must be strings")
+	}
+
+	*e = SensorSourceKind(str)
+	if !e.IsValid() {
+		return fmt.Errorf("%s is not a valid SensorSourceKind", str)
+	}
+	return nil
+}
+
+func (e SensorSourceKind) MarshalGQL(w io.Writer) {
+	_, _ = fmt.Fprint(w, strconv.Quote(e.String()))
+}
+
+func (e *SensorSourceKind) UnmarshalJSON(b []byte) error {
+	s, err := strconv.Unquote(string(b))
+	if err != nil {
+		return err
+	}
+	return e.UnmarshalGQL(s)
+}
+
+func (e SensorSourceKind) MarshalJSON() ([]byte, error) {
+	var buf bytes.Buffer
+	e.MarshalGQL(&buf)
+	return buf.Bytes(), nil
+}
+
 type SnapshotFreshness string
 
 const (
@@ -5886,6 +6516,70 @@ func (e *SnapshotFreshness) UnmarshalJSON(b []byte) error {
 }
 
 func (e SnapshotFreshness) MarshalJSON() ([]byte, error) {
+	var buf bytes.Buffer
+	e.MarshalGQL(&buf)
+	return buf.Bytes(), nil
+}
+
+// FROZEN: the soil has probably frozen, so a dry reading is not trusted.
+type SoilState string
+
+const (
+	SoilStateDry     SoilState = "DRY"
+	SoilStateGood    SoilState = "GOOD"
+	SoilStateWet     SoilState = "WET"
+	SoilStateFrozen  SoilState = "FROZEN"
+	SoilStateOffline SoilState = "OFFLINE"
+	SoilStateWaiting SoilState = "WAITING"
+)
+
+var AllSoilState = []SoilState{
+	SoilStateDry,
+	SoilStateGood,
+	SoilStateWet,
+	SoilStateFrozen,
+	SoilStateOffline,
+	SoilStateWaiting,
+}
+
+func (e SoilState) IsValid() bool {
+	switch e {
+	case SoilStateDry, SoilStateGood, SoilStateWet, SoilStateFrozen, SoilStateOffline, SoilStateWaiting:
+		return true
+	}
+	return false
+}
+
+func (e SoilState) String() string {
+	return string(e)
+}
+
+func (e *SoilState) UnmarshalGQL(v any) error {
+	str, ok := v.(string)
+	if !ok {
+		return fmt.Errorf("enums must be strings")
+	}
+
+	*e = SoilState(str)
+	if !e.IsValid() {
+		return fmt.Errorf("%s is not a valid SoilState", str)
+	}
+	return nil
+}
+
+func (e SoilState) MarshalGQL(w io.Writer) {
+	_, _ = fmt.Fprint(w, strconv.Quote(e.String()))
+}
+
+func (e *SoilState) UnmarshalJSON(b []byte) error {
+	s, err := strconv.Unquote(string(b))
+	if err != nil {
+		return err
+	}
+	return e.UnmarshalGQL(s)
+}
+
+func (e SoilState) MarshalJSON() ([]byte, error) {
 	var buf bytes.Buffer
 	e.MarshalGQL(&buf)
 	return buf.Bytes(), nil
@@ -6249,6 +6943,247 @@ func (e *Unit) UnmarshalJSON(b []byte) error {
 }
 
 func (e Unit) MarshalJSON() ([]byte, error) {
+	var buf bytes.Buffer
+	e.MarshalGQL(&buf)
+	return buf.Bytes(), nil
+}
+
+type WatchSeverity string
+
+const (
+	WatchSeverityAct   WatchSeverity = "ACT"
+	WatchSeverityWatch WatchSeverity = "WATCH"
+	WatchSeverityInfo  WatchSeverity = "INFO"
+)
+
+var AllWatchSeverity = []WatchSeverity{
+	WatchSeverityAct,
+	WatchSeverityWatch,
+	WatchSeverityInfo,
+}
+
+func (e WatchSeverity) IsValid() bool {
+	switch e {
+	case WatchSeverityAct, WatchSeverityWatch, WatchSeverityInfo:
+		return true
+	}
+	return false
+}
+
+func (e WatchSeverity) String() string {
+	return string(e)
+}
+
+func (e *WatchSeverity) UnmarshalGQL(v any) error {
+	str, ok := v.(string)
+	if !ok {
+		return fmt.Errorf("enums must be strings")
+	}
+
+	*e = WatchSeverity(str)
+	if !e.IsValid() {
+		return fmt.Errorf("%s is not a valid WatchSeverity", str)
+	}
+	return nil
+}
+
+func (e WatchSeverity) MarshalGQL(w io.Writer) {
+	_, _ = fmt.Fprint(w, strconv.Quote(e.String()))
+}
+
+func (e *WatchSeverity) UnmarshalJSON(b []byte) error {
+	s, err := strconv.Unquote(string(b))
+	if err != nil {
+		return err
+	}
+	return e.UnmarshalGQL(s)
+}
+
+func (e WatchSeverity) MarshalJSON() ([]byte, error) {
+	var buf bytes.Buffer
+	e.MarshalGQL(&buf)
+	return buf.Bytes(), nil
+}
+
+type WatchWeatherState string
+
+const (
+	WatchWeatherStateReady         WatchWeatherState = "READY"
+	WatchWeatherStateStale         WatchWeatherState = "STALE"
+	WatchWeatherStateWaiting       WatchWeatherState = "WAITING"
+	WatchWeatherStateNotConfigured WatchWeatherState = "NOT_CONFIGURED"
+)
+
+var AllWatchWeatherState = []WatchWeatherState{
+	WatchWeatherStateReady,
+	WatchWeatherStateStale,
+	WatchWeatherStateWaiting,
+	WatchWeatherStateNotConfigured,
+}
+
+func (e WatchWeatherState) IsValid() bool {
+	switch e {
+	case WatchWeatherStateReady, WatchWeatherStateStale, WatchWeatherStateWaiting, WatchWeatherStateNotConfigured:
+		return true
+	}
+	return false
+}
+
+func (e WatchWeatherState) String() string {
+	return string(e)
+}
+
+func (e *WatchWeatherState) UnmarshalGQL(v any) error {
+	str, ok := v.(string)
+	if !ok {
+		return fmt.Errorf("enums must be strings")
+	}
+
+	*e = WatchWeatherState(str)
+	if !e.IsValid() {
+		return fmt.Errorf("%s is not a valid WatchWeatherState", str)
+	}
+	return nil
+}
+
+func (e WatchWeatherState) MarshalGQL(w io.Writer) {
+	_, _ = fmt.Fprint(w, strconv.Quote(e.String()))
+}
+
+func (e *WatchWeatherState) UnmarshalJSON(b []byte) error {
+	s, err := strconv.Unquote(string(b))
+	if err != nil {
+		return err
+	}
+	return e.UnmarshalGQL(s)
+}
+
+func (e WatchWeatherState) MarshalJSON() ([]byte, error) {
+	var buf bytes.Buffer
+	e.MarshalGQL(&buf)
+	return buf.Bytes(), nil
+}
+
+type WaterNeed string
+
+const (
+	WaterNeedLow    WaterNeed = "LOW"
+	WaterNeedMedium WaterNeed = "MEDIUM"
+	WaterNeedHigh   WaterNeed = "HIGH"
+)
+
+var AllWaterNeed = []WaterNeed{
+	WaterNeedLow,
+	WaterNeedMedium,
+	WaterNeedHigh,
+}
+
+func (e WaterNeed) IsValid() bool {
+	switch e {
+	case WaterNeedLow, WaterNeedMedium, WaterNeedHigh:
+		return true
+	}
+	return false
+}
+
+func (e WaterNeed) String() string {
+	return string(e)
+}
+
+func (e *WaterNeed) UnmarshalGQL(v any) error {
+	str, ok := v.(string)
+	if !ok {
+		return fmt.Errorf("enums must be strings")
+	}
+
+	*e = WaterNeed(str)
+	if !e.IsValid() {
+		return fmt.Errorf("%s is not a valid WaterNeed", str)
+	}
+	return nil
+}
+
+func (e WaterNeed) MarshalGQL(w io.Writer) {
+	_, _ = fmt.Fprint(w, strconv.Quote(e.String()))
+}
+
+func (e *WaterNeed) UnmarshalJSON(b []byte) error {
+	s, err := strconv.Unquote(string(b))
+	if err != nil {
+		return err
+	}
+	return e.UnmarshalGQL(s)
+}
+
+func (e WaterNeed) MarshalJSON() ([]byte, error) {
+	var buf bytes.Buffer
+	e.MarshalGQL(&buf)
+	return buf.Bytes(), nil
+}
+
+// WATERED: watered in the last few hours and the probe has yet to follow.
+type WaterState string
+
+const (
+	WaterStateWater       WaterState = "WATER"
+	WaterStateWatered     WaterState = "WATERED"
+	WaterStateCheck       WaterState = "CHECK"
+	WaterStateSoon        WaterState = "SOON"
+	WaterStateHoldForRain WaterState = "HOLD_FOR_RAIN"
+	WaterStateTooWet      WaterState = "TOO_WET"
+	WaterStateOk          WaterState = "OK"
+	WaterStateUnknown     WaterState = "UNKNOWN"
+)
+
+var AllWaterState = []WaterState{
+	WaterStateWater,
+	WaterStateWatered,
+	WaterStateCheck,
+	WaterStateSoon,
+	WaterStateHoldForRain,
+	WaterStateTooWet,
+	WaterStateOk,
+	WaterStateUnknown,
+}
+
+func (e WaterState) IsValid() bool {
+	switch e {
+	case WaterStateWater, WaterStateWatered, WaterStateCheck, WaterStateSoon, WaterStateHoldForRain, WaterStateTooWet, WaterStateOk, WaterStateUnknown:
+		return true
+	}
+	return false
+}
+
+func (e WaterState) String() string {
+	return string(e)
+}
+
+func (e *WaterState) UnmarshalGQL(v any) error {
+	str, ok := v.(string)
+	if !ok {
+		return fmt.Errorf("enums must be strings")
+	}
+
+	*e = WaterState(str)
+	if !e.IsValid() {
+		return fmt.Errorf("%s is not a valid WaterState", str)
+	}
+	return nil
+}
+
+func (e WaterState) MarshalGQL(w io.Writer) {
+	_, _ = fmt.Fprint(w, strconv.Quote(e.String()))
+}
+
+func (e *WaterState) UnmarshalJSON(b []byte) error {
+	s, err := strconv.Unquote(string(b))
+	if err != nil {
+		return err
+	}
+	return e.UnmarshalGQL(s)
+}
+
+func (e WaterState) MarshalJSON() ([]byte, error) {
 	var buf bytes.Buffer
 	e.MarshalGQL(&buf)
 	return buf.Bytes(), nil

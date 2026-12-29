@@ -1,0 +1,58 @@
+.plant-outlook {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-4);
+  flex-wrap: wrap;
+  margin: var(--sp-4) 0;
+}
+.plant-outlook > div {
+  flex: 1 1 260px;
+}
+.plant-outlook h2,
+.plant-outlook p {
+  margin: 0;
+}
+.plant-evidence {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
+  gap: var(--sp-4);
+  margin-bottom: var(--sp-4);
+}
+.plant-outlook .needs {
+  flex: 1 1 100%;
+}
+.needs summary,
+.story summary {
+  cursor: pointer;
+  min-height: 44px;
+  align-content: center;
+}
+.needs form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: var(--sp-3);
+}
+.needs label {
+  display: grid;
+  gap: var(--sp-1);
+  flex: 1 1 220px;
+  min-width: 0;
+}
+.story {
+  margin-bottom: var(--sp-4);
+}
+.story ol {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.story li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--sp-1) var(--sp-3);
+  padding: var(--sp-2) 0;
+  border-top: 1px solid var(--border-decorative);
+}

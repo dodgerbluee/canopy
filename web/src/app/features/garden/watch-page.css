@@ -1,0 +1,135 @@
+.page-head h1 {
+  margin: 0;
+}
+.sections {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--sp-6);
+}
+.section-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: var(--sp-4);
+  flex-wrap: wrap;
+  margin-bottom: var(--sp-4);
+}
+.section-heading h2 {
+  margin: 0;
+}
+.section-heading p {
+  margin: 0;
+}
+.brief p {
+  max-width: 70ch;
+}
+.brief h2 {
+  font-weight: 500;
+  font-size: 30px;
+  line-height: 1.2;
+  margin: 0;
+}
+.brief ol {
+  display: grid;
+  gap: var(--sp-4);
+  padding-left: var(--sp-6);
+  margin: var(--sp-4) 0;
+}
+.brief ol p {
+  margin: var(--sp-1) 0 0;
+}
+.brief-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-3);
+}
+.days {
+  position: relative;
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(62px, 1fr);
+  gap: var(--sp-1);
+  overflow-x: auto;
+  padding-bottom: var(--sp-2);
+}
+.days li {
+  display: grid;
+  grid-template-rows: auto auto auto 72px auto;
+  justify-items: center;
+  gap: 2px;
+  padding: var(--sp-2) var(--sp-1);
+  border-radius: var(--radius-field);
+  font-size: var(--fs-small);
+}
+.days .is-today {
+  background: var(--surface-raised);
+  font-weight: 700;
+}
+.days .is-past {
+  color: var(--text-muted);
+}
+.bar {
+  align-self: end;
+  width: 20px;
+  background: var(--season-blue);
+  border-radius: 4px 4px 0 0;
+  min-height: 1px;
+}
+.bar.is-likely {
+  background: transparent;
+  border: 2px solid var(--season-blue);
+  border-bottom: 0;
+}
+.outlooks li {
+  display: grid;
+  grid-template-columns: minmax(140px, 1fr) 150px minmax(0, 2fr) 132px;
+  gap: var(--sp-3);
+  align-items: center;
+  padding: var(--sp-3) 0;
+  border-top: 1px solid var(--border-decorative);
+}
+.outlooks .tone-label {
+  margin: 0;
+  font-size: var(--fs-small);
+}
+.outlooks p {
+  margin: 0;
+  font-size: var(--fs-small);
+  color: var(--text-muted);
+}
+.sensor-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr));
+  gap: var(--sp-4);
+}
+.findings {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr));
+  gap: var(--sp-4);
+}
+@media (max-width: 760px) {
+  .outlooks li {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .outlooks p {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+  .outlooks .btn,
+  .outlooks .done {
+    grid-row: 3;
+    justify-self: start;
+  }
+  .brief h2 {
+    font-size: 27px;
+  }
+  .sensor-grid {
+    gap: var(--sp-2);
+  }
+}
+.sections .card,
+.sections > section {
+  min-width: 0;
+  grid-template-columns: minmax(0, 1fr);
+}

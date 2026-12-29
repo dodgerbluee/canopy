@@ -4,7 +4,7 @@ import {
   provideAppInitializer,
   provideBrowserGlobalErrorListeners,
 } from '@angular/core';
-import { provideRouter } from '@angular/router';
+import { provideRouter, withInMemoryScrolling } from '@angular/router';
 import { routes } from './app.routes';
 import { UiTheme } from './ui/theme';
 
@@ -14,6 +14,6 @@ export const appConfig: ApplicationConfig = {
     provideAppInitializer(() => {
       inject(UiTheme);
     }),
-    provideRouter(routes),
+    provideRouter(routes, withInMemoryScrolling({ anchorScrolling: 'enabled' })),
   ],
 };

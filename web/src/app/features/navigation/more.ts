@@ -80,10 +80,16 @@ import { UiIcon, type UiIconName } from '../../ui/icon';
 export class MorePage {
   readonly items: { path: string; label: string; description: string; icon: UiIconName }[] = [
     {
+      path: '/year',
+      label: 'Garden year',
+      description: 'Bloom, harvest and care seasons through the year.',
+      icon: 'sprout',
+    },
+    {
       path: '/planning',
       label: 'Planning',
       description: 'Keep growing ideas and choose your next planting windows.',
-      icon: 'sprout',
+      icon: 'flower',
     },
     {
       path: '/insights',
@@ -124,7 +130,7 @@ export class MorePage {
     {
       path: '/settings',
       label: 'Settings',
-      description: 'Appearance, garden location and AI connections.',
+      description: 'Garden location, soil sensors, AI connections and appearance.',
       icon: 'settings',
     },
   ];

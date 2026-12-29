@@ -102,6 +102,11 @@ type ComplexityRoot struct {
 		Revision     func(childComplexity int) int
 	}
 
+	AIModelsPayload struct {
+		Models   func(childComplexity int) int
+		Problems func(childComplexity int) int
+	}
+
 	AcceptSuggestionPayload struct {
 		ClientMutationID func(childComplexity int) int
 		Occurrence       func(childComplexity int) int
@@ -284,6 +289,20 @@ type ComplexityRoot struct {
 		Receipt          func(childComplexity int) int
 	}
 
+	BriefLookout struct {
+		Action     func(childComplexity int) int
+		PlantIds   func(childComplexity int) int
+		Severity   func(childComplexity int) int
+		SignalKeys func(childComplexity int) int
+		Title      func(childComplexity int) int
+		Why        func(childComplexity int) int
+	}
+
+	BriefTrend struct {
+		SignalKeys func(childComplexity int) int
+		Text       func(childComplexity int) int
+	}
+
 	CalendarEvent struct {
 		ActivityKind func(childComplexity int) int
 		AmountMm     func(childComplexity int) int
@@ -422,6 +441,12 @@ type ComplexityRoot struct {
 		WeatherSensitivity func(childComplexity int) int
 	}
 
+	ChatSource struct {
+		Key  func(childComplexity int) int
+		Text func(childComplexity int) int
+		URL  func(childComplexity int) int
+	}
+
 	Citation struct {
 		License         func(childComplexity int) int
 		Publisher       func(childComplexity int) int
@@ -547,6 +572,25 @@ type ComplexityRoot struct {
 		PlantIds func(childComplexity int) int
 	}
 
+	GardenBrief struct {
+		CreatedAt    func(childComplexity int) int
+		Day          func(childComplexity int) int
+		Headline     func(childComplexity int) int
+		ID           func(childComplexity int) int
+		Lookouts     func(childComplexity int) int
+		Model        func(childComplexity int) int
+		Summary      func(childComplexity int) int
+		Trends       func(childComplexity int) int
+		WateredSince func(childComplexity int) int
+	}
+
+	GardenChatPayload struct {
+		Answer   func(childComplexity int) int
+		PlantIds func(childComplexity int) int
+		Problems func(childComplexity int) int
+		Sources  func(childComplexity int) int
+	}
+
 	GardenKnowledge struct {
 		Plants   func(childComplexity int) int
 		Records  func(childComplexity int) int
@@ -588,6 +632,26 @@ type ComplexityRoot struct {
 		Name      func(childComplexity int) int
 		Region    func(childComplexity int) int
 		Timezone  func(childComplexity int) int
+	}
+
+	GardenWatch struct {
+		Area             func(childComplexity int) int
+		Brief            func(childComplexity int) int
+		BriefError       func(childComplexity int) int
+		BriefPending     func(childComplexity int) int
+		Days             func(childComplexity int) int
+		PhotoChecks      func(childComplexity int) int
+		Season           func(childComplexity int) int
+		SeasonNote       func(childComplexity int) int
+		Sensors          func(childComplexity int) int
+		Settings         func(childComplexity int) int
+		Signals          func(childComplexity int) int
+		Timezone         func(childComplexity int) int
+		Today            func(childComplexity int) int
+		WaterBalanceMm   func(childComplexity int) int
+		Watering         func(childComplexity int) int
+		WeatherFetchedAt func(childComplexity int) int
+		WeatherState     func(childComplexity int) int
 	}
 
 	Hypothesis struct {
@@ -683,6 +747,7 @@ type ComplexityRoot struct {
 	Mutation struct {
 		AcceptSuggestion            func(childComplexity int, input AcceptSuggestionInput, clientMutationID *string) int
 		AddPlantingToGarden         func(childComplexity int, input AddPlantingToGardenInput, clientMutationID *string) int
+		AddSoilSensors              func(childComplexity int, entityIds []string) int
 		ArchivePlant                func(childComplexity int, input ArchivePlantInput, clientMutationID *string) int
 		ArchiveTag                  func(childComplexity int, input ArchiveTagInput, clientMutationID *string) int
 		AskGarden                   func(childComplexity int, question string, year int) int
@@ -692,6 +757,7 @@ type ComplexityRoot struct {
 		CancelAnalysis              func(childComplexity int, input CancelAnalysisInput, clientMutationID *string) int
 		CancelPlantingPlan          func(childComplexity int, input CancelPlantingPlanInput, clientMutationID *string) int
 		ChangePlantingPlanState     func(childComplexity int, input ChangePlantingPlanStateInput, clientMutationID *string) int
+		ChatGarden                  func(childComplexity int, question string, history []*ChatTurnInput, photoID *string) int
 		CompleteOccurrence          func(childComplexity int, input CompleteOccurrenceInput, clientMutationID *string) int
 		CompletePlantingAction      func(childComplexity int, input CompletePlantingActionInput, clientMutationID *string) int
 		ConfirmPlantingSchedule     func(childComplexity int, input ConfirmPlantingScheduleInput, clientMutationID *string) int
@@ -712,6 +778,9 @@ type ComplexityRoot struct {
 		DeletePhoto                 func(childComplexity int, input DeletePhotoInput, clientMutationID *string) int
 		DeletePlantingAction        func(childComplexity int, input DeletePlantingActionInput, clientMutationID *string) int
 		DetachReceipt               func(childComplexity int, input DetachReceiptInput, clientMutationID *string) int
+		DiscoverAIModels            func(childComplexity int, input SaveAIConnectionInput) int
+		DiscoverSoilSensors         func(childComplexity int) int
+		DismissPhotoCheck           func(childComplexity int, id string) int
 		DismissPlantingAction       func(childComplexity int, input DismissPlantingActionInput, clientMutationID *string) int
 		DismissRainReview           func(childComplexity int, input DismissRainReviewInput, clientMutationID *string) int
 		DismissSuggestion           func(childComplexity int, input DismissSuggestionInput, clientMutationID *string) int
@@ -726,19 +795,29 @@ type ComplexityRoot struct {
 		RecordRain                  func(childComplexity int, input RecordRainInput, clientMutationID *string) int
 		RefreshGardenKnowledge      func(childComplexity int, plantID *string, clientMutationID *string) int
 		RefreshPlantingGuidance     func(childComplexity int, input RefreshPlantingGuidanceInput, clientMutationID *string) int
+		RemoveSensorSource          func(childComplexity int, kind SensorSourceKind) int
+		RemoveSoilSensor            func(childComplexity int, id string) int
 		RequestAnalysis             func(childComplexity int, input RequestAnalysisInput, clientMutationID *string) int
 		RequestExport               func(childComplexity int, input RequestExportInput, clientMutationID *string) int
+		RequestGardenBrief          func(childComplexity int) int
+		RequestPhotoCheck           func(childComplexity int, photoID string) int
 		ReserveUpload               func(childComplexity int, input ReserveUploadInput, clientMutationID *string) int
 		RestorePlant                func(childComplexity int, input RestorePlantInput, clientMutationID *string) int
 		RestorePlantingPlan         func(childComplexity int, input RestorePlantingPlanInput, clientMutationID *string) int
+		RestoreSoilChannel          func(childComplexity int, channel string) int
 		RetireCareProfileVersion    func(childComplexity int, input RetireCareProfileVersionInput, clientMutationID *string) int
 		RetireSource                func(childComplexity int, input RetireSourceInput, clientMutationID *string) int
 		RevokeAgentGrant            func(childComplexity int, input ChangeAgentCredentialInput) int
 		RotateAgentCredential       func(childComplexity int, input ChangeAgentCredentialInput) int
+		RotateSensorToken           func(childComplexity int, kind SensorSourceKind) int
 		SaveAIConnection            func(childComplexity int, input SaveAIConnectionInput, clientMutationID *string) int
 		SaveAIFeatureBindings       func(childComplexity int, input []*AIFeatureBindingInput, clientMutationID *string) int
 		SaveAgentGrant              func(childComplexity int, input SaveAgentGrantInput) int
 		SaveGardenKnowledgeSettings func(childComplexity int, input SaveGardenKnowledgeSettingsInput, clientMutationID *string) int
+		SaveHomeAssistant           func(childComplexity int, input SaveHomeAssistantInput) int
+		SavePlantWatch              func(childComplexity int, input SavePlantWatchInput) int
+		SaveSoilSensor              func(childComplexity int, input SaveSoilSensorInput) int
+		SaveWatchSettings           func(childComplexity int, input SaveWatchSettingsInput) int
 		SetPlantContext             func(childComplexity int, input SetPlantContextInput, clientMutationID *string) int
 		SetPlantTags                func(childComplexity int, input SetPlantTagsInput, clientMutationID *string) int
 		SkipOccurrence              func(childComplexity int, input SkipOccurrenceInput, clientMutationID *string) int
@@ -829,6 +908,26 @@ type ComplexityRoot struct {
 		HasNextPage func(childComplexity int) int
 	}
 
+	PhotoCheck struct {
+		AssetID      func(childComplexity int) int
+		Changes      func(childComplexity int) int
+		Compared     func(childComplexity int) int
+		CreatedAt    func(childComplexity int) int
+		Dismissed    func(childComplexity int) int
+		Error        func(childComplexity int) int
+		Headline     func(childComplexity int) int
+		ID           func(childComplexity int) int
+		Lookouts     func(childComplexity int) int
+		Model        func(childComplexity int) int
+		NextStep     func(childComplexity int) int
+		Observations func(childComplexity int) int
+		PhotoID      func(childComplexity int) int
+		PlantID      func(childComplexity int) int
+		PlantName    func(childComplexity int) int
+		State        func(childComplexity int) int
+		Verdict      func(childComplexity int) int
+	}
+
 	PhotoEntry struct {
 		CreatedAt    func(childComplexity int) int
 		ID           func(childComplexity int) int
@@ -837,6 +936,11 @@ type ComplexityRoot struct {
 		PlantID      func(childComplexity int) int
 		Summary      func(childComplexity int) int
 		TombstonedAt func(childComplexity int) int
+	}
+
+	PhotoLookout struct {
+		Confidence func(childComplexity int) int
+		Text       func(childComplexity int) int
 	}
 
 	PlanRuleOverride struct {
@@ -1285,10 +1389,12 @@ type ComplexityRoot struct {
 		ExportJob            func(childComplexity int, id string) int
 		GardenKnowledge      func(childComplexity int, year int) int
 		GardenPlaces         func(childComplexity int, search string) int
+		GardenWatch          func(childComplexity int) int
 		Journal              func(childComplexity int, plantID *string, first *int, after *string, filter *JournalFilter) int
 		Locations            func(childComplexity int) int
 		Notifications        func(childComplexity int, unreadOnly *bool, first *int, after *string) int
 		PendingUploads       func(childComplexity int, first *int, after *string) int
+		PhotoChecks          func(childComplexity int, plantID string) int
 		Plant                func(childComplexity int, id string) int
 		PlantingBoard        func(childComplexity int, input PlantingScheduleInput, first *int, after *string, filter *PlantingPlanFilter) int
 		PlantingEvents       func(childComplexity int, from scalars.Date, to scalars.Date, first *int, after *string) int
@@ -1300,7 +1406,9 @@ type ComplexityRoot struct {
 		ProviderCapabilities func(childComplexity int) int
 		Purchase             func(childComplexity int, id string) int
 		Purchases            func(childComplexity int, first *int, after *string, filter *PurchaseFilter) int
+		SensorSources        func(childComplexity int) int
 		Session              func(childComplexity int) int
+		SoilSeries           func(childComplexity int, sensorID string, days int) int
 		Sources              func(childComplexity int, filter *SourceFilter, first *int, after *string) int
 		Spending             func(childComplexity int, filter *SpendingFilter) int
 		Suggestions          func(childComplexity int, filter *SuggestionFilter, first *int, after *string) int
@@ -1419,6 +1527,25 @@ type ComplexityRoot struct {
 		TimingBasis   func(childComplexity int) int
 	}
 
+	SensorSource struct {
+		BaseURL                func(childComplexity int) int
+		CertificateFingerprint func(childComplexity int) int
+		Enabled                func(childComplexity int) int
+		HasCredential          func(childComplexity int) int
+		HasToken               func(childComplexity int) int
+		Kind                   func(childComplexity int) int
+		LastAttemptAt          func(childComplexity int) int
+		LastError              func(childComplexity int) int
+		LastSuccessAt          func(childComplexity int) int
+		RemovedChannels        func(childComplexity int) int
+		Revision               func(childComplexity int) int
+	}
+
+	SensorTokenPayload struct {
+		Problems func(childComplexity int) int
+		Token    func(childComplexity int) int
+	}
+
 	Session struct {
 		Authenticated func(childComplexity int) int
 		Workspace     func(childComplexity int) int
@@ -1435,6 +1562,46 @@ type ComplexityRoot struct {
 		ClientMutationID func(childComplexity int) int
 		Plant            func(childComplexity int) int
 		Problems         func(childComplexity int) int
+	}
+
+	SoilDiscoveryPayload struct {
+		Problems func(childComplexity int) int
+		Sensors  func(childComplexity int) int
+	}
+
+	SoilPoint struct {
+		At  func(childComplexity int) int
+		Pct func(childComplexity int) int
+	}
+
+	SoilSensor struct {
+		ChangePerDay func(childComplexity int) int
+		DaysToDry    func(childComplexity int) int
+		DryBelow     func(childComplexity int) int
+		DryLine      func(childComplexity int) int
+		ID           func(childComplexity int) int
+		LastWettedAt func(childComplexity int) int
+		LocationID   func(childComplexity int) int
+		LocationName func(childComplexity int) int
+		LowBattery   func(childComplexity int) int
+		MoisturePct  func(childComplexity int) int
+		Name         func(childComplexity int) int
+		ObservedAt   func(childComplexity int) int
+		PlantID      func(childComplexity int) int
+		PlantName    func(childComplexity int) int
+		Revision     func(childComplexity int) int
+		Source       func(childComplexity int) int
+		State        func(childComplexity int) int
+		WetAbove     func(childComplexity int) int
+		WetLine      func(childComplexity int) int
+	}
+
+	SoilSensorCandidate struct {
+		Added       func(childComplexity int) int
+		EntityID    func(childComplexity int) int
+		LikelySoil  func(childComplexity int) int
+		MoisturePct func(childComplexity int) int
+		Name        func(childComplexity int) int
 	}
 
 	Source struct {
@@ -1603,6 +1770,71 @@ type ComplexityRoot struct {
 		RemovedID        func(childComplexity int) int
 	}
 
+	WatchDay struct {
+		Day        func(childComplexity int) int
+		Et0Mm      func(childComplexity int) int
+		Forecast   func(childComplexity int) int
+		HighC      func(childComplexity int) int
+		LowC       func(childComplexity int) int
+		RainChance func(childComplexity int) int
+		RainMm     func(childComplexity int) int
+		WindKmh    func(childComplexity int) int
+	}
+
+	WatchPayload struct {
+		Ok       func(childComplexity int) int
+		Problems func(childComplexity int) int
+	}
+
+	WatchSettings struct {
+		Alerts                 func(childComplexity int) int
+		BriefModel             func(childComplexity int) int
+		BriefModelLocal        func(childComplexity int) int
+		BriefUnavailableReason func(childComplexity int) int
+		DailyBrief             func(childComplexity int) int
+		DailyBriefActive       func(childComplexity int) int
+		FrostC                 func(childComplexity int) int
+		HeatC                  func(childComplexity int) int
+		PhotoChecks            func(childComplexity int) int
+		PhotoChecksActive      func(childComplexity int) int
+		PhotoModel             func(childComplexity int) int
+		PhotoModelLocal        func(childComplexity int) int
+		PhotoUnavailableReason func(childComplexity int) int
+		Revision               func(childComplexity int) int
+		Units                  func(childComplexity int) int
+		WindKmh                func(childComplexity int) int
+	}
+
+	WatchSettingsPayload struct {
+		Problems func(childComplexity int) int
+		Settings func(childComplexity int) int
+	}
+
+	WatchSignal struct {
+		Day      func(childComplexity int) int
+		Detail   func(childComplexity int) int
+		Key      func(childComplexity int) int
+		Kind     func(childComplexity int) int
+		PlantIds func(childComplexity int) int
+		SensorID func(childComplexity int) int
+		Severity func(childComplexity int) int
+		Title    func(childComplexity int) int
+	}
+
+	WateringOutlook struct {
+		FrostTender       func(childComplexity int) int
+		FrostTenderChoice func(childComplexity int) int
+		NextCheck         func(childComplexity int) int
+		PlantID           func(childComplexity int) int
+		PlantName         func(childComplexity int) int
+		Reason            func(childComplexity int) int
+		SensorID          func(childComplexity int) int
+		SettingsRevision  func(childComplexity int) int
+		State             func(childComplexity int) int
+		WaterNeed         func(childComplexity int) int
+		WaterNeedChoice   func(childComplexity int) int
+	}
+
 	WeatherSnapshot struct {
 		Et0Mm      func(childComplexity int) int
 		FetchedAt  func(childComplexity int) int
@@ -1706,6 +1938,21 @@ type MutationResolver interface {
 	SnoozeOccurrence(ctx context.Context, input SnoozeOccurrenceInput, clientMutationID *string) (*OccurrencePayload, error)
 	CorrectOccurrenceCompletion(ctx context.Context, input CorrectOccurrenceCompletionInput, clientMutationID *string) (*CorrectOccurrenceCompletionPayload, error)
 	MarkNotificationRead(ctx context.Context, input MarkNotificationReadInput, clientMutationID *string) (*NotificationPayload, error)
+	SaveWatchSettings(ctx context.Context, input SaveWatchSettingsInput) (*WatchSettingsPayload, error)
+	SavePlantWatch(ctx context.Context, input SavePlantWatchInput) (*WatchPayload, error)
+	SaveHomeAssistant(ctx context.Context, input SaveHomeAssistantInput) (*SoilDiscoveryPayload, error)
+	DiscoverSoilSensors(ctx context.Context) (*SoilDiscoveryPayload, error)
+	AddSoilSensors(ctx context.Context, entityIds []string) (*WatchPayload, error)
+	SaveSoilSensor(ctx context.Context, input SaveSoilSensorInput) (*WatchPayload, error)
+	RemoveSoilSensor(ctx context.Context, id string) (*WatchPayload, error)
+	RestoreSoilChannel(ctx context.Context, channel string) (*WatchPayload, error)
+	RemoveSensorSource(ctx context.Context, kind SensorSourceKind) (*WatchPayload, error)
+	RotateSensorToken(ctx context.Context, kind SensorSourceKind) (*SensorTokenPayload, error)
+	RequestPhotoCheck(ctx context.Context, photoID string) (*WatchPayload, error)
+	DismissPhotoCheck(ctx context.Context, id string) (*WatchPayload, error)
+	RequestGardenBrief(ctx context.Context) (*WatchPayload, error)
+	ChatGarden(ctx context.Context, question string, history []*ChatTurnInput, photoID *string) (*GardenChatPayload, error)
+	DiscoverAIModels(ctx context.Context, input SaveAIConnectionInput) (*AIModelsPayload, error)
 	SaveGardenKnowledgeSettings(ctx context.Context, input SaveGardenKnowledgeSettingsInput, clientMutationID *string) (*GardenKnowledgeSettingsPayload, error)
 	RefreshGardenKnowledge(ctx context.Context, plantID *string, clientMutationID *string) (*RefreshKnowledgePayload, error)
 	AskGarden(ctx context.Context, question string, year int) (*GardenAnswer, error)
@@ -1749,6 +1996,10 @@ type QueryResolver interface {
 	Sources(ctx context.Context, filter *SourceFilter, first *int, after *string) (*SourceConnection, error)
 	PreviewCarePlan(ctx context.Context, input PreviewCarePlanInput) (*CarePlanPreviewPayload, error)
 	Notifications(ctx context.Context, unreadOnly *bool, first *int, after *string) (*NotificationConnection, error)
+	GardenWatch(ctx context.Context) (*GardenWatch, error)
+	SoilSeries(ctx context.Context, sensorID string, days int) ([]*SoilPoint, error)
+	PhotoChecks(ctx context.Context, plantID string) ([]*PhotoCheck, error)
+	SensorSources(ctx context.Context) ([]*SensorSource, error)
 	GardenKnowledge(ctx context.Context, year int) (*GardenKnowledge, error)
 	GardenPlaces(ctx context.Context, search string) ([]*GardenPlace, error)
 	TodayOverview(ctx context.Context) (*TodayOverview, error)
@@ -2042,6 +2293,19 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.AIFeatureBinding.Revision(childComplexity), true
+
+	case "AIModelsPayload.models":
+		if e.ComplexityRoot.AIModelsPayload.Models == nil {
+			break
+		}
+
+		return e.ComplexityRoot.AIModelsPayload.Models(childComplexity), true
+	case "AIModelsPayload.problems":
+		if e.ComplexityRoot.AIModelsPayload.Problems == nil {
+			break
+		}
+
+		return e.ComplexityRoot.AIModelsPayload.Problems(childComplexity), true
 
 	case "AcceptSuggestionPayload.clientMutationId":
 		if e.ComplexityRoot.AcceptSuggestionPayload.ClientMutationID == nil {
@@ -2812,6 +3076,56 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 
 		return e.ComplexityRoot.AttachReceiptPayload.Receipt(childComplexity), true
 
+	case "BriefLookout.action":
+		if e.ComplexityRoot.BriefLookout.Action == nil {
+			break
+		}
+
+		return e.ComplexityRoot.BriefLookout.Action(childComplexity), true
+	case "BriefLookout.plantIds":
+		if e.ComplexityRoot.BriefLookout.PlantIds == nil {
+			break
+		}
+
+		return e.ComplexityRoot.BriefLookout.PlantIds(childComplexity), true
+	case "BriefLookout.severity":
+		if e.ComplexityRoot.BriefLookout.Severity == nil {
+			break
+		}
+
+		return e.ComplexityRoot.BriefLookout.Severity(childComplexity), true
+	case "BriefLookout.signalKeys":
+		if e.ComplexityRoot.BriefLookout.SignalKeys == nil {
+			break
+		}
+
+		return e.ComplexityRoot.BriefLookout.SignalKeys(childComplexity), true
+	case "BriefLookout.title":
+		if e.ComplexityRoot.BriefLookout.Title == nil {
+			break
+		}
+
+		return e.ComplexityRoot.BriefLookout.Title(childComplexity), true
+	case "BriefLookout.why":
+		if e.ComplexityRoot.BriefLookout.Why == nil {
+			break
+		}
+
+		return e.ComplexityRoot.BriefLookout.Why(childComplexity), true
+
+	case "BriefTrend.signalKeys":
+		if e.ComplexityRoot.BriefTrend.SignalKeys == nil {
+			break
+		}
+
+		return e.ComplexityRoot.BriefTrend.SignalKeys(childComplexity), true
+	case "BriefTrend.text":
+		if e.ComplexityRoot.BriefTrend.Text == nil {
+			break
+		}
+
+		return e.ComplexityRoot.BriefTrend.Text(childComplexity), true
+
 	case "CalendarEvent.activityKind":
 		if e.ComplexityRoot.CalendarEvent.ActivityKind == nil {
 			break
@@ -3385,6 +3699,25 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 
 		return e.ComplexityRoot.CareRule.WeatherSensitivity(childComplexity), true
 
+	case "ChatSource.key":
+		if e.ComplexityRoot.ChatSource.Key == nil {
+			break
+		}
+
+		return e.ComplexityRoot.ChatSource.Key(childComplexity), true
+	case "ChatSource.text":
+		if e.ComplexityRoot.ChatSource.Text == nil {
+			break
+		}
+
+		return e.ComplexityRoot.ChatSource.Text(childComplexity), true
+	case "ChatSource.url":
+		if e.ComplexityRoot.ChatSource.URL == nil {
+			break
+		}
+
+		return e.ComplexityRoot.ChatSource.URL(childComplexity), true
+
 	case "Citation.license":
 		if e.ComplexityRoot.Citation.License == nil {
 			break
@@ -3812,6 +4145,86 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 
 		return e.ComplexityRoot.GardenAnswer.PlantIds(childComplexity), true
 
+	case "GardenBrief.createdAt":
+		if e.ComplexityRoot.GardenBrief.CreatedAt == nil {
+			break
+		}
+
+		return e.ComplexityRoot.GardenBrief.CreatedAt(childComplexity), true
+	case "GardenBrief.day":
+		if e.ComplexityRoot.GardenBrief.Day == nil {
+			break
+		}
+
+		return e.ComplexityRoot.GardenBrief.Day(childComplexity), true
+	case "GardenBrief.headline":
+		if e.ComplexityRoot.GardenBrief.Headline == nil {
+			break
+		}
+
+		return e.ComplexityRoot.GardenBrief.Headline(childComplexity), true
+	case "GardenBrief.id":
+		if e.ComplexityRoot.GardenBrief.ID == nil {
+			break
+		}
+
+		return e.ComplexityRoot.GardenBrief.ID(childComplexity), true
+	case "GardenBrief.lookouts":
+		if e.ComplexityRoot.GardenBrief.Lookouts == nil {
+			break
+		}
+
+		return e.ComplexityRoot.GardenBrief.Lookouts(childComplexity), true
+	case "GardenBrief.model":
+		if e.ComplexityRoot.GardenBrief.Model == nil {
+			break
+		}
+
+		return e.ComplexityRoot.GardenBrief.Model(childComplexity), true
+	case "GardenBrief.summary":
+		if e.ComplexityRoot.GardenBrief.Summary == nil {
+			break
+		}
+
+		return e.ComplexityRoot.GardenBrief.Summary(childComplexity), true
+	case "GardenBrief.trends":
+		if e.ComplexityRoot.GardenBrief.Trends == nil {
+			break
+		}
+
+		return e.ComplexityRoot.GardenBrief.Trends(childComplexity), true
+	case "GardenBrief.wateredSince":
+		if e.ComplexityRoot.GardenBrief.WateredSince == nil {
+			break
+		}
+
+		return e.ComplexityRoot.GardenBrief.WateredSince(childComplexity), true
+
+	case "GardenChatPayload.answer":
+		if e.ComplexityRoot.GardenChatPayload.Answer == nil {
+			break
+		}
+
+		return e.ComplexityRoot.GardenChatPayload.Answer(childComplexity), true
+	case "GardenChatPayload.plantIds":
+		if e.ComplexityRoot.GardenChatPayload.PlantIds == nil {
+			break
+		}
+
+		return e.ComplexityRoot.GardenChatPayload.PlantIds(childComplexity), true
+	case "GardenChatPayload.problems":
+		if e.ComplexityRoot.GardenChatPayload.Problems == nil {
+			break
+		}
+
+		return e.ComplexityRoot.GardenChatPayload.Problems(childComplexity), true
+	case "GardenChatPayload.sources":
+		if e.ComplexityRoot.GardenChatPayload.Sources == nil {
+			break
+		}
+
+		return e.ComplexityRoot.GardenChatPayload.Sources(childComplexity), true
+
 	case "GardenKnowledge.plants":
 		if e.ComplexityRoot.GardenKnowledge.Plants == nil {
 			break
@@ -3984,6 +4397,109 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.GardenPlace.Timezone(childComplexity), true
+
+	case "GardenWatch.area":
+		if e.ComplexityRoot.GardenWatch.Area == nil {
+			break
+		}
+
+		return e.ComplexityRoot.GardenWatch.Area(childComplexity), true
+	case "GardenWatch.brief":
+		if e.ComplexityRoot.GardenWatch.Brief == nil {
+			break
+		}
+
+		return e.ComplexityRoot.GardenWatch.Brief(childComplexity), true
+	case "GardenWatch.briefError":
+		if e.ComplexityRoot.GardenWatch.BriefError == nil {
+			break
+		}
+
+		return e.ComplexityRoot.GardenWatch.BriefError(childComplexity), true
+	case "GardenWatch.briefPending":
+		if e.ComplexityRoot.GardenWatch.BriefPending == nil {
+			break
+		}
+
+		return e.ComplexityRoot.GardenWatch.BriefPending(childComplexity), true
+	case "GardenWatch.days":
+		if e.ComplexityRoot.GardenWatch.Days == nil {
+			break
+		}
+
+		return e.ComplexityRoot.GardenWatch.Days(childComplexity), true
+	case "GardenWatch.photoChecks":
+		if e.ComplexityRoot.GardenWatch.PhotoChecks == nil {
+			break
+		}
+
+		return e.ComplexityRoot.GardenWatch.PhotoChecks(childComplexity), true
+	case "GardenWatch.season":
+		if e.ComplexityRoot.GardenWatch.Season == nil {
+			break
+		}
+
+		return e.ComplexityRoot.GardenWatch.Season(childComplexity), true
+	case "GardenWatch.seasonNote":
+		if e.ComplexityRoot.GardenWatch.SeasonNote == nil {
+			break
+		}
+
+		return e.ComplexityRoot.GardenWatch.SeasonNote(childComplexity), true
+	case "GardenWatch.sensors":
+		if e.ComplexityRoot.GardenWatch.Sensors == nil {
+			break
+		}
+
+		return e.ComplexityRoot.GardenWatch.Sensors(childComplexity), true
+	case "GardenWatch.settings":
+		if e.ComplexityRoot.GardenWatch.Settings == nil {
+			break
+		}
+
+		return e.ComplexityRoot.GardenWatch.Settings(childComplexity), true
+	case "GardenWatch.signals":
+		if e.ComplexityRoot.GardenWatch.Signals == nil {
+			break
+		}
+
+		return e.ComplexityRoot.GardenWatch.Signals(childComplexity), true
+	case "GardenWatch.timezone":
+		if e.ComplexityRoot.GardenWatch.Timezone == nil {
+			break
+		}
+
+		return e.ComplexityRoot.GardenWatch.Timezone(childComplexity), true
+	case "GardenWatch.today":
+		if e.ComplexityRoot.GardenWatch.Today == nil {
+			break
+		}
+
+		return e.ComplexityRoot.GardenWatch.Today(childComplexity), true
+	case "GardenWatch.waterBalanceMm":
+		if e.ComplexityRoot.GardenWatch.WaterBalanceMm == nil {
+			break
+		}
+
+		return e.ComplexityRoot.GardenWatch.WaterBalanceMm(childComplexity), true
+	case "GardenWatch.watering":
+		if e.ComplexityRoot.GardenWatch.Watering == nil {
+			break
+		}
+
+		return e.ComplexityRoot.GardenWatch.Watering(childComplexity), true
+	case "GardenWatch.weatherFetchedAt":
+		if e.ComplexityRoot.GardenWatch.WeatherFetchedAt == nil {
+			break
+		}
+
+		return e.ComplexityRoot.GardenWatch.WeatherFetchedAt(childComplexity), true
+	case "GardenWatch.weatherState":
+		if e.ComplexityRoot.GardenWatch.WeatherState == nil {
+			break
+		}
+
+		return e.ComplexityRoot.GardenWatch.WeatherState(childComplexity), true
 
 	case "Hypothesis.confidence":
 		if e.ComplexityRoot.Hypothesis.Confidence == nil {
@@ -4360,6 +4876,17 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.Mutation.AddPlantingToGarden(childComplexity, args["input"].(AddPlantingToGardenInput), args["clientMutationId"].(*string)), true
+	case "Mutation.addSoilSensors":
+		if e.ComplexityRoot.Mutation.AddSoilSensors == nil {
+			break
+		}
+
+		args, err := ec.field_Mutation_addSoilSensors_args(ctx, rawArgs)
+		if err != nil {
+			return 0, false
+		}
+
+		return e.ComplexityRoot.Mutation.AddSoilSensors(childComplexity, args["entityIds"].([]string)), true
 	case "Mutation.archivePlant":
 		if e.ComplexityRoot.Mutation.ArchivePlant == nil {
 			break
@@ -4459,6 +4986,17 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.Mutation.ChangePlantingPlanState(childComplexity, args["input"].(ChangePlantingPlanStateInput), args["clientMutationId"].(*string)), true
+	case "Mutation.chatGarden":
+		if e.ComplexityRoot.Mutation.ChatGarden == nil {
+			break
+		}
+
+		args, err := ec.field_Mutation_chatGarden_args(ctx, rawArgs)
+		if err != nil {
+			return 0, false
+		}
+
+		return e.ComplexityRoot.Mutation.ChatGarden(childComplexity, args["question"].(string), args["history"].([]*ChatTurnInput), args["photoId"].(*string)), true
 	case "Mutation.completeOccurrence":
 		if e.ComplexityRoot.Mutation.CompleteOccurrence == nil {
 			break
@@ -4679,6 +5217,34 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.Mutation.DetachReceipt(childComplexity, args["input"].(DetachReceiptInput), args["clientMutationId"].(*string)), true
+	case "Mutation.discoverAIModels":
+		if e.ComplexityRoot.Mutation.DiscoverAIModels == nil {
+			break
+		}
+
+		args, err := ec.field_Mutation_discoverAIModels_args(ctx, rawArgs)
+		if err != nil {
+			return 0, false
+		}
+
+		return e.ComplexityRoot.Mutation.DiscoverAIModels(childComplexity, args["input"].(SaveAIConnectionInput)), true
+	case "Mutation.discoverSoilSensors":
+		if e.ComplexityRoot.Mutation.DiscoverSoilSensors == nil {
+			break
+		}
+
+		return e.ComplexityRoot.Mutation.DiscoverSoilSensors(childComplexity), true
+	case "Mutation.dismissPhotoCheck":
+		if e.ComplexityRoot.Mutation.DismissPhotoCheck == nil {
+			break
+		}
+
+		args, err := ec.field_Mutation_dismissPhotoCheck_args(ctx, rawArgs)
+		if err != nil {
+			return 0, false
+		}
+
+		return e.ComplexityRoot.Mutation.DismissPhotoCheck(childComplexity, args["id"].(string)), true
 	case "Mutation.dismissPlantingAction":
 		if e.ComplexityRoot.Mutation.DismissPlantingAction == nil {
 			break
@@ -4833,6 +5399,28 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.Mutation.RefreshPlantingGuidance(childComplexity, args["input"].(RefreshPlantingGuidanceInput), args["clientMutationId"].(*string)), true
+	case "Mutation.removeSensorSource":
+		if e.ComplexityRoot.Mutation.RemoveSensorSource == nil {
+			break
+		}
+
+		args, err := ec.field_Mutation_removeSensorSource_args(ctx, rawArgs)
+		if err != nil {
+			return 0, false
+		}
+
+		return e.ComplexityRoot.Mutation.RemoveSensorSource(childComplexity, args["kind"].(SensorSourceKind)), true
+	case "Mutation.removeSoilSensor":
+		if e.ComplexityRoot.Mutation.RemoveSoilSensor == nil {
+			break
+		}
+
+		args, err := ec.field_Mutation_removeSoilSensor_args(ctx, rawArgs)
+		if err != nil {
+			return 0, false
+		}
+
+		return e.ComplexityRoot.Mutation.RemoveSoilSensor(childComplexity, args["id"].(string)), true
 	case "Mutation.requestAnalysis":
 		if e.ComplexityRoot.Mutation.RequestAnalysis == nil {
 			break
@@ -4855,6 +5443,23 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.Mutation.RequestExport(childComplexity, args["input"].(RequestExportInput), args["clientMutationId"].(*string)), true
+	case "Mutation.requestGardenBrief":
+		if e.ComplexityRoot.Mutation.RequestGardenBrief == nil {
+			break
+		}
+
+		return e.ComplexityRoot.Mutation.RequestGardenBrief(childComplexity), true
+	case "Mutation.requestPhotoCheck":
+		if e.ComplexityRoot.Mutation.RequestPhotoCheck == nil {
+			break
+		}
+
+		args, err := ec.field_Mutation_requestPhotoCheck_args(ctx, rawArgs)
+		if err != nil {
+			return 0, false
+		}
+
+		return e.ComplexityRoot.Mutation.RequestPhotoCheck(childComplexity, args["photoId"].(string)), true
 	case "Mutation.reserveUpload":
 		if e.ComplexityRoot.Mutation.ReserveUpload == nil {
 			break
@@ -4888,6 +5493,17 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.Mutation.RestorePlantingPlan(childComplexity, args["input"].(RestorePlantingPlanInput), args["clientMutationId"].(*string)), true
+	case "Mutation.restoreSoilChannel":
+		if e.ComplexityRoot.Mutation.RestoreSoilChannel == nil {
+			break
+		}
+
+		args, err := ec.field_Mutation_restoreSoilChannel_args(ctx, rawArgs)
+		if err != nil {
+			return 0, false
+		}
+
+		return e.ComplexityRoot.Mutation.RestoreSoilChannel(childComplexity, args["channel"].(string)), true
 	case "Mutation.retireCareProfileVersion":
 		if e.ComplexityRoot.Mutation.RetireCareProfileVersion == nil {
 			break
@@ -4932,6 +5548,17 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.Mutation.RotateAgentCredential(childComplexity, args["input"].(ChangeAgentCredentialInput)), true
+	case "Mutation.rotateSensorToken":
+		if e.ComplexityRoot.Mutation.RotateSensorToken == nil {
+			break
+		}
+
+		args, err := ec.field_Mutation_rotateSensorToken_args(ctx, rawArgs)
+		if err != nil {
+			return 0, false
+		}
+
+		return e.ComplexityRoot.Mutation.RotateSensorToken(childComplexity, args["kind"].(SensorSourceKind)), true
 	case "Mutation.saveAIConnection":
 		if e.ComplexityRoot.Mutation.SaveAIConnection == nil {
 			break
@@ -4976,6 +5603,50 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.Mutation.SaveGardenKnowledgeSettings(childComplexity, args["input"].(SaveGardenKnowledgeSettingsInput), args["clientMutationId"].(*string)), true
+	case "Mutation.saveHomeAssistant":
+		if e.ComplexityRoot.Mutation.SaveHomeAssistant == nil {
+			break
+		}
+
+		args, err := ec.field_Mutation_saveHomeAssistant_args(ctx, rawArgs)
+		if err != nil {
+			return 0, false
+		}
+
+		return e.ComplexityRoot.Mutation.SaveHomeAssistant(childComplexity, args["input"].(SaveHomeAssistantInput)), true
+	case "Mutation.savePlantWatch":
+		if e.ComplexityRoot.Mutation.SavePlantWatch == nil {
+			break
+		}
+
+		args, err := ec.field_Mutation_savePlantWatch_args(ctx, rawArgs)
+		if err != nil {
+			return 0, false
+		}
+
+		return e.ComplexityRoot.Mutation.SavePlantWatch(childComplexity, args["input"].(SavePlantWatchInput)), true
+	case "Mutation.saveSoilSensor":
+		if e.ComplexityRoot.Mutation.SaveSoilSensor == nil {
+			break
+		}
+
+		args, err := ec.field_Mutation_saveSoilSensor_args(ctx, rawArgs)
+		if err != nil {
+			return 0, false
+		}
+
+		return e.ComplexityRoot.Mutation.SaveSoilSensor(childComplexity, args["input"].(SaveSoilSensorInput)), true
+	case "Mutation.saveWatchSettings":
+		if e.ComplexityRoot.Mutation.SaveWatchSettings == nil {
+			break
+		}
+
+		args, err := ec.field_Mutation_saveWatchSettings_args(ctx, rawArgs)
+		if err != nil {
+			return 0, false
+		}
+
+		return e.ComplexityRoot.Mutation.SaveWatchSettings(childComplexity, args["input"].(SaveWatchSettingsInput)), true
 	case "Mutation.setPlantContext":
 		if e.ComplexityRoot.Mutation.SetPlantContext == nil {
 			break
@@ -5445,6 +6116,109 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 
 		return e.ComplexityRoot.PageInfo.HasNextPage(childComplexity), true
 
+	case "PhotoCheck.assetId":
+		if e.ComplexityRoot.PhotoCheck.AssetID == nil {
+			break
+		}
+
+		return e.ComplexityRoot.PhotoCheck.AssetID(childComplexity), true
+	case "PhotoCheck.changes":
+		if e.ComplexityRoot.PhotoCheck.Changes == nil {
+			break
+		}
+
+		return e.ComplexityRoot.PhotoCheck.Changes(childComplexity), true
+	case "PhotoCheck.compared":
+		if e.ComplexityRoot.PhotoCheck.Compared == nil {
+			break
+		}
+
+		return e.ComplexityRoot.PhotoCheck.Compared(childComplexity), true
+	case "PhotoCheck.createdAt":
+		if e.ComplexityRoot.PhotoCheck.CreatedAt == nil {
+			break
+		}
+
+		return e.ComplexityRoot.PhotoCheck.CreatedAt(childComplexity), true
+	case "PhotoCheck.dismissed":
+		if e.ComplexityRoot.PhotoCheck.Dismissed == nil {
+			break
+		}
+
+		return e.ComplexityRoot.PhotoCheck.Dismissed(childComplexity), true
+	case "PhotoCheck.error":
+		if e.ComplexityRoot.PhotoCheck.Error == nil {
+			break
+		}
+
+		return e.ComplexityRoot.PhotoCheck.Error(childComplexity), true
+	case "PhotoCheck.headline":
+		if e.ComplexityRoot.PhotoCheck.Headline == nil {
+			break
+		}
+
+		return e.ComplexityRoot.PhotoCheck.Headline(childComplexity), true
+	case "PhotoCheck.id":
+		if e.ComplexityRoot.PhotoCheck.ID == nil {
+			break
+		}
+
+		return e.ComplexityRoot.PhotoCheck.ID(childComplexity), true
+	case "PhotoCheck.lookouts":
+		if e.ComplexityRoot.PhotoCheck.Lookouts == nil {
+			break
+		}
+
+		return e.ComplexityRoot.PhotoCheck.Lookouts(childComplexity), true
+	case "PhotoCheck.model":
+		if e.ComplexityRoot.PhotoCheck.Model == nil {
+			break
+		}
+
+		return e.ComplexityRoot.PhotoCheck.Model(childComplexity), true
+	case "PhotoCheck.nextStep":
+		if e.ComplexityRoot.PhotoCheck.NextStep == nil {
+			break
+		}
+
+		return e.ComplexityRoot.PhotoCheck.NextStep(childComplexity), true
+	case "PhotoCheck.observations":
+		if e.ComplexityRoot.PhotoCheck.Observations == nil {
+			break
+		}
+
+		return e.ComplexityRoot.PhotoCheck.Observations(childComplexity), true
+	case "PhotoCheck.photoId":
+		if e.ComplexityRoot.PhotoCheck.PhotoID == nil {
+			break
+		}
+
+		return e.ComplexityRoot.PhotoCheck.PhotoID(childComplexity), true
+	case "PhotoCheck.plantId":
+		if e.ComplexityRoot.PhotoCheck.PlantID == nil {
+			break
+		}
+
+		return e.ComplexityRoot.PhotoCheck.PlantID(childComplexity), true
+	case "PhotoCheck.plantName":
+		if e.ComplexityRoot.PhotoCheck.PlantName == nil {
+			break
+		}
+
+		return e.ComplexityRoot.PhotoCheck.PlantName(childComplexity), true
+	case "PhotoCheck.state":
+		if e.ComplexityRoot.PhotoCheck.State == nil {
+			break
+		}
+
+		return e.ComplexityRoot.PhotoCheck.State(childComplexity), true
+	case "PhotoCheck.verdict":
+		if e.ComplexityRoot.PhotoCheck.Verdict == nil {
+			break
+		}
+
+		return e.ComplexityRoot.PhotoCheck.Verdict(childComplexity), true
+
 	case "PhotoEntry.createdAt":
 		if e.ComplexityRoot.PhotoEntry.CreatedAt == nil {
 			break
@@ -5487,6 +6261,19 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.PhotoEntry.TombstonedAt(childComplexity), true
+
+	case "PhotoLookout.confidence":
+		if e.ComplexityRoot.PhotoLookout.Confidence == nil {
+			break
+		}
+
+		return e.ComplexityRoot.PhotoLookout.Confidence(childComplexity), true
+	case "PhotoLookout.text":
+		if e.ComplexityRoot.PhotoLookout.Text == nil {
+			break
+		}
+
+		return e.ComplexityRoot.PhotoLookout.Text(childComplexity), true
 
 	case "PlanRuleOverride.enabled":
 		if e.ComplexityRoot.PlanRuleOverride.Enabled == nil {
@@ -7387,6 +8174,12 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.Query.GardenPlaces(childComplexity, args["search"].(string)), true
+	case "Query.gardenWatch":
+		if e.ComplexityRoot.Query.GardenWatch == nil {
+			break
+		}
+
+		return e.ComplexityRoot.Query.GardenWatch(childComplexity), true
 
 	case "Query.journal":
 		if e.ComplexityRoot.Query.Journal == nil {
@@ -7427,6 +8220,17 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.Query.PendingUploads(childComplexity, args["first"].(*int), args["after"].(*string)), true
+	case "Query.photoChecks":
+		if e.ComplexityRoot.Query.PhotoChecks == nil {
+			break
+		}
+
+		args, err := ec.field_Query_photoChecks_args(ctx, rawArgs)
+		if err != nil {
+			return 0, false
+		}
+
+		return e.ComplexityRoot.Query.PhotoChecks(childComplexity, args["plantId"].(string)), true
 	case "Query.plant":
 		if e.ComplexityRoot.Query.Plant == nil {
 			break
@@ -7543,12 +8347,29 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.Query.Purchases(childComplexity, args["first"].(*int), args["after"].(*string), args["filter"].(*PurchaseFilter)), true
+	case "Query.sensorSources":
+		if e.ComplexityRoot.Query.SensorSources == nil {
+			break
+		}
+
+		return e.ComplexityRoot.Query.SensorSources(childComplexity), true
 	case "Query.session":
 		if e.ComplexityRoot.Query.Session == nil {
 			break
 		}
 
 		return e.ComplexityRoot.Query.Session(childComplexity), true
+	case "Query.soilSeries":
+		if e.ComplexityRoot.Query.SoilSeries == nil {
+			break
+		}
+
+		args, err := ec.field_Query_soilSeries_args(ctx, rawArgs)
+		if err != nil {
+			return 0, false
+		}
+
+		return e.ComplexityRoot.Query.SoilSeries(childComplexity, args["sensorId"].(string), args["days"].(int)), true
 	case "Query.sources":
 		if e.ComplexityRoot.Query.Sources == nil {
 			break
@@ -8011,6 +8832,86 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 
 		return e.ComplexityRoot.SeasonalFact.TimingBasis(childComplexity), true
 
+	case "SensorSource.baseUrl":
+		if e.ComplexityRoot.SensorSource.BaseURL == nil {
+			break
+		}
+
+		return e.ComplexityRoot.SensorSource.BaseURL(childComplexity), true
+	case "SensorSource.certificateFingerprint":
+		if e.ComplexityRoot.SensorSource.CertificateFingerprint == nil {
+			break
+		}
+
+		return e.ComplexityRoot.SensorSource.CertificateFingerprint(childComplexity), true
+	case "SensorSource.enabled":
+		if e.ComplexityRoot.SensorSource.Enabled == nil {
+			break
+		}
+
+		return e.ComplexityRoot.SensorSource.Enabled(childComplexity), true
+	case "SensorSource.hasCredential":
+		if e.ComplexityRoot.SensorSource.HasCredential == nil {
+			break
+		}
+
+		return e.ComplexityRoot.SensorSource.HasCredential(childComplexity), true
+	case "SensorSource.hasToken":
+		if e.ComplexityRoot.SensorSource.HasToken == nil {
+			break
+		}
+
+		return e.ComplexityRoot.SensorSource.HasToken(childComplexity), true
+	case "SensorSource.kind":
+		if e.ComplexityRoot.SensorSource.Kind == nil {
+			break
+		}
+
+		return e.ComplexityRoot.SensorSource.Kind(childComplexity), true
+	case "SensorSource.lastAttemptAt":
+		if e.ComplexityRoot.SensorSource.LastAttemptAt == nil {
+			break
+		}
+
+		return e.ComplexityRoot.SensorSource.LastAttemptAt(childComplexity), true
+	case "SensorSource.lastError":
+		if e.ComplexityRoot.SensorSource.LastError == nil {
+			break
+		}
+
+		return e.ComplexityRoot.SensorSource.LastError(childComplexity), true
+	case "SensorSource.lastSuccessAt":
+		if e.ComplexityRoot.SensorSource.LastSuccessAt == nil {
+			break
+		}
+
+		return e.ComplexityRoot.SensorSource.LastSuccessAt(childComplexity), true
+	case "SensorSource.removedChannels":
+		if e.ComplexityRoot.SensorSource.RemovedChannels == nil {
+			break
+		}
+
+		return e.ComplexityRoot.SensorSource.RemovedChannels(childComplexity), true
+	case "SensorSource.revision":
+		if e.ComplexityRoot.SensorSource.Revision == nil {
+			break
+		}
+
+		return e.ComplexityRoot.SensorSource.Revision(childComplexity), true
+
+	case "SensorTokenPayload.problems":
+		if e.ComplexityRoot.SensorTokenPayload.Problems == nil {
+			break
+		}
+
+		return e.ComplexityRoot.SensorTokenPayload.Problems(childComplexity), true
+	case "SensorTokenPayload.token":
+		if e.ComplexityRoot.SensorTokenPayload.Token == nil {
+			break
+		}
+
+		return e.ComplexityRoot.SensorTokenPayload.Token(childComplexity), true
+
 	case "Session.authenticated":
 		if e.ComplexityRoot.Session.Authenticated == nil {
 			break
@@ -8067,6 +8968,178 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.SetPlantTagsPayload.Problems(childComplexity), true
+
+	case "SoilDiscoveryPayload.problems":
+		if e.ComplexityRoot.SoilDiscoveryPayload.Problems == nil {
+			break
+		}
+
+		return e.ComplexityRoot.SoilDiscoveryPayload.Problems(childComplexity), true
+	case "SoilDiscoveryPayload.sensors":
+		if e.ComplexityRoot.SoilDiscoveryPayload.Sensors == nil {
+			break
+		}
+
+		return e.ComplexityRoot.SoilDiscoveryPayload.Sensors(childComplexity), true
+
+	case "SoilPoint.at":
+		if e.ComplexityRoot.SoilPoint.At == nil {
+			break
+		}
+
+		return e.ComplexityRoot.SoilPoint.At(childComplexity), true
+	case "SoilPoint.pct":
+		if e.ComplexityRoot.SoilPoint.Pct == nil {
+			break
+		}
+
+		return e.ComplexityRoot.SoilPoint.Pct(childComplexity), true
+
+	case "SoilSensor.changePerDay":
+		if e.ComplexityRoot.SoilSensor.ChangePerDay == nil {
+			break
+		}
+
+		return e.ComplexityRoot.SoilSensor.ChangePerDay(childComplexity), true
+	case "SoilSensor.daysToDry":
+		if e.ComplexityRoot.SoilSensor.DaysToDry == nil {
+			break
+		}
+
+		return e.ComplexityRoot.SoilSensor.DaysToDry(childComplexity), true
+	case "SoilSensor.dryBelow":
+		if e.ComplexityRoot.SoilSensor.DryBelow == nil {
+			break
+		}
+
+		return e.ComplexityRoot.SoilSensor.DryBelow(childComplexity), true
+	case "SoilSensor.dryLine":
+		if e.ComplexityRoot.SoilSensor.DryLine == nil {
+			break
+		}
+
+		return e.ComplexityRoot.SoilSensor.DryLine(childComplexity), true
+	case "SoilSensor.id":
+		if e.ComplexityRoot.SoilSensor.ID == nil {
+			break
+		}
+
+		return e.ComplexityRoot.SoilSensor.ID(childComplexity), true
+	case "SoilSensor.lastWettedAt":
+		if e.ComplexityRoot.SoilSensor.LastWettedAt == nil {
+			break
+		}
+
+		return e.ComplexityRoot.SoilSensor.LastWettedAt(childComplexity), true
+	case "SoilSensor.locationId":
+		if e.ComplexityRoot.SoilSensor.LocationID == nil {
+			break
+		}
+
+		return e.ComplexityRoot.SoilSensor.LocationID(childComplexity), true
+	case "SoilSensor.locationName":
+		if e.ComplexityRoot.SoilSensor.LocationName == nil {
+			break
+		}
+
+		return e.ComplexityRoot.SoilSensor.LocationName(childComplexity), true
+	case "SoilSensor.lowBattery":
+		if e.ComplexityRoot.SoilSensor.LowBattery == nil {
+			break
+		}
+
+		return e.ComplexityRoot.SoilSensor.LowBattery(childComplexity), true
+	case "SoilSensor.moisturePct":
+		if e.ComplexityRoot.SoilSensor.MoisturePct == nil {
+			break
+		}
+
+		return e.ComplexityRoot.SoilSensor.MoisturePct(childComplexity), true
+	case "SoilSensor.name":
+		if e.ComplexityRoot.SoilSensor.Name == nil {
+			break
+		}
+
+		return e.ComplexityRoot.SoilSensor.Name(childComplexity), true
+	case "SoilSensor.observedAt":
+		if e.ComplexityRoot.SoilSensor.ObservedAt == nil {
+			break
+		}
+
+		return e.ComplexityRoot.SoilSensor.ObservedAt(childComplexity), true
+	case "SoilSensor.plantId":
+		if e.ComplexityRoot.SoilSensor.PlantID == nil {
+			break
+		}
+
+		return e.ComplexityRoot.SoilSensor.PlantID(childComplexity), true
+	case "SoilSensor.plantName":
+		if e.ComplexityRoot.SoilSensor.PlantName == nil {
+			break
+		}
+
+		return e.ComplexityRoot.SoilSensor.PlantName(childComplexity), true
+	case "SoilSensor.revision":
+		if e.ComplexityRoot.SoilSensor.Revision == nil {
+			break
+		}
+
+		return e.ComplexityRoot.SoilSensor.Revision(childComplexity), true
+	case "SoilSensor.source":
+		if e.ComplexityRoot.SoilSensor.Source == nil {
+			break
+		}
+
+		return e.ComplexityRoot.SoilSensor.Source(childComplexity), true
+	case "SoilSensor.state":
+		if e.ComplexityRoot.SoilSensor.State == nil {
+			break
+		}
+
+		return e.ComplexityRoot.SoilSensor.State(childComplexity), true
+	case "SoilSensor.wetAbove":
+		if e.ComplexityRoot.SoilSensor.WetAbove == nil {
+			break
+		}
+
+		return e.ComplexityRoot.SoilSensor.WetAbove(childComplexity), true
+	case "SoilSensor.wetLine":
+		if e.ComplexityRoot.SoilSensor.WetLine == nil {
+			break
+		}
+
+		return e.ComplexityRoot.SoilSensor.WetLine(childComplexity), true
+
+	case "SoilSensorCandidate.added":
+		if e.ComplexityRoot.SoilSensorCandidate.Added == nil {
+			break
+		}
+
+		return e.ComplexityRoot.SoilSensorCandidate.Added(childComplexity), true
+	case "SoilSensorCandidate.entityId":
+		if e.ComplexityRoot.SoilSensorCandidate.EntityID == nil {
+			break
+		}
+
+		return e.ComplexityRoot.SoilSensorCandidate.EntityID(childComplexity), true
+	case "SoilSensorCandidate.likelySoil":
+		if e.ComplexityRoot.SoilSensorCandidate.LikelySoil == nil {
+			break
+		}
+
+		return e.ComplexityRoot.SoilSensorCandidate.LikelySoil(childComplexity), true
+	case "SoilSensorCandidate.moisturePct":
+		if e.ComplexityRoot.SoilSensorCandidate.MoisturePct == nil {
+			break
+		}
+
+		return e.ComplexityRoot.SoilSensorCandidate.MoisturePct(childComplexity), true
+	case "SoilSensorCandidate.name":
+		if e.ComplexityRoot.SoilSensorCandidate.Name == nil {
+			break
+		}
+
+		return e.ComplexityRoot.SoilSensorCandidate.Name(childComplexity), true
 
 	case "Source.createdAt":
 		if e.ComplexityRoot.Source.CreatedAt == nil {
@@ -8673,6 +9746,294 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 
 		return e.ComplexityRoot.VoidRainPayload.RemovedID(childComplexity), true
 
+	case "WatchDay.day":
+		if e.ComplexityRoot.WatchDay.Day == nil {
+			break
+		}
+
+		return e.ComplexityRoot.WatchDay.Day(childComplexity), true
+	case "WatchDay.et0Mm":
+		if e.ComplexityRoot.WatchDay.Et0Mm == nil {
+			break
+		}
+
+		return e.ComplexityRoot.WatchDay.Et0Mm(childComplexity), true
+	case "WatchDay.forecast":
+		if e.ComplexityRoot.WatchDay.Forecast == nil {
+			break
+		}
+
+		return e.ComplexityRoot.WatchDay.Forecast(childComplexity), true
+	case "WatchDay.highC":
+		if e.ComplexityRoot.WatchDay.HighC == nil {
+			break
+		}
+
+		return e.ComplexityRoot.WatchDay.HighC(childComplexity), true
+	case "WatchDay.lowC":
+		if e.ComplexityRoot.WatchDay.LowC == nil {
+			break
+		}
+
+		return e.ComplexityRoot.WatchDay.LowC(childComplexity), true
+	case "WatchDay.rainChance":
+		if e.ComplexityRoot.WatchDay.RainChance == nil {
+			break
+		}
+
+		return e.ComplexityRoot.WatchDay.RainChance(childComplexity), true
+	case "WatchDay.rainMm":
+		if e.ComplexityRoot.WatchDay.RainMm == nil {
+			break
+		}
+
+		return e.ComplexityRoot.WatchDay.RainMm(childComplexity), true
+	case "WatchDay.windKmh":
+		if e.ComplexityRoot.WatchDay.WindKmh == nil {
+			break
+		}
+
+		return e.ComplexityRoot.WatchDay.WindKmh(childComplexity), true
+
+	case "WatchPayload.ok":
+		if e.ComplexityRoot.WatchPayload.Ok == nil {
+			break
+		}
+
+		return e.ComplexityRoot.WatchPayload.Ok(childComplexity), true
+	case "WatchPayload.problems":
+		if e.ComplexityRoot.WatchPayload.Problems == nil {
+			break
+		}
+
+		return e.ComplexityRoot.WatchPayload.Problems(childComplexity), true
+
+	case "WatchSettings.alerts":
+		if e.ComplexityRoot.WatchSettings.Alerts == nil {
+			break
+		}
+
+		return e.ComplexityRoot.WatchSettings.Alerts(childComplexity), true
+	case "WatchSettings.briefModel":
+		if e.ComplexityRoot.WatchSettings.BriefModel == nil {
+			break
+		}
+
+		return e.ComplexityRoot.WatchSettings.BriefModel(childComplexity), true
+	case "WatchSettings.briefModelLocal":
+		if e.ComplexityRoot.WatchSettings.BriefModelLocal == nil {
+			break
+		}
+
+		return e.ComplexityRoot.WatchSettings.BriefModelLocal(childComplexity), true
+	case "WatchSettings.briefUnavailableReason":
+		if e.ComplexityRoot.WatchSettings.BriefUnavailableReason == nil {
+			break
+		}
+
+		return e.ComplexityRoot.WatchSettings.BriefUnavailableReason(childComplexity), true
+	case "WatchSettings.dailyBrief":
+		if e.ComplexityRoot.WatchSettings.DailyBrief == nil {
+			break
+		}
+
+		return e.ComplexityRoot.WatchSettings.DailyBrief(childComplexity), true
+	case "WatchSettings.dailyBriefActive":
+		if e.ComplexityRoot.WatchSettings.DailyBriefActive == nil {
+			break
+		}
+
+		return e.ComplexityRoot.WatchSettings.DailyBriefActive(childComplexity), true
+	case "WatchSettings.frostC":
+		if e.ComplexityRoot.WatchSettings.FrostC == nil {
+			break
+		}
+
+		return e.ComplexityRoot.WatchSettings.FrostC(childComplexity), true
+	case "WatchSettings.heatC":
+		if e.ComplexityRoot.WatchSettings.HeatC == nil {
+			break
+		}
+
+		return e.ComplexityRoot.WatchSettings.HeatC(childComplexity), true
+	case "WatchSettings.photoChecks":
+		if e.ComplexityRoot.WatchSettings.PhotoChecks == nil {
+			break
+		}
+
+		return e.ComplexityRoot.WatchSettings.PhotoChecks(childComplexity), true
+	case "WatchSettings.photoChecksActive":
+		if e.ComplexityRoot.WatchSettings.PhotoChecksActive == nil {
+			break
+		}
+
+		return e.ComplexityRoot.WatchSettings.PhotoChecksActive(childComplexity), true
+	case "WatchSettings.photoModel":
+		if e.ComplexityRoot.WatchSettings.PhotoModel == nil {
+			break
+		}
+
+		return e.ComplexityRoot.WatchSettings.PhotoModel(childComplexity), true
+	case "WatchSettings.photoModelLocal":
+		if e.ComplexityRoot.WatchSettings.PhotoModelLocal == nil {
+			break
+		}
+
+		return e.ComplexityRoot.WatchSettings.PhotoModelLocal(childComplexity), true
+	case "WatchSettings.photoUnavailableReason":
+		if e.ComplexityRoot.WatchSettings.PhotoUnavailableReason == nil {
+			break
+		}
+
+		return e.ComplexityRoot.WatchSettings.PhotoUnavailableReason(childComplexity), true
+	case "WatchSettings.revision":
+		if e.ComplexityRoot.WatchSettings.Revision == nil {
+			break
+		}
+
+		return e.ComplexityRoot.WatchSettings.Revision(childComplexity), true
+	case "WatchSettings.units":
+		if e.ComplexityRoot.WatchSettings.Units == nil {
+			break
+		}
+
+		return e.ComplexityRoot.WatchSettings.Units(childComplexity), true
+	case "WatchSettings.windKmh":
+		if e.ComplexityRoot.WatchSettings.WindKmh == nil {
+			break
+		}
+
+		return e.ComplexityRoot.WatchSettings.WindKmh(childComplexity), true
+
+	case "WatchSettingsPayload.problems":
+		if e.ComplexityRoot.WatchSettingsPayload.Problems == nil {
+			break
+		}
+
+		return e.ComplexityRoot.WatchSettingsPayload.Problems(childComplexity), true
+	case "WatchSettingsPayload.settings":
+		if e.ComplexityRoot.WatchSettingsPayload.Settings == nil {
+			break
+		}
+
+		return e.ComplexityRoot.WatchSettingsPayload.Settings(childComplexity), true
+
+	case "WatchSignal.day":
+		if e.ComplexityRoot.WatchSignal.Day == nil {
+			break
+		}
+
+		return e.ComplexityRoot.WatchSignal.Day(childComplexity), true
+	case "WatchSignal.detail":
+		if e.ComplexityRoot.WatchSignal.Detail == nil {
+			break
+		}
+
+		return e.ComplexityRoot.WatchSignal.Detail(childComplexity), true
+	case "WatchSignal.key":
+		if e.ComplexityRoot.WatchSignal.Key == nil {
+			break
+		}
+
+		return e.ComplexityRoot.WatchSignal.Key(childComplexity), true
+	case "WatchSignal.kind":
+		if e.ComplexityRoot.WatchSignal.Kind == nil {
+			break
+		}
+
+		return e.ComplexityRoot.WatchSignal.Kind(childComplexity), true
+	case "WatchSignal.plantIds":
+		if e.ComplexityRoot.WatchSignal.PlantIds == nil {
+			break
+		}
+
+		return e.ComplexityRoot.WatchSignal.PlantIds(childComplexity), true
+	case "WatchSignal.sensorId":
+		if e.ComplexityRoot.WatchSignal.SensorID == nil {
+			break
+		}
+
+		return e.ComplexityRoot.WatchSignal.SensorID(childComplexity), true
+	case "WatchSignal.severity":
+		if e.ComplexityRoot.WatchSignal.Severity == nil {
+			break
+		}
+
+		return e.ComplexityRoot.WatchSignal.Severity(childComplexity), true
+	case "WatchSignal.title":
+		if e.ComplexityRoot.WatchSignal.Title == nil {
+			break
+		}
+
+		return e.ComplexityRoot.WatchSignal.Title(childComplexity), true
+
+	case "WateringOutlook.frostTender":
+		if e.ComplexityRoot.WateringOutlook.FrostTender == nil {
+			break
+		}
+
+		return e.ComplexityRoot.WateringOutlook.FrostTender(childComplexity), true
+	case "WateringOutlook.frostTenderChoice":
+		if e.ComplexityRoot.WateringOutlook.FrostTenderChoice == nil {
+			break
+		}
+
+		return e.ComplexityRoot.WateringOutlook.FrostTenderChoice(childComplexity), true
+	case "WateringOutlook.nextCheck":
+		if e.ComplexityRoot.WateringOutlook.NextCheck == nil {
+			break
+		}
+
+		return e.ComplexityRoot.WateringOutlook.NextCheck(childComplexity), true
+	case "WateringOutlook.plantId":
+		if e.ComplexityRoot.WateringOutlook.PlantID == nil {
+			break
+		}
+
+		return e.ComplexityRoot.WateringOutlook.PlantID(childComplexity), true
+	case "WateringOutlook.plantName":
+		if e.ComplexityRoot.WateringOutlook.PlantName == nil {
+			break
+		}
+
+		return e.ComplexityRoot.WateringOutlook.PlantName(childComplexity), true
+	case "WateringOutlook.reason":
+		if e.ComplexityRoot.WateringOutlook.Reason == nil {
+			break
+		}
+
+		return e.ComplexityRoot.WateringOutlook.Reason(childComplexity), true
+	case "WateringOutlook.sensorId":
+		if e.ComplexityRoot.WateringOutlook.SensorID == nil {
+			break
+		}
+
+		return e.ComplexityRoot.WateringOutlook.SensorID(childComplexity), true
+	case "WateringOutlook.settingsRevision":
+		if e.ComplexityRoot.WateringOutlook.SettingsRevision == nil {
+			break
+		}
+
+		return e.ComplexityRoot.WateringOutlook.SettingsRevision(childComplexity), true
+	case "WateringOutlook.state":
+		if e.ComplexityRoot.WateringOutlook.State == nil {
+			break
+		}
+
+		return e.ComplexityRoot.WateringOutlook.State(childComplexity), true
+	case "WateringOutlook.waterNeed":
+		if e.ComplexityRoot.WateringOutlook.WaterNeed == nil {
+			break
+		}
+
+		return e.ComplexityRoot.WateringOutlook.WaterNeed(childComplexity), true
+	case "WateringOutlook.waterNeedChoice":
+		if e.ComplexityRoot.WateringOutlook.WaterNeedChoice == nil {
+			break
+		}
+
+		return e.ComplexityRoot.WateringOutlook.WaterNeedChoice(childComplexity), true
+
 	case "WeatherSnapshot.et0Mm":
 		if e.ComplexityRoot.WeatherSnapshot.Et0Mm == nil {
 			break
@@ -8834,6 +10195,7 @@ func (e *executableSchema) Exec(ctx context.Context) graphql.ResponseHandler {
 			graphql.NewInputUnmarshaler("CareRuleInput", ec.unmarshalInputCareRuleInput),
 			graphql.NewInputUnmarshaler("ChangeAgentCredentialInput", ec.unmarshalInputChangeAgentCredentialInput),
 			graphql.NewInputUnmarshaler("ChangePlantingPlanStateInput", ec.unmarshalInputChangePlantingPlanStateInput),
+			graphql.NewInputUnmarshaler("ChatTurnInput", ec.unmarshalInputChatTurnInput),
 			graphql.NewInputUnmarshaler("CompleteOccurrenceInput", ec.unmarshalInputCompleteOccurrenceInput),
 			graphql.NewInputUnmarshaler("CompletePlantingActionInput", ec.unmarshalInputCompletePlantingActionInput),
 			graphql.NewInputUnmarshaler("ConfirmPlantingScheduleInput", ec.unmarshalInputConfirmPlantingScheduleInput),
@@ -8900,6 +10262,10 @@ func (e *executableSchema) Exec(ctx context.Context) graphql.ResponseHandler {
 			graphql.NewInputUnmarshaler("SaveAIConnectionInput", ec.unmarshalInputSaveAIConnectionInput),
 			graphql.NewInputUnmarshaler("SaveAgentGrantInput", ec.unmarshalInputSaveAgentGrantInput),
 			graphql.NewInputUnmarshaler("SaveGardenKnowledgeSettingsInput", ec.unmarshalInputSaveGardenKnowledgeSettingsInput),
+			graphql.NewInputUnmarshaler("SaveHomeAssistantInput", ec.unmarshalInputSaveHomeAssistantInput),
+			graphql.NewInputUnmarshaler("SavePlantWatchInput", ec.unmarshalInputSavePlantWatchInput),
+			graphql.NewInputUnmarshaler("SaveSoilSensorInput", ec.unmarshalInputSaveSoilSensorInput),
+			graphql.NewInputUnmarshaler("SaveWatchSettingsInput", ec.unmarshalInputSaveWatchSettingsInput),
 			graphql.NewInputUnmarshaler("SetPlantContextInput", ec.unmarshalInputSetPlantContextInput),
 			graphql.NewInputUnmarshaler("SetPlantTagsInput", ec.unmarshalInputSetPlantTagsInput),
 			graphql.NewInputUnmarshaler("SkipOccurrenceInput", ec.unmarshalInputSkipOccurrenceInput),
@@ -10212,6 +11578,7 @@ enum NotificationRefKind {
   OCCURRENCE
   SUGGESTION
   PLANTING_ACTION
+  GARDEN_WATCH
 }
 
 type Notification {
@@ -10461,6 +11828,280 @@ input PlantFilter {
   status: [PlantStatus!]
   tagIds: [ID!]
   locationId: ID
+}
+`, BuiltIn: false},
+	{Name: "../../../../../contracts/graphql/garden-watch.graphql", Input: `# AIW01 garden watch: soil probes, weather outlook, new-photo checks and the
+# evidence-bound AI brief. Everything here advises; nothing records care.
+enum WatchSeverity { ACT WATCH INFO }
+enum WaterNeed { LOW MEDIUM HIGH }
+"WATERED: watered in the last few hours and the probe has yet to follow."
+enum WaterState { WATER WATERED CHECK SOON HOLD_FOR_RAIN TOO_WET OK UNKNOWN }
+"FROZEN: the soil has probably frozen, so a dry reading is not trusted."
+enum SoilState { DRY GOOD WET FROZEN OFFLINE WAITING }
+enum WatchWeatherState { READY STALE WAITING NOT_CONFIGURED }
+enum GardenSeason { WINTER SPRING SUMMER AUTUMN TROPICAL }
+enum MeasurementUnits { METRIC IMPERIAL }
+enum PhotoCheckState { PENDING RUNNING READY FAILED }
+enum PhotoVerdict { HEALTHY WATCH ACT UNCLEAR }
+enum LookoutConfidence { LOW MEDIUM HIGH }
+enum SensorSourceKind { HOME_ASSISTANT ECOWITT }
+
+type WatchSignal {
+ "Stable while the condition lasts. The brief cites these."
+ key: String!
+ kind: String!
+ severity: WatchSeverity!
+ title: String!
+ detail: String!
+ day: LocalDate
+ plantIds: [ID!]!
+ sensorId: ID
+}
+type WateringOutlook {
+ plantId: ID!
+ plantName: String!
+ state: WaterState!
+ reason: String!
+ sensorId: ID
+ nextCheck: LocalDate
+ "What the outlook assumes the plant needs."
+ waterNeed: WaterNeed!
+ "The gardener's choice. Null works it out from the plant's name."
+ waterNeedChoice: WaterNeed
+ "Null when nothing says how the plant takes frost."
+ frostTender: Boolean
+ frostTenderChoice: Boolean
+ "0 before the first saved choice."
+ settingsRevision: Int!
+}
+type WatchDay {
+ day: LocalDate!
+ "False for days already observed."
+ forecast: Boolean!
+ highC: Float
+ lowC: Float
+ rainMm: Float
+ rainChance: Int
+ et0Mm: Float
+ windKmh: Float
+}
+type SoilSensor {
+ id: ID!
+ name: String!
+ source: SensorSourceKind!
+ plantId: ID
+ plantName: String
+ locationId: ID
+ locationName: String
+ "The saved lines. 30 and 65 are automatic and follow the plant's water need."
+ dryBelow: Int!
+ wetAbove: Int!
+ "The lines in use, after the plant's water need."
+ dryLine: Int!
+ wetLine: Int!
+ state: SoilState!
+ moisturePct: Float
+ observedAt: DateTime
+ "Points gained or lost per day since the last wetting."
+ changePerDay: Float
+ daysToDry: Float
+ lastWettedAt: DateTime
+ lowBattery: Boolean!
+ revision: Int!
+}
+type SoilPoint { at: DateTime!, pct: Float! }
+type PhotoLookout { text: String!, confidence: LookoutConfidence! }
+type PhotoCheck {
+ id: ID!
+ plantId: ID!
+ plantName: String!
+ photoId: ID!
+ assetId: ID!
+ state: PhotoCheckState!
+ verdict: PhotoVerdict
+ headline: String
+ observations: [String!]!
+ changes: [String!]!
+ lookouts: [PhotoLookout!]!
+ nextStep: String
+ "True when an earlier photo of the plant was compared."
+ compared: Boolean!
+ dismissed: Boolean!
+ model: String
+ error: String
+ createdAt: DateTime!
+}
+type BriefLookout {
+ title: String!
+ why: String!
+ action: String!
+ severity: WatchSeverity!
+ signalKeys: [String!]!
+ plantIds: [ID!]!
+}
+type BriefTrend { text: String!, signalKeys: [String!]! }
+type GardenBrief {
+ id: ID!
+ day: LocalDate!
+ headline: String!
+ summary: String!
+ lookouts: [BriefLookout!]!
+ trends: [BriefTrend!]!
+ model: String
+ createdAt: DateTime!
+ "Plants with a watering recorded after this brief was asked for."
+ wateredSince: [ID!]!
+}
+type WatchSettings {
+ "Null follows the automatic rule: on when the assigned model runs on your own hardware."
+ photoChecks: Boolean
+ dailyBrief: Boolean
+ photoChecksActive: Boolean!
+ dailyBriefActive: Boolean!
+ "Null when ready; otherwise why the feature cannot run."
+ photoUnavailableReason: String
+ briefUnavailableReason: String
+ photoModelLocal: Boolean!
+ briefModelLocal: Boolean!
+ photoModel: String
+ briefModel: String
+ alerts: Boolean!
+ units: MeasurementUnits!
+ "Warn about frost at or below this low."
+ frostC: Float!
+ heatC: Float!
+ windKmh: Float!
+ revision: Int!
+}
+type GardenWatch {
+ today: LocalDate!
+ "The garden's IANA timezone, for showing times."
+ timezone: String!
+ area: String!
+ season: GardenSeason
+ seasonNote: String
+ weatherState: WatchWeatherState!
+ weatherFetchedAt: DateTime
+ "Rain that reached roots minus evaporation over the past week."
+ waterBalanceMm: Float
+ days: [WatchDay!]!
+ signals: [WatchSignal!]!
+ watering: [WateringOutlook!]!
+ sensors: [SoilSensor!]!
+ brief: GardenBrief
+ briefPending: Boolean!
+ briefError: String
+ photoChecks: [PhotoCheck!]!
+ settings: WatchSettings!
+}
+type SensorSource {
+ kind: SensorSourceKind!
+ "Home Assistant address. Null for a gateway."
+ baseUrl: String
+ hasCredential: Boolean!
+ hasToken: Boolean!
+ "SHA-256 of a certificate the owner chose to trust, for a self-signed address."
+ certificateFingerprint: String
+ enabled: Boolean!
+ lastAttemptAt: DateTime
+ lastSuccessAt: DateTime
+ lastError: String
+ "Gateway channels the owner removed. Uploads skip them."
+ removedChannels: [String!]!
+ revision: Int!
+}
+type SoilSensorCandidate {
+ entityId: String!
+ name: String!
+ moisturePct: Float
+ added: Boolean!
+ "False when the name suggests something other than soil, such as a leak detector."
+ likelySoil: Boolean!
+}
+
+input SaveWatchSettingsInput {
+ photoChecks: Boolean
+ dailyBrief: Boolean
+ alerts: Boolean!
+ units: MeasurementUnits!
+ "Omitted keeps the current line."
+ frostC: Float
+ heatC: Float
+ windKmh: Float
+ expectedRevision: Int!
+}
+input SaveHomeAssistantInput {
+ baseUrl: String!
+ "Omitted keeps the saved token. Write-only."
+ token: String
+ "Trusts exactly this certificate. Omit for a publicly trusted one."
+ certificateFingerprint: String
+ enabled: Boolean!
+ "0 for a first connection."
+ expectedRevision: Int!
+}
+input SaveSoilSensorInput {
+ id: ID!
+ name: String!
+ plantId: ID
+ locationId: ID
+ dryBelow: Int!
+ wetAbove: Int!
+ expectedRevision: Int!
+}
+"Null choices return to automatic."
+input SavePlantWatchInput {
+ plantId: ID!
+ waterNeed: WaterNeed
+ frostTender: Boolean
+ expectedRevision: Int!
+}
+input ChatTurnInput { mine: Boolean!, text: String! }
+
+type WatchPayload { ok: Boolean!, problems: [MutationProblem!]! }
+type WatchSettingsPayload { settings: WatchSettings, problems: [MutationProblem!]! }
+type SoilDiscoveryPayload { sensors: [SoilSensorCandidate!]!, problems: [MutationProblem!]! }
+"The token is shown once. Only its hash is stored."
+type SensorTokenPayload { token: String, problems: [MutationProblem!]! }
+type AIModelsPayload { models: [String!]!, problems: [MutationProblem!]! }
+"url is set for published regional guidance."
+type ChatSource { key: String!, text: String!, url: String }
+type GardenChatPayload {
+ answer: String
+ "Evidence from this garden the answer relied on. Empty means general advice."
+ sources: [ChatSource!]!
+ plantIds: [ID!]!
+ problems: [MutationProblem!]!
+}
+
+extend type Query {
+ gardenWatch: GardenWatch!
+ soilSeries(sensorId: ID!, days: Int! = 7): [SoilPoint!]!
+ "A plant's photo checks, newest first."
+ photoChecks(plantId: ID!): [PhotoCheck!]!
+ sensorSources: [SensorSource!]!
+}
+extend type Mutation {
+ saveWatchSettings(input: SaveWatchSettingsInput!): WatchSettingsPayload!
+ savePlantWatch(input: SavePlantWatchInput!): WatchPayload!
+ "Tests the connection, saves it and returns the soil sensors it offers."
+ saveHomeAssistant(input: SaveHomeAssistantInput!): SoilDiscoveryPayload!
+ discoverSoilSensors: SoilDiscoveryPayload!
+ addSoilSensors(entityIds: [String!]!): WatchPayload!
+ saveSoilSensor(input: SaveSoilSensorInput!): WatchPayload!
+ "Removes the sensor and its stored readings from Canopy only."
+ removeSoilSensor(id: ID!): WatchPayload!
+ "Lets a removed gateway channel return with its next upload."
+ restoreSoilChannel(channel: String!): WatchPayload!
+ removeSensorSource(kind: SensorSourceKind!): WatchPayload!
+ rotateSensorToken(kind: SensorSourceKind!): SensorTokenPayload!
+ requestPhotoCheck(photoId: ID!): WatchPayload!
+ dismissPhotoCheck(id: ID!): WatchPayload!
+ requestGardenBrief: WatchPayload!
+ "Read-only answer from today's evidence and the conversation supplied. photoId asks the photo model about one photo and its plant."
+ chatGarden(question: String!, history: [ChatTurnInput!]! = [], photoId: ID): GardenChatPayload!
+ "Lists the models an endpoint offers, Qwen4 first. Sends no garden data."
+ discoverAIModels(input: SaveAIConnectionInput!): AIModelsPayload!
 }
 `, BuiltIn: false},
 	{Name: "../../../../../contracts/graphql/knowledge.graphql", Input: `"""Opt-in garden geography. Timezone never implies climate or hardiness zone."""
@@ -12190,6 +13831,16 @@ func (ec *executionContext) childFields_AIFeatureBinding(ctx context.Context, fi
 	return nil, fmt.Errorf("no field named %q was found under type AIFeatureBinding", field.Name)
 }
 
+func (ec *executionContext) childFields_AIModelsPayload(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+	switch field.Name {
+	case "models":
+		return ec.fieldContext_AIModelsPayload_models(ctx, field)
+	case "problems":
+		return ec.fieldContext_AIModelsPayload_problems(ctx, field)
+	}
+	return nil, fmt.Errorf("no field named %q was found under type AIModelsPayload", field.Name)
+}
+
 func (ec *executionContext) childFields_AcceptSuggestionPayload(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
 	switch field.Name {
 	case "suggestion":
@@ -12520,6 +14171,34 @@ func (ec *executionContext) childFields_AttachReceiptPayload(ctx context.Context
 	return nil, fmt.Errorf("no field named %q was found under type AttachReceiptPayload", field.Name)
 }
 
+func (ec *executionContext) childFields_BriefLookout(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+	switch field.Name {
+	case "title":
+		return ec.fieldContext_BriefLookout_title(ctx, field)
+	case "why":
+		return ec.fieldContext_BriefLookout_why(ctx, field)
+	case "action":
+		return ec.fieldContext_BriefLookout_action(ctx, field)
+	case "severity":
+		return ec.fieldContext_BriefLookout_severity(ctx, field)
+	case "signalKeys":
+		return ec.fieldContext_BriefLookout_signalKeys(ctx, field)
+	case "plantIds":
+		return ec.fieldContext_BriefLookout_plantIds(ctx, field)
+	}
+	return nil, fmt.Errorf("no field named %q was found under type BriefLookout", field.Name)
+}
+
+func (ec *executionContext) childFields_BriefTrend(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+	switch field.Name {
+	case "text":
+		return ec.fieldContext_BriefTrend_text(ctx, field)
+	case "signalKeys":
+		return ec.fieldContext_BriefTrend_signalKeys(ctx, field)
+	}
+	return nil, fmt.Errorf("no field named %q was found under type BriefTrend", field.Name)
+}
+
 func (ec *executionContext) childFields_CalendarEvent(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
 	switch field.Name {
 	case "id":
@@ -12772,6 +14451,18 @@ func (ec *executionContext) childFields_CareRule(ctx context.Context, field grap
 	return nil, fmt.Errorf("no field named %q was found under type CareRule", field.Name)
 }
 
+func (ec *executionContext) childFields_ChatSource(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+	switch field.Name {
+	case "key":
+		return ec.fieldContext_ChatSource_key(ctx, field)
+	case "text":
+		return ec.fieldContext_ChatSource_text(ctx, field)
+	case "url":
+		return ec.fieldContext_ChatSource_url(ctx, field)
+	}
+	return nil, fmt.Errorf("no field named %q was found under type ChatSource", field.Name)
+}
+
 func (ec *executionContext) childFields_Citation(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
 	switch field.Name {
 	case "sourceId":
@@ -13012,6 +14703,44 @@ func (ec *executionContext) childFields_GardenAnswer(ctx context.Context, field 
 	return nil, fmt.Errorf("no field named %q was found under type GardenAnswer", field.Name)
 }
 
+func (ec *executionContext) childFields_GardenBrief(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+	switch field.Name {
+	case "id":
+		return ec.fieldContext_GardenBrief_id(ctx, field)
+	case "day":
+		return ec.fieldContext_GardenBrief_day(ctx, field)
+	case "headline":
+		return ec.fieldContext_GardenBrief_headline(ctx, field)
+	case "summary":
+		return ec.fieldContext_GardenBrief_summary(ctx, field)
+	case "lookouts":
+		return ec.fieldContext_GardenBrief_lookouts(ctx, field)
+	case "trends":
+		return ec.fieldContext_GardenBrief_trends(ctx, field)
+	case "model":
+		return ec.fieldContext_GardenBrief_model(ctx, field)
+	case "createdAt":
+		return ec.fieldContext_GardenBrief_createdAt(ctx, field)
+	case "wateredSince":
+		return ec.fieldContext_GardenBrief_wateredSince(ctx, field)
+	}
+	return nil, fmt.Errorf("no field named %q was found under type GardenBrief", field.Name)
+}
+
+func (ec *executionContext) childFields_GardenChatPayload(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+	switch field.Name {
+	case "answer":
+		return ec.fieldContext_GardenChatPayload_answer(ctx, field)
+	case "sources":
+		return ec.fieldContext_GardenChatPayload_sources(ctx, field)
+	case "plantIds":
+		return ec.fieldContext_GardenChatPayload_plantIds(ctx, field)
+	case "problems":
+		return ec.fieldContext_GardenChatPayload_problems(ctx, field)
+	}
+	return nil, fmt.Errorf("no field named %q was found under type GardenChatPayload", field.Name)
+}
+
 func (ec *executionContext) childFields_GardenKnowledge(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
 	switch field.Name {
 	case "settings":
@@ -13096,6 +14825,46 @@ func (ec *executionContext) childFields_GardenPlace(ctx context.Context, field g
 		return ec.fieldContext_GardenPlace_timezone(ctx, field)
 	}
 	return nil, fmt.Errorf("no field named %q was found under type GardenPlace", field.Name)
+}
+
+func (ec *executionContext) childFields_GardenWatch(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+	switch field.Name {
+	case "today":
+		return ec.fieldContext_GardenWatch_today(ctx, field)
+	case "timezone":
+		return ec.fieldContext_GardenWatch_timezone(ctx, field)
+	case "area":
+		return ec.fieldContext_GardenWatch_area(ctx, field)
+	case "season":
+		return ec.fieldContext_GardenWatch_season(ctx, field)
+	case "seasonNote":
+		return ec.fieldContext_GardenWatch_seasonNote(ctx, field)
+	case "weatherState":
+		return ec.fieldContext_GardenWatch_weatherState(ctx, field)
+	case "weatherFetchedAt":
+		return ec.fieldContext_GardenWatch_weatherFetchedAt(ctx, field)
+	case "waterBalanceMm":
+		return ec.fieldContext_GardenWatch_waterBalanceMm(ctx, field)
+	case "days":
+		return ec.fieldContext_GardenWatch_days(ctx, field)
+	case "signals":
+		return ec.fieldContext_GardenWatch_signals(ctx, field)
+	case "watering":
+		return ec.fieldContext_GardenWatch_watering(ctx, field)
+	case "sensors":
+		return ec.fieldContext_GardenWatch_sensors(ctx, field)
+	case "brief":
+		return ec.fieldContext_GardenWatch_brief(ctx, field)
+	case "briefPending":
+		return ec.fieldContext_GardenWatch_briefPending(ctx, field)
+	case "briefError":
+		return ec.fieldContext_GardenWatch_briefError(ctx, field)
+	case "photoChecks":
+		return ec.fieldContext_GardenWatch_photoChecks(ctx, field)
+	case "settings":
+		return ec.fieldContext_GardenWatch_settings(ctx, field)
+	}
+	return nil, fmt.Errorf("no field named %q was found under type GardenWatch", field.Name)
 }
 
 func (ec *executionContext) childFields_Hypothesis(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
@@ -13320,6 +15089,56 @@ func (ec *executionContext) childFields_PageInfo(ctx context.Context, field grap
 		return ec.fieldContext_PageInfo_hasNextPage(ctx, field)
 	}
 	return nil, fmt.Errorf("no field named %q was found under type PageInfo", field.Name)
+}
+
+func (ec *executionContext) childFields_PhotoCheck(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+	switch field.Name {
+	case "id":
+		return ec.fieldContext_PhotoCheck_id(ctx, field)
+	case "plantId":
+		return ec.fieldContext_PhotoCheck_plantId(ctx, field)
+	case "plantName":
+		return ec.fieldContext_PhotoCheck_plantName(ctx, field)
+	case "photoId":
+		return ec.fieldContext_PhotoCheck_photoId(ctx, field)
+	case "assetId":
+		return ec.fieldContext_PhotoCheck_assetId(ctx, field)
+	case "state":
+		return ec.fieldContext_PhotoCheck_state(ctx, field)
+	case "verdict":
+		return ec.fieldContext_PhotoCheck_verdict(ctx, field)
+	case "headline":
+		return ec.fieldContext_PhotoCheck_headline(ctx, field)
+	case "observations":
+		return ec.fieldContext_PhotoCheck_observations(ctx, field)
+	case "changes":
+		return ec.fieldContext_PhotoCheck_changes(ctx, field)
+	case "lookouts":
+		return ec.fieldContext_PhotoCheck_lookouts(ctx, field)
+	case "nextStep":
+		return ec.fieldContext_PhotoCheck_nextStep(ctx, field)
+	case "compared":
+		return ec.fieldContext_PhotoCheck_compared(ctx, field)
+	case "dismissed":
+		return ec.fieldContext_PhotoCheck_dismissed(ctx, field)
+	case "model":
+		return ec.fieldContext_PhotoCheck_model(ctx, field)
+	case "error":
+		return ec.fieldContext_PhotoCheck_error(ctx, field)
+	case "createdAt":
+		return ec.fieldContext_PhotoCheck_createdAt(ctx, field)
+	}
+	return nil, fmt.Errorf("no field named %q was found under type PhotoCheck", field.Name)
+}
+
+func (ec *executionContext) childFields_PhotoLookout(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+	switch field.Name {
+	case "text":
+		return ec.fieldContext_PhotoLookout_text(ctx, field)
+	case "confidence":
+		return ec.fieldContext_PhotoLookout_confidence(ctx, field)
+	}
+	return nil, fmt.Errorf("no field named %q was found under type PhotoLookout", field.Name)
 }
 
 func (ec *executionContext) childFields_PlanRuleOverride(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
@@ -14370,6 +16189,44 @@ func (ec *executionContext) childFields_SeasonalFact(ctx context.Context, field 
 	return nil, fmt.Errorf("no field named %q was found under type SeasonalFact", field.Name)
 }
 
+func (ec *executionContext) childFields_SensorSource(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+	switch field.Name {
+	case "kind":
+		return ec.fieldContext_SensorSource_kind(ctx, field)
+	case "baseUrl":
+		return ec.fieldContext_SensorSource_baseUrl(ctx, field)
+	case "hasCredential":
+		return ec.fieldContext_SensorSource_hasCredential(ctx, field)
+	case "hasToken":
+		return ec.fieldContext_SensorSource_hasToken(ctx, field)
+	case "certificateFingerprint":
+		return ec.fieldContext_SensorSource_certificateFingerprint(ctx, field)
+	case "enabled":
+		return ec.fieldContext_SensorSource_enabled(ctx, field)
+	case "lastAttemptAt":
+		return ec.fieldContext_SensorSource_lastAttemptAt(ctx, field)
+	case "lastSuccessAt":
+		return ec.fieldContext_SensorSource_lastSuccessAt(ctx, field)
+	case "lastError":
+		return ec.fieldContext_SensorSource_lastError(ctx, field)
+	case "removedChannels":
+		return ec.fieldContext_SensorSource_removedChannels(ctx, field)
+	case "revision":
+		return ec.fieldContext_SensorSource_revision(ctx, field)
+	}
+	return nil, fmt.Errorf("no field named %q was found under type SensorSource", field.Name)
+}
+
+func (ec *executionContext) childFields_SensorTokenPayload(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+	switch field.Name {
+	case "token":
+		return ec.fieldContext_SensorTokenPayload_token(ctx, field)
+	case "problems":
+		return ec.fieldContext_SensorTokenPayload_problems(ctx, field)
+	}
+	return nil, fmt.Errorf("no field named %q was found under type SensorTokenPayload", field.Name)
+}
+
 func (ec *executionContext) childFields_Session(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
 	switch field.Name {
 	case "authenticated":
@@ -14404,6 +16261,86 @@ func (ec *executionContext) childFields_SetPlantTagsPayload(ctx context.Context,
 		return ec.fieldContext_SetPlantTagsPayload_clientMutationId(ctx, field)
 	}
 	return nil, fmt.Errorf("no field named %q was found under type SetPlantTagsPayload", field.Name)
+}
+
+func (ec *executionContext) childFields_SoilDiscoveryPayload(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+	switch field.Name {
+	case "sensors":
+		return ec.fieldContext_SoilDiscoveryPayload_sensors(ctx, field)
+	case "problems":
+		return ec.fieldContext_SoilDiscoveryPayload_problems(ctx, field)
+	}
+	return nil, fmt.Errorf("no field named %q was found under type SoilDiscoveryPayload", field.Name)
+}
+
+func (ec *executionContext) childFields_SoilPoint(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+	switch field.Name {
+	case "at":
+		return ec.fieldContext_SoilPoint_at(ctx, field)
+	case "pct":
+		return ec.fieldContext_SoilPoint_pct(ctx, field)
+	}
+	return nil, fmt.Errorf("no field named %q was found under type SoilPoint", field.Name)
+}
+
+func (ec *executionContext) childFields_SoilSensor(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+	switch field.Name {
+	case "id":
+		return ec.fieldContext_SoilSensor_id(ctx, field)
+	case "name":
+		return ec.fieldContext_SoilSensor_name(ctx, field)
+	case "source":
+		return ec.fieldContext_SoilSensor_source(ctx, field)
+	case "plantId":
+		return ec.fieldContext_SoilSensor_plantId(ctx, field)
+	case "plantName":
+		return ec.fieldContext_SoilSensor_plantName(ctx, field)
+	case "locationId":
+		return ec.fieldContext_SoilSensor_locationId(ctx, field)
+	case "locationName":
+		return ec.fieldContext_SoilSensor_locationName(ctx, field)
+	case "dryBelow":
+		return ec.fieldContext_SoilSensor_dryBelow(ctx, field)
+	case "wetAbove":
+		return ec.fieldContext_SoilSensor_wetAbove(ctx, field)
+	case "dryLine":
+		return ec.fieldContext_SoilSensor_dryLine(ctx, field)
+	case "wetLine":
+		return ec.fieldContext_SoilSensor_wetLine(ctx, field)
+	case "state":
+		return ec.fieldContext_SoilSensor_state(ctx, field)
+	case "moisturePct":
+		return ec.fieldContext_SoilSensor_moisturePct(ctx, field)
+	case "observedAt":
+		return ec.fieldContext_SoilSensor_observedAt(ctx, field)
+	case "changePerDay":
+		return ec.fieldContext_SoilSensor_changePerDay(ctx, field)
+	case "daysToDry":
+		return ec.fieldContext_SoilSensor_daysToDry(ctx, field)
+	case "lastWettedAt":
+		return ec.fieldContext_SoilSensor_lastWettedAt(ctx, field)
+	case "lowBattery":
+		return ec.fieldContext_SoilSensor_lowBattery(ctx, field)
+	case "revision":
+		return ec.fieldContext_SoilSensor_revision(ctx, field)
+	}
+	return nil, fmt.Errorf("no field named %q was found under type SoilSensor", field.Name)
+}
+
+func (ec *executionContext) childFields_SoilSensorCandidate(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+	switch field.Name {
+	case "entityId":
+		return ec.fieldContext_SoilSensorCandidate_entityId(ctx, field)
+	case "name":
+		return ec.fieldContext_SoilSensorCandidate_name(ctx, field)
+	case "moisturePct":
+		return ec.fieldContext_SoilSensorCandidate_moisturePct(ctx, field)
+	case "added":
+		return ec.fieldContext_SoilSensorCandidate_added(ctx, field)
+	case "likelySoil":
+		return ec.fieldContext_SoilSensorCandidate_likelySoil(ctx, field)
+	}
+	return nil, fmt.Errorf("no field named %q was found under type SoilSensorCandidate", field.Name)
 }
 
 func (ec *executionContext) childFields_Source(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
@@ -14738,6 +16675,136 @@ func (ec *executionContext) childFields_VoidRainPayload(ctx context.Context, fie
 	return nil, fmt.Errorf("no field named %q was found under type VoidRainPayload", field.Name)
 }
 
+func (ec *executionContext) childFields_WatchDay(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+	switch field.Name {
+	case "day":
+		return ec.fieldContext_WatchDay_day(ctx, field)
+	case "forecast":
+		return ec.fieldContext_WatchDay_forecast(ctx, field)
+	case "highC":
+		return ec.fieldContext_WatchDay_highC(ctx, field)
+	case "lowC":
+		return ec.fieldContext_WatchDay_lowC(ctx, field)
+	case "rainMm":
+		return ec.fieldContext_WatchDay_rainMm(ctx, field)
+	case "rainChance":
+		return ec.fieldContext_WatchDay_rainChance(ctx, field)
+	case "et0Mm":
+		return ec.fieldContext_WatchDay_et0Mm(ctx, field)
+	case "windKmh":
+		return ec.fieldContext_WatchDay_windKmh(ctx, field)
+	}
+	return nil, fmt.Errorf("no field named %q was found under type WatchDay", field.Name)
+}
+
+func (ec *executionContext) childFields_WatchPayload(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+	switch field.Name {
+	case "ok":
+		return ec.fieldContext_WatchPayload_ok(ctx, field)
+	case "problems":
+		return ec.fieldContext_WatchPayload_problems(ctx, field)
+	}
+	return nil, fmt.Errorf("no field named %q was found under type WatchPayload", field.Name)
+}
+
+func (ec *executionContext) childFields_WatchSettings(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+	switch field.Name {
+	case "photoChecks":
+		return ec.fieldContext_WatchSettings_photoChecks(ctx, field)
+	case "dailyBrief":
+		return ec.fieldContext_WatchSettings_dailyBrief(ctx, field)
+	case "photoChecksActive":
+		return ec.fieldContext_WatchSettings_photoChecksActive(ctx, field)
+	case "dailyBriefActive":
+		return ec.fieldContext_WatchSettings_dailyBriefActive(ctx, field)
+	case "photoUnavailableReason":
+		return ec.fieldContext_WatchSettings_photoUnavailableReason(ctx, field)
+	case "briefUnavailableReason":
+		return ec.fieldContext_WatchSettings_briefUnavailableReason(ctx, field)
+	case "photoModelLocal":
+		return ec.fieldContext_WatchSettings_photoModelLocal(ctx, field)
+	case "briefModelLocal":
+		return ec.fieldContext_WatchSettings_briefModelLocal(ctx, field)
+	case "photoModel":
+		return ec.fieldContext_WatchSettings_photoModel(ctx, field)
+	case "briefModel":
+		return ec.fieldContext_WatchSettings_briefModel(ctx, field)
+	case "alerts":
+		return ec.fieldContext_WatchSettings_alerts(ctx, field)
+	case "units":
+		return ec.fieldContext_WatchSettings_units(ctx, field)
+	case "frostC":
+		return ec.fieldContext_WatchSettings_frostC(ctx, field)
+	case "heatC":
+		return ec.fieldContext_WatchSettings_heatC(ctx, field)
+	case "windKmh":
+		return ec.fieldContext_WatchSettings_windKmh(ctx, field)
+	case "revision":
+		return ec.fieldContext_WatchSettings_revision(ctx, field)
+	}
+	return nil, fmt.Errorf("no field named %q was found under type WatchSettings", field.Name)
+}
+
+func (ec *executionContext) childFields_WatchSettingsPayload(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+	switch field.Name {
+	case "settings":
+		return ec.fieldContext_WatchSettingsPayload_settings(ctx, field)
+	case "problems":
+		return ec.fieldContext_WatchSettingsPayload_problems(ctx, field)
+	}
+	return nil, fmt.Errorf("no field named %q was found under type WatchSettingsPayload", field.Name)
+}
+
+func (ec *executionContext) childFields_WatchSignal(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+	switch field.Name {
+	case "key":
+		return ec.fieldContext_WatchSignal_key(ctx, field)
+	case "kind":
+		return ec.fieldContext_WatchSignal_kind(ctx, field)
+	case "severity":
+		return ec.fieldContext_WatchSignal_severity(ctx, field)
+	case "title":
+		return ec.fieldContext_WatchSignal_title(ctx, field)
+	case "detail":
+		return ec.fieldContext_WatchSignal_detail(ctx, field)
+	case "day":
+		return ec.fieldContext_WatchSignal_day(ctx, field)
+	case "plantIds":
+		return ec.fieldContext_WatchSignal_plantIds(ctx, field)
+	case "sensorId":
+		return ec.fieldContext_WatchSignal_sensorId(ctx, field)
+	}
+	return nil, fmt.Errorf("no field named %q was found under type WatchSignal", field.Name)
+}
+
+func (ec *executionContext) childFields_WateringOutlook(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+	switch field.Name {
+	case "plantId":
+		return ec.fieldContext_WateringOutlook_plantId(ctx, field)
+	case "plantName":
+		return ec.fieldContext_WateringOutlook_plantName(ctx, field)
+	case "state":
+		return ec.fieldContext_WateringOutlook_state(ctx, field)
+	case "reason":
+		return ec.fieldContext_WateringOutlook_reason(ctx, field)
+	case "sensorId":
+		return ec.fieldContext_WateringOutlook_sensorId(ctx, field)
+	case "nextCheck":
+		return ec.fieldContext_WateringOutlook_nextCheck(ctx, field)
+	case "waterNeed":
+		return ec.fieldContext_WateringOutlook_waterNeed(ctx, field)
+	case "waterNeedChoice":
+		return ec.fieldContext_WateringOutlook_waterNeedChoice(ctx, field)
+	case "frostTender":
+		return ec.fieldContext_WateringOutlook_frostTender(ctx, field)
+	case "frostTenderChoice":
+		return ec.fieldContext_WateringOutlook_frostTenderChoice(ctx, field)
+	case "settingsRevision":
+		return ec.fieldContext_WateringOutlook_settingsRevision(ctx, field)
+	}
+	return nil, fmt.Errorf("no field named %q was found under type WateringOutlook", field.Name)
+}
+
 func (ec *executionContext) childFields_WeatherSnapshot(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
 	switch field.Name {
 	case "id":
@@ -14958,6 +17025,20 @@ func (ec *executionContext) field_Mutation_addPlantingToGarden_args(ctx context.
 	return args, nil
 }
 
+func (ec *executionContext) field_Mutation_addSoilSensors_args(ctx context.Context, rawArgs map[string]any) (map[string]any, error) {
+	var err error
+	args := map[string]any{}
+	arg0, err := graphql.ProcessArgField(ctx, rawArgs, "entityIds",
+		func(ctx context.Context, v any) ([]string, error) {
+			return ec.unmarshalNString2ᚕstringᚄ(ctx, v)
+		})
+	if err != nil {
+		return nil, err
+	}
+	args["entityIds"] = arg0
+	return args, nil
+}
+
 func (ec *executionContext) field_Mutation_archivePlant_args(ctx context.Context, rawArgs map[string]any) (map[string]any, error) {
 	var err error
 	args := map[string]any{}
@@ -15161,6 +17242,36 @@ func (ec *executionContext) field_Mutation_changePlantingPlanState_args(ctx cont
 		return nil, err
 	}
 	args["clientMutationId"] = arg1
+	return args, nil
+}
+
+func (ec *executionContext) field_Mutation_chatGarden_args(ctx context.Context, rawArgs map[string]any) (map[string]any, error) {
+	var err error
+	args := map[string]any{}
+	arg0, err := graphql.ProcessArgField(ctx, rawArgs, "question",
+		func(ctx context.Context, v any) (string, error) {
+			return ec.unmarshalNString2string(ctx, v)
+		})
+	if err != nil {
+		return nil, err
+	}
+	args["question"] = arg0
+	arg1, err := graphql.ProcessArgField(ctx, rawArgs, "history",
+		func(ctx context.Context, v any) ([]*ChatTurnInput, error) {
+			return ec.unmarshalNChatTurnInput2ᚕᚖcanopyᚋserverᚋinternalᚋtransportᚋgraphqlᚋgqlᚐChatTurnInputᚄ(ctx, v)
+		})
+	if err != nil {
+		return nil, err
+	}
+	args["history"] = arg1
+	arg2, err := graphql.ProcessArgField(ctx, rawArgs, "photoId",
+		func(ctx context.Context, v any) (*string, error) {
+			return ec.unmarshalOID2ᚖstring(ctx, v)
+		})
+	if err != nil {
+		return nil, err
+	}
+	args["photoId"] = arg2
 	return args, nil
 }
 
@@ -15596,6 +17707,34 @@ func (ec *executionContext) field_Mutation_detachReceipt_args(ctx context.Contex
 	return args, nil
 }
 
+func (ec *executionContext) field_Mutation_discoverAIModels_args(ctx context.Context, rawArgs map[string]any) (map[string]any, error) {
+	var err error
+	args := map[string]any{}
+	arg0, err := graphql.ProcessArgField(ctx, rawArgs, "input",
+		func(ctx context.Context, v any) (SaveAIConnectionInput, error) {
+			return ec.unmarshalNSaveAIConnectionInput2canopyᚋserverᚋinternalᚋtransportᚋgraphqlᚋgqlᚐSaveAIConnectionInput(ctx, v)
+		})
+	if err != nil {
+		return nil, err
+	}
+	args["input"] = arg0
+	return args, nil
+}
+
+func (ec *executionContext) field_Mutation_dismissPhotoCheck_args(ctx context.Context, rawArgs map[string]any) (map[string]any, error) {
+	var err error
+	args := map[string]any{}
+	arg0, err := graphql.ProcessArgField(ctx, rawArgs, "id",
+		func(ctx context.Context, v any) (string, error) {
+			return ec.unmarshalNID2string(ctx, v)
+		})
+	if err != nil {
+		return nil, err
+	}
+	args["id"] = arg0
+	return args, nil
+}
+
 func (ec *executionContext) field_Mutation_dismissPlantingAction_args(ctx context.Context, rawArgs map[string]any) (map[string]any, error) {
 	var err error
 	args := map[string]any{}
@@ -15904,6 +18043,34 @@ func (ec *executionContext) field_Mutation_refreshPlantingGuidance_args(ctx cont
 	return args, nil
 }
 
+func (ec *executionContext) field_Mutation_removeSensorSource_args(ctx context.Context, rawArgs map[string]any) (map[string]any, error) {
+	var err error
+	args := map[string]any{}
+	arg0, err := graphql.ProcessArgField(ctx, rawArgs, "kind",
+		func(ctx context.Context, v any) (SensorSourceKind, error) {
+			return ec.unmarshalNSensorSourceKind2canopyᚋserverᚋinternalᚋtransportᚋgraphqlᚋgqlᚐSensorSourceKind(ctx, v)
+		})
+	if err != nil {
+		return nil, err
+	}
+	args["kind"] = arg0
+	return args, nil
+}
+
+func (ec *executionContext) field_Mutation_removeSoilSensor_args(ctx context.Context, rawArgs map[string]any) (map[string]any, error) {
+	var err error
+	args := map[string]any{}
+	arg0, err := graphql.ProcessArgField(ctx, rawArgs, "id",
+		func(ctx context.Context, v any) (string, error) {
+			return ec.unmarshalNID2string(ctx, v)
+		})
+	if err != nil {
+		return nil, err
+	}
+	args["id"] = arg0
+	return args, nil
+}
+
 func (ec *executionContext) field_Mutation_requestAnalysis_args(ctx context.Context, rawArgs map[string]any) (map[string]any, error) {
 	var err error
 	args := map[string]any{}
@@ -15945,6 +18112,20 @@ func (ec *executionContext) field_Mutation_requestExport_args(ctx context.Contex
 		return nil, err
 	}
 	args["clientMutationId"] = arg1
+	return args, nil
+}
+
+func (ec *executionContext) field_Mutation_requestPhotoCheck_args(ctx context.Context, rawArgs map[string]any) (map[string]any, error) {
+	var err error
+	args := map[string]any{}
+	arg0, err := graphql.ProcessArgField(ctx, rawArgs, "photoId",
+		func(ctx context.Context, v any) (string, error) {
+			return ec.unmarshalNID2string(ctx, v)
+		})
+	if err != nil {
+		return nil, err
+	}
+	args["photoId"] = arg0
 	return args, nil
 }
 
@@ -16011,6 +18192,20 @@ func (ec *executionContext) field_Mutation_restorePlantingPlan_args(ctx context.
 		return nil, err
 	}
 	args["clientMutationId"] = arg1
+	return args, nil
+}
+
+func (ec *executionContext) field_Mutation_restoreSoilChannel_args(ctx context.Context, rawArgs map[string]any) (map[string]any, error) {
+	var err error
+	args := map[string]any{}
+	arg0, err := graphql.ProcessArgField(ctx, rawArgs, "channel",
+		func(ctx context.Context, v any) (string, error) {
+			return ec.unmarshalNString2string(ctx, v)
+		})
+	if err != nil {
+		return nil, err
+	}
+	args["channel"] = arg0
 	return args, nil
 }
 
@@ -16083,6 +18278,20 @@ func (ec *executionContext) field_Mutation_rotateAgentCredential_args(ctx contex
 		return nil, err
 	}
 	args["input"] = arg0
+	return args, nil
+}
+
+func (ec *executionContext) field_Mutation_rotateSensorToken_args(ctx context.Context, rawArgs map[string]any) (map[string]any, error) {
+	var err error
+	args := map[string]any{}
+	arg0, err := graphql.ProcessArgField(ctx, rawArgs, "kind",
+		func(ctx context.Context, v any) (SensorSourceKind, error) {
+			return ec.unmarshalNSensorSourceKind2canopyᚋserverᚋinternalᚋtransportᚋgraphqlᚋgqlᚐSensorSourceKind(ctx, v)
+		})
+	if err != nil {
+		return nil, err
+	}
+	args["kind"] = arg0
 	return args, nil
 }
 
@@ -16163,6 +18372,62 @@ func (ec *executionContext) field_Mutation_saveGardenKnowledgeSettings_args(ctx 
 		return nil, err
 	}
 	args["clientMutationId"] = arg1
+	return args, nil
+}
+
+func (ec *executionContext) field_Mutation_saveHomeAssistant_args(ctx context.Context, rawArgs map[string]any) (map[string]any, error) {
+	var err error
+	args := map[string]any{}
+	arg0, err := graphql.ProcessArgField(ctx, rawArgs, "input",
+		func(ctx context.Context, v any) (SaveHomeAssistantInput, error) {
+			return ec.unmarshalNSaveHomeAssistantInput2canopyᚋserverᚋinternalᚋtransportᚋgraphqlᚋgqlᚐSaveHomeAssistantInput(ctx, v)
+		})
+	if err != nil {
+		return nil, err
+	}
+	args["input"] = arg0
+	return args, nil
+}
+
+func (ec *executionContext) field_Mutation_savePlantWatch_args(ctx context.Context, rawArgs map[string]any) (map[string]any, error) {
+	var err error
+	args := map[string]any{}
+	arg0, err := graphql.ProcessArgField(ctx, rawArgs, "input",
+		func(ctx context.Context, v any) (SavePlantWatchInput, error) {
+			return ec.unmarshalNSavePlantWatchInput2canopyᚋserverᚋinternalᚋtransportᚋgraphqlᚋgqlᚐSavePlantWatchInput(ctx, v)
+		})
+	if err != nil {
+		return nil, err
+	}
+	args["input"] = arg0
+	return args, nil
+}
+
+func (ec *executionContext) field_Mutation_saveSoilSensor_args(ctx context.Context, rawArgs map[string]any) (map[string]any, error) {
+	var err error
+	args := map[string]any{}
+	arg0, err := graphql.ProcessArgField(ctx, rawArgs, "input",
+		func(ctx context.Context, v any) (SaveSoilSensorInput, error) {
+			return ec.unmarshalNSaveSoilSensorInput2canopyᚋserverᚋinternalᚋtransportᚋgraphqlᚋgqlᚐSaveSoilSensorInput(ctx, v)
+		})
+	if err != nil {
+		return nil, err
+	}
+	args["input"] = arg0
+	return args, nil
+}
+
+func (ec *executionContext) field_Mutation_saveWatchSettings_args(ctx context.Context, rawArgs map[string]any) (map[string]any, error) {
+	var err error
+	args := map[string]any{}
+	arg0, err := graphql.ProcessArgField(ctx, rawArgs, "input",
+		func(ctx context.Context, v any) (SaveWatchSettingsInput, error) {
+			return ec.unmarshalNSaveWatchSettingsInput2canopyᚋserverᚋinternalᚋtransportᚋgraphqlᚋgqlᚐSaveWatchSettingsInput(ctx, v)
+		})
+	if err != nil {
+		return nil, err
+	}
+	args["input"] = arg0
 	return args, nil
 }
 
@@ -16952,6 +19217,20 @@ func (ec *executionContext) field_Query_pendingUploads_args(ctx context.Context,
 	return args, nil
 }
 
+func (ec *executionContext) field_Query_photoChecks_args(ctx context.Context, rawArgs map[string]any) (map[string]any, error) {
+	var err error
+	args := map[string]any{}
+	arg0, err := graphql.ProcessArgField(ctx, rawArgs, "plantId",
+		func(ctx context.Context, v any) (string, error) {
+			return ec.unmarshalNID2string(ctx, v)
+		})
+	if err != nil {
+		return nil, err
+	}
+	args["plantId"] = arg0
+	return args, nil
+}
+
 func (ec *executionContext) field_Query_plant_args(ctx context.Context, rawArgs map[string]any) (map[string]any, error) {
 	var err error
 	args := map[string]any{}
@@ -17225,6 +19504,28 @@ func (ec *executionContext) field_Query_purchases_args(ctx context.Context, rawA
 		return nil, err
 	}
 	args["filter"] = arg2
+	return args, nil
+}
+
+func (ec *executionContext) field_Query_soilSeries_args(ctx context.Context, rawArgs map[string]any) (map[string]any, error) {
+	var err error
+	args := map[string]any{}
+	arg0, err := graphql.ProcessArgField(ctx, rawArgs, "sensorId",
+		func(ctx context.Context, v any) (string, error) {
+			return ec.unmarshalNID2string(ctx, v)
+		})
+	if err != nil {
+		return nil, err
+	}
+	args["sensorId"] = arg0
+	arg1, err := graphql.ProcessArgField(ctx, rawArgs, "days",
+		func(ctx context.Context, v any) (int, error) {
+			return ec.unmarshalNInt2int(ctx, v)
+		})
+	if err != nil {
+		return nil, err
+	}
+	args["days"] = arg1
 	return args, nil
 }
 
@@ -18474,6 +20775,61 @@ func (ec *executionContext) _AIFeatureBinding_revision(ctx context.Context, fiel
 }
 func (ec *executionContext) fieldContext_AIFeatureBinding_revision(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
 	return graphql.NewScalarFieldContext("AIFeatureBinding", field, false, false, "Int")
+}
+
+func (ec *executionContext) _AIModelsPayload_models(ctx context.Context, field graphql.CollectedField, obj *AIModelsPayload) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_AIModelsPayload_models(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.Models, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v []string) graphql.Marshaler {
+			return ec.marshalNString2ᚕstringᚄ(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_AIModelsPayload_models(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("AIModelsPayload", field, false, false, "String")
+}
+
+func (ec *executionContext) _AIModelsPayload_problems(ctx context.Context, field graphql.CollectedField, obj *AIModelsPayload) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_AIModelsPayload_problems(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.Problems, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v []*MutationProblem) graphql.Marshaler {
+			return ec.marshalNMutationProblem2ᚕᚖcanopyᚋserverᚋinternalᚋtransportᚋgraphqlᚋgqlᚐMutationProblemᚄ(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_AIModelsPayload_problems(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "AIModelsPayload",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.childFields_MutationProblem(ctx, field)
+		},
+	}
+	return fc, nil
 }
 
 func (ec *executionContext) _AcceptSuggestionPayload_suggestion(ctx context.Context, field graphql.CollectedField, obj *AcceptSuggestionPayload) (ret graphql.Marshaler) {
@@ -21558,6 +23914,190 @@ func (ec *executionContext) fieldContext_AttachReceiptPayload_clientMutationId(_
 	return graphql.NewScalarFieldContext("AttachReceiptPayload", field, false, false, "String")
 }
 
+func (ec *executionContext) _BriefLookout_title(ctx context.Context, field graphql.CollectedField, obj *BriefLookout) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_BriefLookout_title(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.Title, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v string) graphql.Marshaler {
+			return ec.marshalNString2string(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_BriefLookout_title(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("BriefLookout", field, false, false, "String")
+}
+
+func (ec *executionContext) _BriefLookout_why(ctx context.Context, field graphql.CollectedField, obj *BriefLookout) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_BriefLookout_why(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.Why, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v string) graphql.Marshaler {
+			return ec.marshalNString2string(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_BriefLookout_why(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("BriefLookout", field, false, false, "String")
+}
+
+func (ec *executionContext) _BriefLookout_action(ctx context.Context, field graphql.CollectedField, obj *BriefLookout) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_BriefLookout_action(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.Action, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v string) graphql.Marshaler {
+			return ec.marshalNString2string(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_BriefLookout_action(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("BriefLookout", field, false, false, "String")
+}
+
+func (ec *executionContext) _BriefLookout_severity(ctx context.Context, field graphql.CollectedField, obj *BriefLookout) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_BriefLookout_severity(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.Severity, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v WatchSeverity) graphql.Marshaler {
+			return ec.marshalNWatchSeverity2canopyᚋserverᚋinternalᚋtransportᚋgraphqlᚋgqlᚐWatchSeverity(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_BriefLookout_severity(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("BriefLookout", field, false, false, "WatchSeverity")
+}
+
+func (ec *executionContext) _BriefLookout_signalKeys(ctx context.Context, field graphql.CollectedField, obj *BriefLookout) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_BriefLookout_signalKeys(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.SignalKeys, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v []string) graphql.Marshaler {
+			return ec.marshalNString2ᚕstringᚄ(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_BriefLookout_signalKeys(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("BriefLookout", field, false, false, "String")
+}
+
+func (ec *executionContext) _BriefLookout_plantIds(ctx context.Context, field graphql.CollectedField, obj *BriefLookout) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_BriefLookout_plantIds(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.PlantIds, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v []string) graphql.Marshaler {
+			return ec.marshalNID2ᚕstringᚄ(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_BriefLookout_plantIds(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("BriefLookout", field, false, false, "ID")
+}
+
+func (ec *executionContext) _BriefTrend_text(ctx context.Context, field graphql.CollectedField, obj *BriefTrend) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_BriefTrend_text(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.Text, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v string) graphql.Marshaler {
+			return ec.marshalNString2string(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_BriefTrend_text(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("BriefTrend", field, false, false, "String")
+}
+
+func (ec *executionContext) _BriefTrend_signalKeys(ctx context.Context, field graphql.CollectedField, obj *BriefTrend) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_BriefTrend_signalKeys(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.SignalKeys, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v []string) graphql.Marshaler {
+			return ec.marshalNString2ᚕstringᚄ(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_BriefTrend_signalKeys(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("BriefTrend", field, false, false, "String")
+}
+
 func (ec *executionContext) _CalendarEvent_id(ctx context.Context, field graphql.CollectedField, obj *CalendarEvent) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
@@ -23913,6 +26453,75 @@ func (ec *executionContext) fieldContext_CareRule_sourceVersions(_ context.Conte
 	return fc, nil
 }
 
+func (ec *executionContext) _ChatSource_key(ctx context.Context, field graphql.CollectedField, obj *ChatSource) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_ChatSource_key(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.Key, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v string) graphql.Marshaler {
+			return ec.marshalNString2string(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_ChatSource_key(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("ChatSource", field, false, false, "String")
+}
+
+func (ec *executionContext) _ChatSource_text(ctx context.Context, field graphql.CollectedField, obj *ChatSource) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_ChatSource_text(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.Text, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v string) graphql.Marshaler {
+			return ec.marshalNString2string(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_ChatSource_text(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("ChatSource", field, false, false, "String")
+}
+
+func (ec *executionContext) _ChatSource_url(ctx context.Context, field graphql.CollectedField, obj *ChatSource) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_ChatSource_url(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.URL, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v *string) graphql.Marshaler {
+			return ec.marshalOString2ᚖstring(ctx, selections, v)
+		},
+		true,
+		false,
+	)
+}
+func (ec *executionContext) fieldContext_ChatSource_url(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("ChatSource", field, false, false, "String")
+}
+
 func (ec *executionContext) _Citation_sourceId(ctx context.Context, field graphql.CollectedField, obj *Citation) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
@@ -25720,6 +28329,341 @@ func (ec *executionContext) fieldContext_GardenAnswer_plantIds(_ context.Context
 	return graphql.NewScalarFieldContext("GardenAnswer", field, false, false, "ID")
 }
 
+func (ec *executionContext) _GardenBrief_id(ctx context.Context, field graphql.CollectedField, obj *GardenBrief) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_GardenBrief_id(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.ID, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v string) graphql.Marshaler {
+			return ec.marshalNID2string(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_GardenBrief_id(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("GardenBrief", field, false, false, "ID")
+}
+
+func (ec *executionContext) _GardenBrief_day(ctx context.Context, field graphql.CollectedField, obj *GardenBrief) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_GardenBrief_day(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.Day, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v scalars.Date) graphql.Marshaler {
+			return ec.marshalNLocalDate2canopyᚋserverᚋinternalᚋtransportᚋgraphqlᚋscalarsᚐDate(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_GardenBrief_day(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("GardenBrief", field, false, false, "LocalDate")
+}
+
+func (ec *executionContext) _GardenBrief_headline(ctx context.Context, field graphql.CollectedField, obj *GardenBrief) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_GardenBrief_headline(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.Headline, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v string) graphql.Marshaler {
+			return ec.marshalNString2string(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_GardenBrief_headline(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("GardenBrief", field, false, false, "String")
+}
+
+func (ec *executionContext) _GardenBrief_summary(ctx context.Context, field graphql.CollectedField, obj *GardenBrief) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_GardenBrief_summary(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.Summary, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v string) graphql.Marshaler {
+			return ec.marshalNString2string(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_GardenBrief_summary(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("GardenBrief", field, false, false, "String")
+}
+
+func (ec *executionContext) _GardenBrief_lookouts(ctx context.Context, field graphql.CollectedField, obj *GardenBrief) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_GardenBrief_lookouts(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.Lookouts, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v []*BriefLookout) graphql.Marshaler {
+			return ec.marshalNBriefLookout2ᚕᚖcanopyᚋserverᚋinternalᚋtransportᚋgraphqlᚋgqlᚐBriefLookoutᚄ(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_GardenBrief_lookouts(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "GardenBrief",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.childFields_BriefLookout(ctx, field)
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _GardenBrief_trends(ctx context.Context, field graphql.CollectedField, obj *GardenBrief) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_GardenBrief_trends(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.Trends, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v []*BriefTrend) graphql.Marshaler {
+			return ec.marshalNBriefTrend2ᚕᚖcanopyᚋserverᚋinternalᚋtransportᚋgraphqlᚋgqlᚐBriefTrendᚄ(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_GardenBrief_trends(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "GardenBrief",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.childFields_BriefTrend(ctx, field)
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _GardenBrief_model(ctx context.Context, field graphql.CollectedField, obj *GardenBrief) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_GardenBrief_model(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.Model, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v *string) graphql.Marshaler {
+			return ec.marshalOString2ᚖstring(ctx, selections, v)
+		},
+		true,
+		false,
+	)
+}
+func (ec *executionContext) fieldContext_GardenBrief_model(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("GardenBrief", field, false, false, "String")
+}
+
+func (ec *executionContext) _GardenBrief_createdAt(ctx context.Context, field graphql.CollectedField, obj *GardenBrief) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_GardenBrief_createdAt(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.CreatedAt, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v scalars.DateTime) graphql.Marshaler {
+			return ec.marshalNDateTime2canopyᚋserverᚋinternalᚋtransportᚋgraphqlᚋscalarsᚐDateTime(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_GardenBrief_createdAt(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("GardenBrief", field, false, false, "DateTime")
+}
+
+func (ec *executionContext) _GardenBrief_wateredSince(ctx context.Context, field graphql.CollectedField, obj *GardenBrief) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_GardenBrief_wateredSince(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.WateredSince, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v []string) graphql.Marshaler {
+			return ec.marshalNID2ᚕstringᚄ(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_GardenBrief_wateredSince(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("GardenBrief", field, false, false, "ID")
+}
+
+func (ec *executionContext) _GardenChatPayload_answer(ctx context.Context, field graphql.CollectedField, obj *GardenChatPayload) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_GardenChatPayload_answer(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.Answer, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v *string) graphql.Marshaler {
+			return ec.marshalOString2ᚖstring(ctx, selections, v)
+		},
+		true,
+		false,
+	)
+}
+func (ec *executionContext) fieldContext_GardenChatPayload_answer(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("GardenChatPayload", field, false, false, "String")
+}
+
+func (ec *executionContext) _GardenChatPayload_sources(ctx context.Context, field graphql.CollectedField, obj *GardenChatPayload) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_GardenChatPayload_sources(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.Sources, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v []*ChatSource) graphql.Marshaler {
+			return ec.marshalNChatSource2ᚕᚖcanopyᚋserverᚋinternalᚋtransportᚋgraphqlᚋgqlᚐChatSourceᚄ(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_GardenChatPayload_sources(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "GardenChatPayload",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.childFields_ChatSource(ctx, field)
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _GardenChatPayload_plantIds(ctx context.Context, field graphql.CollectedField, obj *GardenChatPayload) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_GardenChatPayload_plantIds(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.PlantIds, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v []string) graphql.Marshaler {
+			return ec.marshalNID2ᚕstringᚄ(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_GardenChatPayload_plantIds(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("GardenChatPayload", field, false, false, "ID")
+}
+
+func (ec *executionContext) _GardenChatPayload_problems(ctx context.Context, field graphql.CollectedField, obj *GardenChatPayload) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_GardenChatPayload_problems(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.Problems, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v []*MutationProblem) graphql.Marshaler {
+			return ec.marshalNMutationProblem2ᚕᚖcanopyᚋserverᚋinternalᚋtransportᚋgraphqlᚋgqlᚐMutationProblemᚄ(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_GardenChatPayload_problems(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "GardenChatPayload",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.childFields_MutationProblem(ctx, field)
+		},
+	}
+	return fc, nil
+}
+
 func (ec *executionContext) _GardenKnowledge_settings(ctx context.Context, field graphql.CollectedField, obj *GardenKnowledge) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
@@ -26407,6 +29351,460 @@ func (ec *executionContext) _GardenPlace_timezone(ctx context.Context, field gra
 }
 func (ec *executionContext) fieldContext_GardenPlace_timezone(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
 	return graphql.NewScalarFieldContext("GardenPlace", field, false, false, "String")
+}
+
+func (ec *executionContext) _GardenWatch_today(ctx context.Context, field graphql.CollectedField, obj *GardenWatch) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_GardenWatch_today(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.Today, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v scalars.Date) graphql.Marshaler {
+			return ec.marshalNLocalDate2canopyᚋserverᚋinternalᚋtransportᚋgraphqlᚋscalarsᚐDate(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_GardenWatch_today(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("GardenWatch", field, false, false, "LocalDate")
+}
+
+func (ec *executionContext) _GardenWatch_timezone(ctx context.Context, field graphql.CollectedField, obj *GardenWatch) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_GardenWatch_timezone(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.Timezone, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v string) graphql.Marshaler {
+			return ec.marshalNString2string(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_GardenWatch_timezone(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("GardenWatch", field, false, false, "String")
+}
+
+func (ec *executionContext) _GardenWatch_area(ctx context.Context, field graphql.CollectedField, obj *GardenWatch) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_GardenWatch_area(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.Area, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v string) graphql.Marshaler {
+			return ec.marshalNString2string(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_GardenWatch_area(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("GardenWatch", field, false, false, "String")
+}
+
+func (ec *executionContext) _GardenWatch_season(ctx context.Context, field graphql.CollectedField, obj *GardenWatch) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_GardenWatch_season(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.Season, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v *GardenSeason) graphql.Marshaler {
+			return ec.marshalOGardenSeason2ᚖcanopyᚋserverᚋinternalᚋtransportᚋgraphqlᚋgqlᚐGardenSeason(ctx, selections, v)
+		},
+		true,
+		false,
+	)
+}
+func (ec *executionContext) fieldContext_GardenWatch_season(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("GardenWatch", field, false, false, "GardenSeason")
+}
+
+func (ec *executionContext) _GardenWatch_seasonNote(ctx context.Context, field graphql.CollectedField, obj *GardenWatch) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_GardenWatch_seasonNote(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.SeasonNote, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v *string) graphql.Marshaler {
+			return ec.marshalOString2ᚖstring(ctx, selections, v)
+		},
+		true,
+		false,
+	)
+}
+func (ec *executionContext) fieldContext_GardenWatch_seasonNote(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("GardenWatch", field, false, false, "String")
+}
+
+func (ec *executionContext) _GardenWatch_weatherState(ctx context.Context, field graphql.CollectedField, obj *GardenWatch) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_GardenWatch_weatherState(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.WeatherState, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v WatchWeatherState) graphql.Marshaler {
+			return ec.marshalNWatchWeatherState2canopyᚋserverᚋinternalᚋtransportᚋgraphqlᚋgqlᚐWatchWeatherState(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_GardenWatch_weatherState(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("GardenWatch", field, false, false, "WatchWeatherState")
+}
+
+func (ec *executionContext) _GardenWatch_weatherFetchedAt(ctx context.Context, field graphql.CollectedField, obj *GardenWatch) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_GardenWatch_weatherFetchedAt(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.WeatherFetchedAt, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v *scalars.DateTime) graphql.Marshaler {
+			return ec.marshalODateTime2ᚖcanopyᚋserverᚋinternalᚋtransportᚋgraphqlᚋscalarsᚐDateTime(ctx, selections, v)
+		},
+		true,
+		false,
+	)
+}
+func (ec *executionContext) fieldContext_GardenWatch_weatherFetchedAt(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("GardenWatch", field, false, false, "DateTime")
+}
+
+func (ec *executionContext) _GardenWatch_waterBalanceMm(ctx context.Context, field graphql.CollectedField, obj *GardenWatch) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_GardenWatch_waterBalanceMm(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.WaterBalanceMm, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v *float64) graphql.Marshaler {
+			return ec.marshalOFloat2ᚖfloat64(ctx, selections, v)
+		},
+		true,
+		false,
+	)
+}
+func (ec *executionContext) fieldContext_GardenWatch_waterBalanceMm(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("GardenWatch", field, false, false, "Float")
+}
+
+func (ec *executionContext) _GardenWatch_days(ctx context.Context, field graphql.CollectedField, obj *GardenWatch) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_GardenWatch_days(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.Days, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v []*WatchDay) graphql.Marshaler {
+			return ec.marshalNWatchDay2ᚕᚖcanopyᚋserverᚋinternalᚋtransportᚋgraphqlᚋgqlᚐWatchDayᚄ(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_GardenWatch_days(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "GardenWatch",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.childFields_WatchDay(ctx, field)
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _GardenWatch_signals(ctx context.Context, field graphql.CollectedField, obj *GardenWatch) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_GardenWatch_signals(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.Signals, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v []*WatchSignal) graphql.Marshaler {
+			return ec.marshalNWatchSignal2ᚕᚖcanopyᚋserverᚋinternalᚋtransportᚋgraphqlᚋgqlᚐWatchSignalᚄ(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_GardenWatch_signals(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "GardenWatch",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.childFields_WatchSignal(ctx, field)
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _GardenWatch_watering(ctx context.Context, field graphql.CollectedField, obj *GardenWatch) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_GardenWatch_watering(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.Watering, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v []*WateringOutlook) graphql.Marshaler {
+			return ec.marshalNWateringOutlook2ᚕᚖcanopyᚋserverᚋinternalᚋtransportᚋgraphqlᚋgqlᚐWateringOutlookᚄ(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_GardenWatch_watering(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "GardenWatch",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.childFields_WateringOutlook(ctx, field)
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _GardenWatch_sensors(ctx context.Context, field graphql.CollectedField, obj *GardenWatch) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_GardenWatch_sensors(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.Sensors, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v []*SoilSensor) graphql.Marshaler {
+			return ec.marshalNSoilSensor2ᚕᚖcanopyᚋserverᚋinternalᚋtransportᚋgraphqlᚋgqlᚐSoilSensorᚄ(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_GardenWatch_sensors(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "GardenWatch",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.childFields_SoilSensor(ctx, field)
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _GardenWatch_brief(ctx context.Context, field graphql.CollectedField, obj *GardenWatch) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_GardenWatch_brief(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.Brief, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v *GardenBrief) graphql.Marshaler {
+			return ec.marshalOGardenBrief2ᚖcanopyᚋserverᚋinternalᚋtransportᚋgraphqlᚋgqlᚐGardenBrief(ctx, selections, v)
+		},
+		true,
+		false,
+	)
+}
+func (ec *executionContext) fieldContext_GardenWatch_brief(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "GardenWatch",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.childFields_GardenBrief(ctx, field)
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _GardenWatch_briefPending(ctx context.Context, field graphql.CollectedField, obj *GardenWatch) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_GardenWatch_briefPending(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.BriefPending, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v bool) graphql.Marshaler {
+			return ec.marshalNBoolean2bool(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_GardenWatch_briefPending(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("GardenWatch", field, false, false, "Boolean")
+}
+
+func (ec *executionContext) _GardenWatch_briefError(ctx context.Context, field graphql.CollectedField, obj *GardenWatch) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_GardenWatch_briefError(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.BriefError, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v *string) graphql.Marshaler {
+			return ec.marshalOString2ᚖstring(ctx, selections, v)
+		},
+		true,
+		false,
+	)
+}
+func (ec *executionContext) fieldContext_GardenWatch_briefError(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("GardenWatch", field, false, false, "String")
+}
+
+func (ec *executionContext) _GardenWatch_photoChecks(ctx context.Context, field graphql.CollectedField, obj *GardenWatch) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_GardenWatch_photoChecks(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.PhotoChecks, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v []*PhotoCheck) graphql.Marshaler {
+			return ec.marshalNPhotoCheck2ᚕᚖcanopyᚋserverᚋinternalᚋtransportᚋgraphqlᚋgqlᚐPhotoCheckᚄ(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_GardenWatch_photoChecks(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "GardenWatch",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.childFields_PhotoCheck(ctx, field)
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _GardenWatch_settings(ctx context.Context, field graphql.CollectedField, obj *GardenWatch) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_GardenWatch_settings(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.Settings, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v *WatchSettings) graphql.Marshaler {
+			return ec.marshalNWatchSettings2ᚖcanopyᚋserverᚋinternalᚋtransportᚋgraphqlᚋgqlᚐWatchSettings(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_GardenWatch_settings(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "GardenWatch",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.childFields_WatchSettings(ctx, field)
+		},
+	}
+	return fc, nil
 }
 
 func (ec *executionContext) _Hypothesis_text(ctx context.Context, field graphql.CollectedField, obj *Hypothesis) (ret graphql.Marshaler) {
@@ -30546,6 +33944,642 @@ func (ec *executionContext) fieldContext_Mutation_markNotificationRead(ctx conte
 	return fc, nil
 }
 
+func (ec *executionContext) _Mutation_saveWatchSettings(ctx context.Context, field graphql.CollectedField) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_Mutation_saveWatchSettings(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			fc := graphql.GetFieldContext(ctx)
+			return ec.Resolvers.Mutation().SaveWatchSettings(ctx, fc.Args["input"].(SaveWatchSettingsInput))
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v *WatchSettingsPayload) graphql.Marshaler {
+			return ec.marshalNWatchSettingsPayload2ᚖcanopyᚋserverᚋinternalᚋtransportᚋgraphqlᚋgqlᚐWatchSettingsPayload(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_Mutation_saveWatchSettings(ctx context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "Mutation",
+		Field:      field,
+		IsMethod:   true,
+		IsResolver: true,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.childFields_WatchSettingsPayload(ctx, field)
+		},
+	}
+	defer func() {
+		if r := recover(); r != nil {
+			err = ec.Recover(ctx, r)
+			ec.Error(ctx, err)
+		}
+	}()
+	ctx = graphql.WithFieldContext(ctx, fc)
+	if fc.Args, err = ec.field_Mutation_saveWatchSettings_args(ctx, field.ArgumentMap(ec.Variables)); err != nil {
+		ec.Error(ctx, err)
+		return fc, err
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _Mutation_savePlantWatch(ctx context.Context, field graphql.CollectedField) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_Mutation_savePlantWatch(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			fc := graphql.GetFieldContext(ctx)
+			return ec.Resolvers.Mutation().SavePlantWatch(ctx, fc.Args["input"].(SavePlantWatchInput))
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v *WatchPayload) graphql.Marshaler {
+			return ec.marshalNWatchPayload2ᚖcanopyᚋserverᚋinternalᚋtransportᚋgraphqlᚋgqlᚐWatchPayload(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_Mutation_savePlantWatch(ctx context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "Mutation",
+		Field:      field,
+		IsMethod:   true,
+		IsResolver: true,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.childFields_WatchPayload(ctx, field)
+		},
+	}
+	defer func() {
+		if r := recover(); r != nil {
+			err = ec.Recover(ctx, r)
+			ec.Error(ctx, err)
+		}
+	}()
+	ctx = graphql.WithFieldContext(ctx, fc)
+	if fc.Args, err = ec.field_Mutation_savePlantWatch_args(ctx, field.ArgumentMap(ec.Variables)); err != nil {
+		ec.Error(ctx, err)
+		return fc, err
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _Mutation_saveHomeAssistant(ctx context.Context, field graphql.CollectedField) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_Mutation_saveHomeAssistant(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			fc := graphql.GetFieldContext(ctx)
+			return ec.Resolvers.Mutation().SaveHomeAssistant(ctx, fc.Args["input"].(SaveHomeAssistantInput))
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v *SoilDiscoveryPayload) graphql.Marshaler {
+			return ec.marshalNSoilDiscoveryPayload2ᚖcanopyᚋserverᚋinternalᚋtransportᚋgraphqlᚋgqlᚐSoilDiscoveryPayload(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_Mutation_saveHomeAssistant(ctx context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "Mutation",
+		Field:      field,
+		IsMethod:   true,
+		IsResolver: true,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.childFields_SoilDiscoveryPayload(ctx, field)
+		},
+	}
+	defer func() {
+		if r := recover(); r != nil {
+			err = ec.Recover(ctx, r)
+			ec.Error(ctx, err)
+		}
+	}()
+	ctx = graphql.WithFieldContext(ctx, fc)
+	if fc.Args, err = ec.field_Mutation_saveHomeAssistant_args(ctx, field.ArgumentMap(ec.Variables)); err != nil {
+		ec.Error(ctx, err)
+		return fc, err
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _Mutation_discoverSoilSensors(ctx context.Context, field graphql.CollectedField) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_Mutation_discoverSoilSensors(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return ec.Resolvers.Mutation().DiscoverSoilSensors(ctx)
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v *SoilDiscoveryPayload) graphql.Marshaler {
+			return ec.marshalNSoilDiscoveryPayload2ᚖcanopyᚋserverᚋinternalᚋtransportᚋgraphqlᚋgqlᚐSoilDiscoveryPayload(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_Mutation_discoverSoilSensors(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "Mutation",
+		Field:      field,
+		IsMethod:   true,
+		IsResolver: true,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.childFields_SoilDiscoveryPayload(ctx, field)
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _Mutation_addSoilSensors(ctx context.Context, field graphql.CollectedField) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_Mutation_addSoilSensors(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			fc := graphql.GetFieldContext(ctx)
+			return ec.Resolvers.Mutation().AddSoilSensors(ctx, fc.Args["entityIds"].([]string))
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v *WatchPayload) graphql.Marshaler {
+			return ec.marshalNWatchPayload2ᚖcanopyᚋserverᚋinternalᚋtransportᚋgraphqlᚋgqlᚐWatchPayload(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_Mutation_addSoilSensors(ctx context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "Mutation",
+		Field:      field,
+		IsMethod:   true,
+		IsResolver: true,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.childFields_WatchPayload(ctx, field)
+		},
+	}
+	defer func() {
+		if r := recover(); r != nil {
+			err = ec.Recover(ctx, r)
+			ec.Error(ctx, err)
+		}
+	}()
+	ctx = graphql.WithFieldContext(ctx, fc)
+	if fc.Args, err = ec.field_Mutation_addSoilSensors_args(ctx, field.ArgumentMap(ec.Variables)); err != nil {
+		ec.Error(ctx, err)
+		return fc, err
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _Mutation_saveSoilSensor(ctx context.Context, field graphql.CollectedField) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_Mutation_saveSoilSensor(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			fc := graphql.GetFieldContext(ctx)
+			return ec.Resolvers.Mutation().SaveSoilSensor(ctx, fc.Args["input"].(SaveSoilSensorInput))
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v *WatchPayload) graphql.Marshaler {
+			return ec.marshalNWatchPayload2ᚖcanopyᚋserverᚋinternalᚋtransportᚋgraphqlᚋgqlᚐWatchPayload(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_Mutation_saveSoilSensor(ctx context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "Mutation",
+		Field:      field,
+		IsMethod:   true,
+		IsResolver: true,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.childFields_WatchPayload(ctx, field)
+		},
+	}
+	defer func() {
+		if r := recover(); r != nil {
+			err = ec.Recover(ctx, r)
+			ec.Error(ctx, err)
+		}
+	}()
+	ctx = graphql.WithFieldContext(ctx, fc)
+	if fc.Args, err = ec.field_Mutation_saveSoilSensor_args(ctx, field.ArgumentMap(ec.Variables)); err != nil {
+		ec.Error(ctx, err)
+		return fc, err
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _Mutation_removeSoilSensor(ctx context.Context, field graphql.CollectedField) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_Mutation_removeSoilSensor(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			fc := graphql.GetFieldContext(ctx)
+			return ec.Resolvers.Mutation().RemoveSoilSensor(ctx, fc.Args["id"].(string))
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v *WatchPayload) graphql.Marshaler {
+			return ec.marshalNWatchPayload2ᚖcanopyᚋserverᚋinternalᚋtransportᚋgraphqlᚋgqlᚐWatchPayload(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_Mutation_removeSoilSensor(ctx context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "Mutation",
+		Field:      field,
+		IsMethod:   true,
+		IsResolver: true,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.childFields_WatchPayload(ctx, field)
+		},
+	}
+	defer func() {
+		if r := recover(); r != nil {
+			err = ec.Recover(ctx, r)
+			ec.Error(ctx, err)
+		}
+	}()
+	ctx = graphql.WithFieldContext(ctx, fc)
+	if fc.Args, err = ec.field_Mutation_removeSoilSensor_args(ctx, field.ArgumentMap(ec.Variables)); err != nil {
+		ec.Error(ctx, err)
+		return fc, err
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _Mutation_restoreSoilChannel(ctx context.Context, field graphql.CollectedField) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_Mutation_restoreSoilChannel(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			fc := graphql.GetFieldContext(ctx)
+			return ec.Resolvers.Mutation().RestoreSoilChannel(ctx, fc.Args["channel"].(string))
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v *WatchPayload) graphql.Marshaler {
+			return ec.marshalNWatchPayload2ᚖcanopyᚋserverᚋinternalᚋtransportᚋgraphqlᚋgqlᚐWatchPayload(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_Mutation_restoreSoilChannel(ctx context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "Mutation",
+		Field:      field,
+		IsMethod:   true,
+		IsResolver: true,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.childFields_WatchPayload(ctx, field)
+		},
+	}
+	defer func() {
+		if r := recover(); r != nil {
+			err = ec.Recover(ctx, r)
+			ec.Error(ctx, err)
+		}
+	}()
+	ctx = graphql.WithFieldContext(ctx, fc)
+	if fc.Args, err = ec.field_Mutation_restoreSoilChannel_args(ctx, field.ArgumentMap(ec.Variables)); err != nil {
+		ec.Error(ctx, err)
+		return fc, err
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _Mutation_removeSensorSource(ctx context.Context, field graphql.CollectedField) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_Mutation_removeSensorSource(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			fc := graphql.GetFieldContext(ctx)
+			return ec.Resolvers.Mutation().RemoveSensorSource(ctx, fc.Args["kind"].(SensorSourceKind))
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v *WatchPayload) graphql.Marshaler {
+			return ec.marshalNWatchPayload2ᚖcanopyᚋserverᚋinternalᚋtransportᚋgraphqlᚋgqlᚐWatchPayload(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_Mutation_removeSensorSource(ctx context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "Mutation",
+		Field:      field,
+		IsMethod:   true,
+		IsResolver: true,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.childFields_WatchPayload(ctx, field)
+		},
+	}
+	defer func() {
+		if r := recover(); r != nil {
+			err = ec.Recover(ctx, r)
+			ec.Error(ctx, err)
+		}
+	}()
+	ctx = graphql.WithFieldContext(ctx, fc)
+	if fc.Args, err = ec.field_Mutation_removeSensorSource_args(ctx, field.ArgumentMap(ec.Variables)); err != nil {
+		ec.Error(ctx, err)
+		return fc, err
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _Mutation_rotateSensorToken(ctx context.Context, field graphql.CollectedField) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_Mutation_rotateSensorToken(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			fc := graphql.GetFieldContext(ctx)
+			return ec.Resolvers.Mutation().RotateSensorToken(ctx, fc.Args["kind"].(SensorSourceKind))
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v *SensorTokenPayload) graphql.Marshaler {
+			return ec.marshalNSensorTokenPayload2ᚖcanopyᚋserverᚋinternalᚋtransportᚋgraphqlᚋgqlᚐSensorTokenPayload(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_Mutation_rotateSensorToken(ctx context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "Mutation",
+		Field:      field,
+		IsMethod:   true,
+		IsResolver: true,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.childFields_SensorTokenPayload(ctx, field)
+		},
+	}
+	defer func() {
+		if r := recover(); r != nil {
+			err = ec.Recover(ctx, r)
+			ec.Error(ctx, err)
+		}
+	}()
+	ctx = graphql.WithFieldContext(ctx, fc)
+	if fc.Args, err = ec.field_Mutation_rotateSensorToken_args(ctx, field.ArgumentMap(ec.Variables)); err != nil {
+		ec.Error(ctx, err)
+		return fc, err
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _Mutation_requestPhotoCheck(ctx context.Context, field graphql.CollectedField) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_Mutation_requestPhotoCheck(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			fc := graphql.GetFieldContext(ctx)
+			return ec.Resolvers.Mutation().RequestPhotoCheck(ctx, fc.Args["photoId"].(string))
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v *WatchPayload) graphql.Marshaler {
+			return ec.marshalNWatchPayload2ᚖcanopyᚋserverᚋinternalᚋtransportᚋgraphqlᚋgqlᚐWatchPayload(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_Mutation_requestPhotoCheck(ctx context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "Mutation",
+		Field:      field,
+		IsMethod:   true,
+		IsResolver: true,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.childFields_WatchPayload(ctx, field)
+		},
+	}
+	defer func() {
+		if r := recover(); r != nil {
+			err = ec.Recover(ctx, r)
+			ec.Error(ctx, err)
+		}
+	}()
+	ctx = graphql.WithFieldContext(ctx, fc)
+	if fc.Args, err = ec.field_Mutation_requestPhotoCheck_args(ctx, field.ArgumentMap(ec.Variables)); err != nil {
+		ec.Error(ctx, err)
+		return fc, err
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _Mutation_dismissPhotoCheck(ctx context.Context, field graphql.CollectedField) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_Mutation_dismissPhotoCheck(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			fc := graphql.GetFieldContext(ctx)
+			return ec.Resolvers.Mutation().DismissPhotoCheck(ctx, fc.Args["id"].(string))
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v *WatchPayload) graphql.Marshaler {
+			return ec.marshalNWatchPayload2ᚖcanopyᚋserverᚋinternalᚋtransportᚋgraphqlᚋgqlᚐWatchPayload(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_Mutation_dismissPhotoCheck(ctx context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "Mutation",
+		Field:      field,
+		IsMethod:   true,
+		IsResolver: true,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.childFields_WatchPayload(ctx, field)
+		},
+	}
+	defer func() {
+		if r := recover(); r != nil {
+			err = ec.Recover(ctx, r)
+			ec.Error(ctx, err)
+		}
+	}()
+	ctx = graphql.WithFieldContext(ctx, fc)
+	if fc.Args, err = ec.field_Mutation_dismissPhotoCheck_args(ctx, field.ArgumentMap(ec.Variables)); err != nil {
+		ec.Error(ctx, err)
+		return fc, err
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _Mutation_requestGardenBrief(ctx context.Context, field graphql.CollectedField) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_Mutation_requestGardenBrief(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return ec.Resolvers.Mutation().RequestGardenBrief(ctx)
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v *WatchPayload) graphql.Marshaler {
+			return ec.marshalNWatchPayload2ᚖcanopyᚋserverᚋinternalᚋtransportᚋgraphqlᚋgqlᚐWatchPayload(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_Mutation_requestGardenBrief(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "Mutation",
+		Field:      field,
+		IsMethod:   true,
+		IsResolver: true,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.childFields_WatchPayload(ctx, field)
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _Mutation_chatGarden(ctx context.Context, field graphql.CollectedField) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_Mutation_chatGarden(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			fc := graphql.GetFieldContext(ctx)
+			return ec.Resolvers.Mutation().ChatGarden(ctx, fc.Args["question"].(string), fc.Args["history"].([]*ChatTurnInput), fc.Args["photoId"].(*string))
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v *GardenChatPayload) graphql.Marshaler {
+			return ec.marshalNGardenChatPayload2ᚖcanopyᚋserverᚋinternalᚋtransportᚋgraphqlᚋgqlᚐGardenChatPayload(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_Mutation_chatGarden(ctx context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "Mutation",
+		Field:      field,
+		IsMethod:   true,
+		IsResolver: true,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.childFields_GardenChatPayload(ctx, field)
+		},
+	}
+	defer func() {
+		if r := recover(); r != nil {
+			err = ec.Recover(ctx, r)
+			ec.Error(ctx, err)
+		}
+	}()
+	ctx = graphql.WithFieldContext(ctx, fc)
+	if fc.Args, err = ec.field_Mutation_chatGarden_args(ctx, field.ArgumentMap(ec.Variables)); err != nil {
+		ec.Error(ctx, err)
+		return fc, err
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _Mutation_discoverAIModels(ctx context.Context, field graphql.CollectedField) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_Mutation_discoverAIModels(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			fc := graphql.GetFieldContext(ctx)
+			return ec.Resolvers.Mutation().DiscoverAIModels(ctx, fc.Args["input"].(SaveAIConnectionInput))
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v *AIModelsPayload) graphql.Marshaler {
+			return ec.marshalNAIModelsPayload2ᚖcanopyᚋserverᚋinternalᚋtransportᚋgraphqlᚋgqlᚐAIModelsPayload(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_Mutation_discoverAIModels(ctx context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "Mutation",
+		Field:      field,
+		IsMethod:   true,
+		IsResolver: true,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.childFields_AIModelsPayload(ctx, field)
+		},
+	}
+	defer func() {
+		if r := recover(); r != nil {
+			err = ec.Recover(ctx, r)
+			ec.Error(ctx, err)
+		}
+	}()
+	ctx = graphql.WithFieldContext(ctx, fc)
+	if fc.Args, err = ec.field_Mutation_discoverAIModels_args(ctx, field.ArgumentMap(ec.Variables)); err != nil {
+		ec.Error(ctx, err)
+		return fc, err
+	}
+	return fc, nil
+}
+
 func (ec *executionContext) _Mutation_saveGardenKnowledgeSettings(ctx context.Context, field graphql.CollectedField) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
@@ -32221,6 +36255,406 @@ func (ec *executionContext) fieldContext_PageInfo_hasNextPage(_ context.Context,
 	return graphql.NewScalarFieldContext("PageInfo", field, false, false, "Boolean")
 }
 
+func (ec *executionContext) _PhotoCheck_id(ctx context.Context, field graphql.CollectedField, obj *PhotoCheck) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_PhotoCheck_id(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.ID, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v string) graphql.Marshaler {
+			return ec.marshalNID2string(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_PhotoCheck_id(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("PhotoCheck", field, false, false, "ID")
+}
+
+func (ec *executionContext) _PhotoCheck_plantId(ctx context.Context, field graphql.CollectedField, obj *PhotoCheck) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_PhotoCheck_plantId(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.PlantID, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v string) graphql.Marshaler {
+			return ec.marshalNID2string(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_PhotoCheck_plantId(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("PhotoCheck", field, false, false, "ID")
+}
+
+func (ec *executionContext) _PhotoCheck_plantName(ctx context.Context, field graphql.CollectedField, obj *PhotoCheck) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_PhotoCheck_plantName(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.PlantName, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v string) graphql.Marshaler {
+			return ec.marshalNString2string(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_PhotoCheck_plantName(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("PhotoCheck", field, false, false, "String")
+}
+
+func (ec *executionContext) _PhotoCheck_photoId(ctx context.Context, field graphql.CollectedField, obj *PhotoCheck) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_PhotoCheck_photoId(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.PhotoID, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v string) graphql.Marshaler {
+			return ec.marshalNID2string(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_PhotoCheck_photoId(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("PhotoCheck", field, false, false, "ID")
+}
+
+func (ec *executionContext) _PhotoCheck_assetId(ctx context.Context, field graphql.CollectedField, obj *PhotoCheck) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_PhotoCheck_assetId(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.AssetID, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v string) graphql.Marshaler {
+			return ec.marshalNID2string(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_PhotoCheck_assetId(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("PhotoCheck", field, false, false, "ID")
+}
+
+func (ec *executionContext) _PhotoCheck_state(ctx context.Context, field graphql.CollectedField, obj *PhotoCheck) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_PhotoCheck_state(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.State, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v PhotoCheckState) graphql.Marshaler {
+			return ec.marshalNPhotoCheckState2canopyᚋserverᚋinternalᚋtransportᚋgraphqlᚋgqlᚐPhotoCheckState(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_PhotoCheck_state(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("PhotoCheck", field, false, false, "PhotoCheckState")
+}
+
+func (ec *executionContext) _PhotoCheck_verdict(ctx context.Context, field graphql.CollectedField, obj *PhotoCheck) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_PhotoCheck_verdict(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.Verdict, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v *PhotoVerdict) graphql.Marshaler {
+			return ec.marshalOPhotoVerdict2ᚖcanopyᚋserverᚋinternalᚋtransportᚋgraphqlᚋgqlᚐPhotoVerdict(ctx, selections, v)
+		},
+		true,
+		false,
+	)
+}
+func (ec *executionContext) fieldContext_PhotoCheck_verdict(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("PhotoCheck", field, false, false, "PhotoVerdict")
+}
+
+func (ec *executionContext) _PhotoCheck_headline(ctx context.Context, field graphql.CollectedField, obj *PhotoCheck) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_PhotoCheck_headline(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.Headline, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v *string) graphql.Marshaler {
+			return ec.marshalOString2ᚖstring(ctx, selections, v)
+		},
+		true,
+		false,
+	)
+}
+func (ec *executionContext) fieldContext_PhotoCheck_headline(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("PhotoCheck", field, false, false, "String")
+}
+
+func (ec *executionContext) _PhotoCheck_observations(ctx context.Context, field graphql.CollectedField, obj *PhotoCheck) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_PhotoCheck_observations(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.Observations, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v []string) graphql.Marshaler {
+			return ec.marshalNString2ᚕstringᚄ(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_PhotoCheck_observations(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("PhotoCheck", field, false, false, "String")
+}
+
+func (ec *executionContext) _PhotoCheck_changes(ctx context.Context, field graphql.CollectedField, obj *PhotoCheck) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_PhotoCheck_changes(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.Changes, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v []string) graphql.Marshaler {
+			return ec.marshalNString2ᚕstringᚄ(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_PhotoCheck_changes(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("PhotoCheck", field, false, false, "String")
+}
+
+func (ec *executionContext) _PhotoCheck_lookouts(ctx context.Context, field graphql.CollectedField, obj *PhotoCheck) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_PhotoCheck_lookouts(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.Lookouts, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v []*PhotoLookout) graphql.Marshaler {
+			return ec.marshalNPhotoLookout2ᚕᚖcanopyᚋserverᚋinternalᚋtransportᚋgraphqlᚋgqlᚐPhotoLookoutᚄ(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_PhotoCheck_lookouts(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "PhotoCheck",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.childFields_PhotoLookout(ctx, field)
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _PhotoCheck_nextStep(ctx context.Context, field graphql.CollectedField, obj *PhotoCheck) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_PhotoCheck_nextStep(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.NextStep, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v *string) graphql.Marshaler {
+			return ec.marshalOString2ᚖstring(ctx, selections, v)
+		},
+		true,
+		false,
+	)
+}
+func (ec *executionContext) fieldContext_PhotoCheck_nextStep(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("PhotoCheck", field, false, false, "String")
+}
+
+func (ec *executionContext) _PhotoCheck_compared(ctx context.Context, field graphql.CollectedField, obj *PhotoCheck) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_PhotoCheck_compared(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.Compared, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v bool) graphql.Marshaler {
+			return ec.marshalNBoolean2bool(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_PhotoCheck_compared(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("PhotoCheck", field, false, false, "Boolean")
+}
+
+func (ec *executionContext) _PhotoCheck_dismissed(ctx context.Context, field graphql.CollectedField, obj *PhotoCheck) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_PhotoCheck_dismissed(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.Dismissed, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v bool) graphql.Marshaler {
+			return ec.marshalNBoolean2bool(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_PhotoCheck_dismissed(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("PhotoCheck", field, false, false, "Boolean")
+}
+
+func (ec *executionContext) _PhotoCheck_model(ctx context.Context, field graphql.CollectedField, obj *PhotoCheck) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_PhotoCheck_model(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.Model, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v *string) graphql.Marshaler {
+			return ec.marshalOString2ᚖstring(ctx, selections, v)
+		},
+		true,
+		false,
+	)
+}
+func (ec *executionContext) fieldContext_PhotoCheck_model(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("PhotoCheck", field, false, false, "String")
+}
+
+func (ec *executionContext) _PhotoCheck_error(ctx context.Context, field graphql.CollectedField, obj *PhotoCheck) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_PhotoCheck_error(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.Error, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v *string) graphql.Marshaler {
+			return ec.marshalOString2ᚖstring(ctx, selections, v)
+		},
+		true,
+		false,
+	)
+}
+func (ec *executionContext) fieldContext_PhotoCheck_error(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("PhotoCheck", field, false, false, "String")
+}
+
+func (ec *executionContext) _PhotoCheck_createdAt(ctx context.Context, field graphql.CollectedField, obj *PhotoCheck) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_PhotoCheck_createdAt(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.CreatedAt, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v scalars.DateTime) graphql.Marshaler {
+			return ec.marshalNDateTime2canopyᚋserverᚋinternalᚋtransportᚋgraphqlᚋscalarsᚐDateTime(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_PhotoCheck_createdAt(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("PhotoCheck", field, false, false, "DateTime")
+}
+
 func (ec *executionContext) _PhotoEntry_id(ctx context.Context, field graphql.CollectedField, obj *PhotoEntry) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
@@ -32389,6 +36823,52 @@ func (ec *executionContext) fieldContext_PhotoEntry_photo(_ context.Context, fie
 		},
 	}
 	return fc, nil
+}
+
+func (ec *executionContext) _PhotoLookout_text(ctx context.Context, field graphql.CollectedField, obj *PhotoLookout) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_PhotoLookout_text(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.Text, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v string) graphql.Marshaler {
+			return ec.marshalNString2string(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_PhotoLookout_text(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("PhotoLookout", field, false, false, "String")
+}
+
+func (ec *executionContext) _PhotoLookout_confidence(ctx context.Context, field graphql.CollectedField, obj *PhotoLookout) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_PhotoLookout_confidence(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.Confidence, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v LookoutConfidence) graphql.Marshaler {
+			return ec.marshalNLookoutConfidence2canopyᚋserverᚋinternalᚋtransportᚋgraphqlᚋgqlᚐLookoutConfidence(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_PhotoLookout_confidence(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("PhotoLookout", field, false, false, "LookoutConfidence")
 }
 
 func (ec *executionContext) _PlanRuleOverride_ruleKey(ctx context.Context, field graphql.CollectedField, obj *PlanRuleOverride) (ret graphql.Marshaler) {
@@ -40745,6 +45225,158 @@ func (ec *executionContext) fieldContext_Query_notifications(ctx context.Context
 	return fc, nil
 }
 
+func (ec *executionContext) _Query_gardenWatch(ctx context.Context, field graphql.CollectedField) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_Query_gardenWatch(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return ec.Resolvers.Query().GardenWatch(ctx)
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v *GardenWatch) graphql.Marshaler {
+			return ec.marshalNGardenWatch2ᚖcanopyᚋserverᚋinternalᚋtransportᚋgraphqlᚋgqlᚐGardenWatch(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_Query_gardenWatch(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "Query",
+		Field:      field,
+		IsMethod:   true,
+		IsResolver: true,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.childFields_GardenWatch(ctx, field)
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _Query_soilSeries(ctx context.Context, field graphql.CollectedField) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_Query_soilSeries(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			fc := graphql.GetFieldContext(ctx)
+			return ec.Resolvers.Query().SoilSeries(ctx, fc.Args["sensorId"].(string), fc.Args["days"].(int))
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v []*SoilPoint) graphql.Marshaler {
+			return ec.marshalNSoilPoint2ᚕᚖcanopyᚋserverᚋinternalᚋtransportᚋgraphqlᚋgqlᚐSoilPointᚄ(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_Query_soilSeries(ctx context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "Query",
+		Field:      field,
+		IsMethod:   true,
+		IsResolver: true,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.childFields_SoilPoint(ctx, field)
+		},
+	}
+	defer func() {
+		if r := recover(); r != nil {
+			err = ec.Recover(ctx, r)
+			ec.Error(ctx, err)
+		}
+	}()
+	ctx = graphql.WithFieldContext(ctx, fc)
+	if fc.Args, err = ec.field_Query_soilSeries_args(ctx, field.ArgumentMap(ec.Variables)); err != nil {
+		ec.Error(ctx, err)
+		return fc, err
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _Query_photoChecks(ctx context.Context, field graphql.CollectedField) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_Query_photoChecks(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			fc := graphql.GetFieldContext(ctx)
+			return ec.Resolvers.Query().PhotoChecks(ctx, fc.Args["plantId"].(string))
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v []*PhotoCheck) graphql.Marshaler {
+			return ec.marshalNPhotoCheck2ᚕᚖcanopyᚋserverᚋinternalᚋtransportᚋgraphqlᚋgqlᚐPhotoCheckᚄ(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_Query_photoChecks(ctx context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "Query",
+		Field:      field,
+		IsMethod:   true,
+		IsResolver: true,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.childFields_PhotoCheck(ctx, field)
+		},
+	}
+	defer func() {
+		if r := recover(); r != nil {
+			err = ec.Recover(ctx, r)
+			ec.Error(ctx, err)
+		}
+	}()
+	ctx = graphql.WithFieldContext(ctx, fc)
+	if fc.Args, err = ec.field_Query_photoChecks_args(ctx, field.ArgumentMap(ec.Variables)); err != nil {
+		ec.Error(ctx, err)
+		return fc, err
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _Query_sensorSources(ctx context.Context, field graphql.CollectedField) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_Query_sensorSources(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return ec.Resolvers.Query().SensorSources(ctx)
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v []*SensorSource) graphql.Marshaler {
+			return ec.marshalNSensorSource2ᚕᚖcanopyᚋserverᚋinternalᚋtransportᚋgraphqlᚋgqlᚐSensorSourceᚄ(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_Query_sensorSources(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "Query",
+		Field:      field,
+		IsMethod:   true,
+		IsResolver: true,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.childFields_SensorSource(ctx, field)
+		},
+	}
+	return fc, nil
+}
+
 func (ec *executionContext) _Query_gardenKnowledge(ctx context.Context, field graphql.CollectedField) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
@@ -42854,6 +47486,314 @@ func (ec *executionContext) fieldContext_SeasonalFact_contentSha256(_ context.Co
 	return graphql.NewScalarFieldContext("SeasonalFact", field, false, false, "String")
 }
 
+func (ec *executionContext) _SensorSource_kind(ctx context.Context, field graphql.CollectedField, obj *SensorSource) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_SensorSource_kind(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.Kind, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v SensorSourceKind) graphql.Marshaler {
+			return ec.marshalNSensorSourceKind2canopyᚋserverᚋinternalᚋtransportᚋgraphqlᚋgqlᚐSensorSourceKind(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_SensorSource_kind(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("SensorSource", field, false, false, "SensorSourceKind")
+}
+
+func (ec *executionContext) _SensorSource_baseUrl(ctx context.Context, field graphql.CollectedField, obj *SensorSource) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_SensorSource_baseUrl(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.BaseURL, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v *string) graphql.Marshaler {
+			return ec.marshalOString2ᚖstring(ctx, selections, v)
+		},
+		true,
+		false,
+	)
+}
+func (ec *executionContext) fieldContext_SensorSource_baseUrl(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("SensorSource", field, false, false, "String")
+}
+
+func (ec *executionContext) _SensorSource_hasCredential(ctx context.Context, field graphql.CollectedField, obj *SensorSource) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_SensorSource_hasCredential(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.HasCredential, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v bool) graphql.Marshaler {
+			return ec.marshalNBoolean2bool(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_SensorSource_hasCredential(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("SensorSource", field, false, false, "Boolean")
+}
+
+func (ec *executionContext) _SensorSource_hasToken(ctx context.Context, field graphql.CollectedField, obj *SensorSource) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_SensorSource_hasToken(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.HasToken, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v bool) graphql.Marshaler {
+			return ec.marshalNBoolean2bool(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_SensorSource_hasToken(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("SensorSource", field, false, false, "Boolean")
+}
+
+func (ec *executionContext) _SensorSource_certificateFingerprint(ctx context.Context, field graphql.CollectedField, obj *SensorSource) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_SensorSource_certificateFingerprint(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.CertificateFingerprint, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v *string) graphql.Marshaler {
+			return ec.marshalOString2ᚖstring(ctx, selections, v)
+		},
+		true,
+		false,
+	)
+}
+func (ec *executionContext) fieldContext_SensorSource_certificateFingerprint(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("SensorSource", field, false, false, "String")
+}
+
+func (ec *executionContext) _SensorSource_enabled(ctx context.Context, field graphql.CollectedField, obj *SensorSource) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_SensorSource_enabled(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.Enabled, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v bool) graphql.Marshaler {
+			return ec.marshalNBoolean2bool(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_SensorSource_enabled(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("SensorSource", field, false, false, "Boolean")
+}
+
+func (ec *executionContext) _SensorSource_lastAttemptAt(ctx context.Context, field graphql.CollectedField, obj *SensorSource) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_SensorSource_lastAttemptAt(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.LastAttemptAt, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v *scalars.DateTime) graphql.Marshaler {
+			return ec.marshalODateTime2ᚖcanopyᚋserverᚋinternalᚋtransportᚋgraphqlᚋscalarsᚐDateTime(ctx, selections, v)
+		},
+		true,
+		false,
+	)
+}
+func (ec *executionContext) fieldContext_SensorSource_lastAttemptAt(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("SensorSource", field, false, false, "DateTime")
+}
+
+func (ec *executionContext) _SensorSource_lastSuccessAt(ctx context.Context, field graphql.CollectedField, obj *SensorSource) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_SensorSource_lastSuccessAt(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.LastSuccessAt, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v *scalars.DateTime) graphql.Marshaler {
+			return ec.marshalODateTime2ᚖcanopyᚋserverᚋinternalᚋtransportᚋgraphqlᚋscalarsᚐDateTime(ctx, selections, v)
+		},
+		true,
+		false,
+	)
+}
+func (ec *executionContext) fieldContext_SensorSource_lastSuccessAt(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("SensorSource", field, false, false, "DateTime")
+}
+
+func (ec *executionContext) _SensorSource_lastError(ctx context.Context, field graphql.CollectedField, obj *SensorSource) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_SensorSource_lastError(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.LastError, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v *string) graphql.Marshaler {
+			return ec.marshalOString2ᚖstring(ctx, selections, v)
+		},
+		true,
+		false,
+	)
+}
+func (ec *executionContext) fieldContext_SensorSource_lastError(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("SensorSource", field, false, false, "String")
+}
+
+func (ec *executionContext) _SensorSource_removedChannels(ctx context.Context, field graphql.CollectedField, obj *SensorSource) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_SensorSource_removedChannels(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.RemovedChannels, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v []string) graphql.Marshaler {
+			return ec.marshalNString2ᚕstringᚄ(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_SensorSource_removedChannels(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("SensorSource", field, false, false, "String")
+}
+
+func (ec *executionContext) _SensorSource_revision(ctx context.Context, field graphql.CollectedField, obj *SensorSource) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_SensorSource_revision(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.Revision, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v int) graphql.Marshaler {
+			return ec.marshalNInt2int(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_SensorSource_revision(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("SensorSource", field, false, false, "Int")
+}
+
+func (ec *executionContext) _SensorTokenPayload_token(ctx context.Context, field graphql.CollectedField, obj *SensorTokenPayload) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_SensorTokenPayload_token(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.Token, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v *string) graphql.Marshaler {
+			return ec.marshalOString2ᚖstring(ctx, selections, v)
+		},
+		true,
+		false,
+	)
+}
+func (ec *executionContext) fieldContext_SensorTokenPayload_token(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("SensorTokenPayload", field, false, false, "String")
+}
+
+func (ec *executionContext) _SensorTokenPayload_problems(ctx context.Context, field graphql.CollectedField, obj *SensorTokenPayload) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_SensorTokenPayload_problems(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.Problems, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v []*MutationProblem) graphql.Marshaler {
+			return ec.marshalNMutationProblem2ᚕᚖcanopyᚋserverᚋinternalᚋtransportᚋgraphqlᚋgqlᚐMutationProblemᚄ(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_SensorTokenPayload_problems(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "SensorTokenPayload",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.childFields_MutationProblem(ctx, field)
+		},
+	}
+	return fc, nil
+}
+
 func (ec *executionContext) _Session_authenticated(ctx context.Context, field graphql.CollectedField, obj *Session) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
@@ -43113,6 +48053,668 @@ func (ec *executionContext) _SetPlantTagsPayload_clientMutationId(ctx context.Co
 }
 func (ec *executionContext) fieldContext_SetPlantTagsPayload_clientMutationId(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
 	return graphql.NewScalarFieldContext("SetPlantTagsPayload", field, false, false, "String")
+}
+
+func (ec *executionContext) _SoilDiscoveryPayload_sensors(ctx context.Context, field graphql.CollectedField, obj *SoilDiscoveryPayload) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_SoilDiscoveryPayload_sensors(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.Sensors, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v []*SoilSensorCandidate) graphql.Marshaler {
+			return ec.marshalNSoilSensorCandidate2ᚕᚖcanopyᚋserverᚋinternalᚋtransportᚋgraphqlᚋgqlᚐSoilSensorCandidateᚄ(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_SoilDiscoveryPayload_sensors(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "SoilDiscoveryPayload",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.childFields_SoilSensorCandidate(ctx, field)
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _SoilDiscoveryPayload_problems(ctx context.Context, field graphql.CollectedField, obj *SoilDiscoveryPayload) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_SoilDiscoveryPayload_problems(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.Problems, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v []*MutationProblem) graphql.Marshaler {
+			return ec.marshalNMutationProblem2ᚕᚖcanopyᚋserverᚋinternalᚋtransportᚋgraphqlᚋgqlᚐMutationProblemᚄ(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_SoilDiscoveryPayload_problems(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "SoilDiscoveryPayload",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.childFields_MutationProblem(ctx, field)
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _SoilPoint_at(ctx context.Context, field graphql.CollectedField, obj *SoilPoint) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_SoilPoint_at(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.At, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v scalars.DateTime) graphql.Marshaler {
+			return ec.marshalNDateTime2canopyᚋserverᚋinternalᚋtransportᚋgraphqlᚋscalarsᚐDateTime(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_SoilPoint_at(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("SoilPoint", field, false, false, "DateTime")
+}
+
+func (ec *executionContext) _SoilPoint_pct(ctx context.Context, field graphql.CollectedField, obj *SoilPoint) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_SoilPoint_pct(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.Pct, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v float64) graphql.Marshaler {
+			return ec.marshalNFloat2float64(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_SoilPoint_pct(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("SoilPoint", field, false, false, "Float")
+}
+
+func (ec *executionContext) _SoilSensor_id(ctx context.Context, field graphql.CollectedField, obj *SoilSensor) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_SoilSensor_id(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.ID, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v string) graphql.Marshaler {
+			return ec.marshalNID2string(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_SoilSensor_id(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("SoilSensor", field, false, false, "ID")
+}
+
+func (ec *executionContext) _SoilSensor_name(ctx context.Context, field graphql.CollectedField, obj *SoilSensor) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_SoilSensor_name(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.Name, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v string) graphql.Marshaler {
+			return ec.marshalNString2string(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_SoilSensor_name(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("SoilSensor", field, false, false, "String")
+}
+
+func (ec *executionContext) _SoilSensor_source(ctx context.Context, field graphql.CollectedField, obj *SoilSensor) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_SoilSensor_source(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.Source, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v SensorSourceKind) graphql.Marshaler {
+			return ec.marshalNSensorSourceKind2canopyᚋserverᚋinternalᚋtransportᚋgraphqlᚋgqlᚐSensorSourceKind(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_SoilSensor_source(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("SoilSensor", field, false, false, "SensorSourceKind")
+}
+
+func (ec *executionContext) _SoilSensor_plantId(ctx context.Context, field graphql.CollectedField, obj *SoilSensor) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_SoilSensor_plantId(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.PlantID, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v *string) graphql.Marshaler {
+			return ec.marshalOID2ᚖstring(ctx, selections, v)
+		},
+		true,
+		false,
+	)
+}
+func (ec *executionContext) fieldContext_SoilSensor_plantId(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("SoilSensor", field, false, false, "ID")
+}
+
+func (ec *executionContext) _SoilSensor_plantName(ctx context.Context, field graphql.CollectedField, obj *SoilSensor) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_SoilSensor_plantName(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.PlantName, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v *string) graphql.Marshaler {
+			return ec.marshalOString2ᚖstring(ctx, selections, v)
+		},
+		true,
+		false,
+	)
+}
+func (ec *executionContext) fieldContext_SoilSensor_plantName(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("SoilSensor", field, false, false, "String")
+}
+
+func (ec *executionContext) _SoilSensor_locationId(ctx context.Context, field graphql.CollectedField, obj *SoilSensor) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_SoilSensor_locationId(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.LocationID, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v *string) graphql.Marshaler {
+			return ec.marshalOID2ᚖstring(ctx, selections, v)
+		},
+		true,
+		false,
+	)
+}
+func (ec *executionContext) fieldContext_SoilSensor_locationId(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("SoilSensor", field, false, false, "ID")
+}
+
+func (ec *executionContext) _SoilSensor_locationName(ctx context.Context, field graphql.CollectedField, obj *SoilSensor) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_SoilSensor_locationName(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.LocationName, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v *string) graphql.Marshaler {
+			return ec.marshalOString2ᚖstring(ctx, selections, v)
+		},
+		true,
+		false,
+	)
+}
+func (ec *executionContext) fieldContext_SoilSensor_locationName(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("SoilSensor", field, false, false, "String")
+}
+
+func (ec *executionContext) _SoilSensor_dryBelow(ctx context.Context, field graphql.CollectedField, obj *SoilSensor) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_SoilSensor_dryBelow(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.DryBelow, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v int) graphql.Marshaler {
+			return ec.marshalNInt2int(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_SoilSensor_dryBelow(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("SoilSensor", field, false, false, "Int")
+}
+
+func (ec *executionContext) _SoilSensor_wetAbove(ctx context.Context, field graphql.CollectedField, obj *SoilSensor) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_SoilSensor_wetAbove(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.WetAbove, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v int) graphql.Marshaler {
+			return ec.marshalNInt2int(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_SoilSensor_wetAbove(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("SoilSensor", field, false, false, "Int")
+}
+
+func (ec *executionContext) _SoilSensor_dryLine(ctx context.Context, field graphql.CollectedField, obj *SoilSensor) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_SoilSensor_dryLine(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.DryLine, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v int) graphql.Marshaler {
+			return ec.marshalNInt2int(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_SoilSensor_dryLine(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("SoilSensor", field, false, false, "Int")
+}
+
+func (ec *executionContext) _SoilSensor_wetLine(ctx context.Context, field graphql.CollectedField, obj *SoilSensor) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_SoilSensor_wetLine(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.WetLine, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v int) graphql.Marshaler {
+			return ec.marshalNInt2int(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_SoilSensor_wetLine(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("SoilSensor", field, false, false, "Int")
+}
+
+func (ec *executionContext) _SoilSensor_state(ctx context.Context, field graphql.CollectedField, obj *SoilSensor) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_SoilSensor_state(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.State, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v SoilState) graphql.Marshaler {
+			return ec.marshalNSoilState2canopyᚋserverᚋinternalᚋtransportᚋgraphqlᚋgqlᚐSoilState(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_SoilSensor_state(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("SoilSensor", field, false, false, "SoilState")
+}
+
+func (ec *executionContext) _SoilSensor_moisturePct(ctx context.Context, field graphql.CollectedField, obj *SoilSensor) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_SoilSensor_moisturePct(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.MoisturePct, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v *float64) graphql.Marshaler {
+			return ec.marshalOFloat2ᚖfloat64(ctx, selections, v)
+		},
+		true,
+		false,
+	)
+}
+func (ec *executionContext) fieldContext_SoilSensor_moisturePct(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("SoilSensor", field, false, false, "Float")
+}
+
+func (ec *executionContext) _SoilSensor_observedAt(ctx context.Context, field graphql.CollectedField, obj *SoilSensor) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_SoilSensor_observedAt(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.ObservedAt, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v *scalars.DateTime) graphql.Marshaler {
+			return ec.marshalODateTime2ᚖcanopyᚋserverᚋinternalᚋtransportᚋgraphqlᚋscalarsᚐDateTime(ctx, selections, v)
+		},
+		true,
+		false,
+	)
+}
+func (ec *executionContext) fieldContext_SoilSensor_observedAt(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("SoilSensor", field, false, false, "DateTime")
+}
+
+func (ec *executionContext) _SoilSensor_changePerDay(ctx context.Context, field graphql.CollectedField, obj *SoilSensor) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_SoilSensor_changePerDay(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.ChangePerDay, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v *float64) graphql.Marshaler {
+			return ec.marshalOFloat2ᚖfloat64(ctx, selections, v)
+		},
+		true,
+		false,
+	)
+}
+func (ec *executionContext) fieldContext_SoilSensor_changePerDay(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("SoilSensor", field, false, false, "Float")
+}
+
+func (ec *executionContext) _SoilSensor_daysToDry(ctx context.Context, field graphql.CollectedField, obj *SoilSensor) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_SoilSensor_daysToDry(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.DaysToDry, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v *float64) graphql.Marshaler {
+			return ec.marshalOFloat2ᚖfloat64(ctx, selections, v)
+		},
+		true,
+		false,
+	)
+}
+func (ec *executionContext) fieldContext_SoilSensor_daysToDry(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("SoilSensor", field, false, false, "Float")
+}
+
+func (ec *executionContext) _SoilSensor_lastWettedAt(ctx context.Context, field graphql.CollectedField, obj *SoilSensor) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_SoilSensor_lastWettedAt(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.LastWettedAt, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v *scalars.DateTime) graphql.Marshaler {
+			return ec.marshalODateTime2ᚖcanopyᚋserverᚋinternalᚋtransportᚋgraphqlᚋscalarsᚐDateTime(ctx, selections, v)
+		},
+		true,
+		false,
+	)
+}
+func (ec *executionContext) fieldContext_SoilSensor_lastWettedAt(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("SoilSensor", field, false, false, "DateTime")
+}
+
+func (ec *executionContext) _SoilSensor_lowBattery(ctx context.Context, field graphql.CollectedField, obj *SoilSensor) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_SoilSensor_lowBattery(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.LowBattery, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v bool) graphql.Marshaler {
+			return ec.marshalNBoolean2bool(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_SoilSensor_lowBattery(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("SoilSensor", field, false, false, "Boolean")
+}
+
+func (ec *executionContext) _SoilSensor_revision(ctx context.Context, field graphql.CollectedField, obj *SoilSensor) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_SoilSensor_revision(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.Revision, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v int) graphql.Marshaler {
+			return ec.marshalNInt2int(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_SoilSensor_revision(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("SoilSensor", field, false, false, "Int")
+}
+
+func (ec *executionContext) _SoilSensorCandidate_entityId(ctx context.Context, field graphql.CollectedField, obj *SoilSensorCandidate) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_SoilSensorCandidate_entityId(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.EntityID, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v string) graphql.Marshaler {
+			return ec.marshalNString2string(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_SoilSensorCandidate_entityId(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("SoilSensorCandidate", field, false, false, "String")
+}
+
+func (ec *executionContext) _SoilSensorCandidate_name(ctx context.Context, field graphql.CollectedField, obj *SoilSensorCandidate) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_SoilSensorCandidate_name(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.Name, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v string) graphql.Marshaler {
+			return ec.marshalNString2string(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_SoilSensorCandidate_name(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("SoilSensorCandidate", field, false, false, "String")
+}
+
+func (ec *executionContext) _SoilSensorCandidate_moisturePct(ctx context.Context, field graphql.CollectedField, obj *SoilSensorCandidate) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_SoilSensorCandidate_moisturePct(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.MoisturePct, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v *float64) graphql.Marshaler {
+			return ec.marshalOFloat2ᚖfloat64(ctx, selections, v)
+		},
+		true,
+		false,
+	)
+}
+func (ec *executionContext) fieldContext_SoilSensorCandidate_moisturePct(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("SoilSensorCandidate", field, false, false, "Float")
+}
+
+func (ec *executionContext) _SoilSensorCandidate_added(ctx context.Context, field graphql.CollectedField, obj *SoilSensorCandidate) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_SoilSensorCandidate_added(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.Added, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v bool) graphql.Marshaler {
+			return ec.marshalNBoolean2bool(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_SoilSensorCandidate_added(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("SoilSensorCandidate", field, false, false, "Boolean")
+}
+
+func (ec *executionContext) _SoilSensorCandidate_likelySoil(ctx context.Context, field graphql.CollectedField, obj *SoilSensorCandidate) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_SoilSensorCandidate_likelySoil(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.LikelySoil, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v bool) graphql.Marshaler {
+			return ec.marshalNBoolean2bool(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_SoilSensorCandidate_likelySoil(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("SoilSensorCandidate", field, false, false, "Boolean")
 }
 
 func (ec *executionContext) _Source_id(ctx context.Context, field graphql.CollectedField, obj *Source) (ret graphql.Marshaler) {
@@ -45697,6 +51299,1114 @@ func (ec *executionContext) fieldContext_VoidRainPayload_clientMutationId(_ cont
 	return graphql.NewScalarFieldContext("VoidRainPayload", field, false, false, "String")
 }
 
+func (ec *executionContext) _WatchDay_day(ctx context.Context, field graphql.CollectedField, obj *WatchDay) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_WatchDay_day(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.Day, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v scalars.Date) graphql.Marshaler {
+			return ec.marshalNLocalDate2canopyᚋserverᚋinternalᚋtransportᚋgraphqlᚋscalarsᚐDate(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_WatchDay_day(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("WatchDay", field, false, false, "LocalDate")
+}
+
+func (ec *executionContext) _WatchDay_forecast(ctx context.Context, field graphql.CollectedField, obj *WatchDay) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_WatchDay_forecast(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.Forecast, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v bool) graphql.Marshaler {
+			return ec.marshalNBoolean2bool(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_WatchDay_forecast(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("WatchDay", field, false, false, "Boolean")
+}
+
+func (ec *executionContext) _WatchDay_highC(ctx context.Context, field graphql.CollectedField, obj *WatchDay) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_WatchDay_highC(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.HighC, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v *float64) graphql.Marshaler {
+			return ec.marshalOFloat2ᚖfloat64(ctx, selections, v)
+		},
+		true,
+		false,
+	)
+}
+func (ec *executionContext) fieldContext_WatchDay_highC(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("WatchDay", field, false, false, "Float")
+}
+
+func (ec *executionContext) _WatchDay_lowC(ctx context.Context, field graphql.CollectedField, obj *WatchDay) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_WatchDay_lowC(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.LowC, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v *float64) graphql.Marshaler {
+			return ec.marshalOFloat2ᚖfloat64(ctx, selections, v)
+		},
+		true,
+		false,
+	)
+}
+func (ec *executionContext) fieldContext_WatchDay_lowC(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("WatchDay", field, false, false, "Float")
+}
+
+func (ec *executionContext) _WatchDay_rainMm(ctx context.Context, field graphql.CollectedField, obj *WatchDay) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_WatchDay_rainMm(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.RainMm, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v *float64) graphql.Marshaler {
+			return ec.marshalOFloat2ᚖfloat64(ctx, selections, v)
+		},
+		true,
+		false,
+	)
+}
+func (ec *executionContext) fieldContext_WatchDay_rainMm(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("WatchDay", field, false, false, "Float")
+}
+
+func (ec *executionContext) _WatchDay_rainChance(ctx context.Context, field graphql.CollectedField, obj *WatchDay) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_WatchDay_rainChance(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.RainChance, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v *int) graphql.Marshaler {
+			return ec.marshalOInt2ᚖint(ctx, selections, v)
+		},
+		true,
+		false,
+	)
+}
+func (ec *executionContext) fieldContext_WatchDay_rainChance(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("WatchDay", field, false, false, "Int")
+}
+
+func (ec *executionContext) _WatchDay_et0Mm(ctx context.Context, field graphql.CollectedField, obj *WatchDay) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_WatchDay_et0Mm(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.Et0Mm, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v *float64) graphql.Marshaler {
+			return ec.marshalOFloat2ᚖfloat64(ctx, selections, v)
+		},
+		true,
+		false,
+	)
+}
+func (ec *executionContext) fieldContext_WatchDay_et0Mm(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("WatchDay", field, false, false, "Float")
+}
+
+func (ec *executionContext) _WatchDay_windKmh(ctx context.Context, field graphql.CollectedField, obj *WatchDay) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_WatchDay_windKmh(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.WindKmh, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v *float64) graphql.Marshaler {
+			return ec.marshalOFloat2ᚖfloat64(ctx, selections, v)
+		},
+		true,
+		false,
+	)
+}
+func (ec *executionContext) fieldContext_WatchDay_windKmh(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("WatchDay", field, false, false, "Float")
+}
+
+func (ec *executionContext) _WatchPayload_ok(ctx context.Context, field graphql.CollectedField, obj *WatchPayload) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_WatchPayload_ok(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.Ok, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v bool) graphql.Marshaler {
+			return ec.marshalNBoolean2bool(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_WatchPayload_ok(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("WatchPayload", field, false, false, "Boolean")
+}
+
+func (ec *executionContext) _WatchPayload_problems(ctx context.Context, field graphql.CollectedField, obj *WatchPayload) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_WatchPayload_problems(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.Problems, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v []*MutationProblem) graphql.Marshaler {
+			return ec.marshalNMutationProblem2ᚕᚖcanopyᚋserverᚋinternalᚋtransportᚋgraphqlᚋgqlᚐMutationProblemᚄ(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_WatchPayload_problems(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "WatchPayload",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.childFields_MutationProblem(ctx, field)
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _WatchSettings_photoChecks(ctx context.Context, field graphql.CollectedField, obj *WatchSettings) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_WatchSettings_photoChecks(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.PhotoChecks, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v *bool) graphql.Marshaler {
+			return ec.marshalOBoolean2ᚖbool(ctx, selections, v)
+		},
+		true,
+		false,
+	)
+}
+func (ec *executionContext) fieldContext_WatchSettings_photoChecks(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("WatchSettings", field, false, false, "Boolean")
+}
+
+func (ec *executionContext) _WatchSettings_dailyBrief(ctx context.Context, field graphql.CollectedField, obj *WatchSettings) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_WatchSettings_dailyBrief(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.DailyBrief, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v *bool) graphql.Marshaler {
+			return ec.marshalOBoolean2ᚖbool(ctx, selections, v)
+		},
+		true,
+		false,
+	)
+}
+func (ec *executionContext) fieldContext_WatchSettings_dailyBrief(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("WatchSettings", field, false, false, "Boolean")
+}
+
+func (ec *executionContext) _WatchSettings_photoChecksActive(ctx context.Context, field graphql.CollectedField, obj *WatchSettings) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_WatchSettings_photoChecksActive(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.PhotoChecksActive, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v bool) graphql.Marshaler {
+			return ec.marshalNBoolean2bool(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_WatchSettings_photoChecksActive(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("WatchSettings", field, false, false, "Boolean")
+}
+
+func (ec *executionContext) _WatchSettings_dailyBriefActive(ctx context.Context, field graphql.CollectedField, obj *WatchSettings) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_WatchSettings_dailyBriefActive(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.DailyBriefActive, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v bool) graphql.Marshaler {
+			return ec.marshalNBoolean2bool(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_WatchSettings_dailyBriefActive(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("WatchSettings", field, false, false, "Boolean")
+}
+
+func (ec *executionContext) _WatchSettings_photoUnavailableReason(ctx context.Context, field graphql.CollectedField, obj *WatchSettings) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_WatchSettings_photoUnavailableReason(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.PhotoUnavailableReason, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v *string) graphql.Marshaler {
+			return ec.marshalOString2ᚖstring(ctx, selections, v)
+		},
+		true,
+		false,
+	)
+}
+func (ec *executionContext) fieldContext_WatchSettings_photoUnavailableReason(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("WatchSettings", field, false, false, "String")
+}
+
+func (ec *executionContext) _WatchSettings_briefUnavailableReason(ctx context.Context, field graphql.CollectedField, obj *WatchSettings) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_WatchSettings_briefUnavailableReason(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.BriefUnavailableReason, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v *string) graphql.Marshaler {
+			return ec.marshalOString2ᚖstring(ctx, selections, v)
+		},
+		true,
+		false,
+	)
+}
+func (ec *executionContext) fieldContext_WatchSettings_briefUnavailableReason(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("WatchSettings", field, false, false, "String")
+}
+
+func (ec *executionContext) _WatchSettings_photoModelLocal(ctx context.Context, field graphql.CollectedField, obj *WatchSettings) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_WatchSettings_photoModelLocal(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.PhotoModelLocal, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v bool) graphql.Marshaler {
+			return ec.marshalNBoolean2bool(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_WatchSettings_photoModelLocal(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("WatchSettings", field, false, false, "Boolean")
+}
+
+func (ec *executionContext) _WatchSettings_briefModelLocal(ctx context.Context, field graphql.CollectedField, obj *WatchSettings) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_WatchSettings_briefModelLocal(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.BriefModelLocal, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v bool) graphql.Marshaler {
+			return ec.marshalNBoolean2bool(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_WatchSettings_briefModelLocal(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("WatchSettings", field, false, false, "Boolean")
+}
+
+func (ec *executionContext) _WatchSettings_photoModel(ctx context.Context, field graphql.CollectedField, obj *WatchSettings) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_WatchSettings_photoModel(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.PhotoModel, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v *string) graphql.Marshaler {
+			return ec.marshalOString2ᚖstring(ctx, selections, v)
+		},
+		true,
+		false,
+	)
+}
+func (ec *executionContext) fieldContext_WatchSettings_photoModel(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("WatchSettings", field, false, false, "String")
+}
+
+func (ec *executionContext) _WatchSettings_briefModel(ctx context.Context, field graphql.CollectedField, obj *WatchSettings) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_WatchSettings_briefModel(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.BriefModel, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v *string) graphql.Marshaler {
+			return ec.marshalOString2ᚖstring(ctx, selections, v)
+		},
+		true,
+		false,
+	)
+}
+func (ec *executionContext) fieldContext_WatchSettings_briefModel(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("WatchSettings", field, false, false, "String")
+}
+
+func (ec *executionContext) _WatchSettings_alerts(ctx context.Context, field graphql.CollectedField, obj *WatchSettings) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_WatchSettings_alerts(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.Alerts, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v bool) graphql.Marshaler {
+			return ec.marshalNBoolean2bool(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_WatchSettings_alerts(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("WatchSettings", field, false, false, "Boolean")
+}
+
+func (ec *executionContext) _WatchSettings_units(ctx context.Context, field graphql.CollectedField, obj *WatchSettings) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_WatchSettings_units(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.Units, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v MeasurementUnits) graphql.Marshaler {
+			return ec.marshalNMeasurementUnits2canopyᚋserverᚋinternalᚋtransportᚋgraphqlᚋgqlᚐMeasurementUnits(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_WatchSettings_units(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("WatchSettings", field, false, false, "MeasurementUnits")
+}
+
+func (ec *executionContext) _WatchSettings_frostC(ctx context.Context, field graphql.CollectedField, obj *WatchSettings) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_WatchSettings_frostC(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.FrostC, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v float64) graphql.Marshaler {
+			return ec.marshalNFloat2float64(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_WatchSettings_frostC(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("WatchSettings", field, false, false, "Float")
+}
+
+func (ec *executionContext) _WatchSettings_heatC(ctx context.Context, field graphql.CollectedField, obj *WatchSettings) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_WatchSettings_heatC(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.HeatC, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v float64) graphql.Marshaler {
+			return ec.marshalNFloat2float64(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_WatchSettings_heatC(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("WatchSettings", field, false, false, "Float")
+}
+
+func (ec *executionContext) _WatchSettings_windKmh(ctx context.Context, field graphql.CollectedField, obj *WatchSettings) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_WatchSettings_windKmh(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.WindKmh, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v float64) graphql.Marshaler {
+			return ec.marshalNFloat2float64(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_WatchSettings_windKmh(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("WatchSettings", field, false, false, "Float")
+}
+
+func (ec *executionContext) _WatchSettings_revision(ctx context.Context, field graphql.CollectedField, obj *WatchSettings) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_WatchSettings_revision(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.Revision, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v int) graphql.Marshaler {
+			return ec.marshalNInt2int(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_WatchSettings_revision(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("WatchSettings", field, false, false, "Int")
+}
+
+func (ec *executionContext) _WatchSettingsPayload_settings(ctx context.Context, field graphql.CollectedField, obj *WatchSettingsPayload) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_WatchSettingsPayload_settings(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.Settings, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v *WatchSettings) graphql.Marshaler {
+			return ec.marshalOWatchSettings2ᚖcanopyᚋserverᚋinternalᚋtransportᚋgraphqlᚋgqlᚐWatchSettings(ctx, selections, v)
+		},
+		true,
+		false,
+	)
+}
+func (ec *executionContext) fieldContext_WatchSettingsPayload_settings(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "WatchSettingsPayload",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.childFields_WatchSettings(ctx, field)
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _WatchSettingsPayload_problems(ctx context.Context, field graphql.CollectedField, obj *WatchSettingsPayload) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_WatchSettingsPayload_problems(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.Problems, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v []*MutationProblem) graphql.Marshaler {
+			return ec.marshalNMutationProblem2ᚕᚖcanopyᚋserverᚋinternalᚋtransportᚋgraphqlᚋgqlᚐMutationProblemᚄ(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_WatchSettingsPayload_problems(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "WatchSettingsPayload",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.childFields_MutationProblem(ctx, field)
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _WatchSignal_key(ctx context.Context, field graphql.CollectedField, obj *WatchSignal) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_WatchSignal_key(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.Key, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v string) graphql.Marshaler {
+			return ec.marshalNString2string(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_WatchSignal_key(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("WatchSignal", field, false, false, "String")
+}
+
+func (ec *executionContext) _WatchSignal_kind(ctx context.Context, field graphql.CollectedField, obj *WatchSignal) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_WatchSignal_kind(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.Kind, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v string) graphql.Marshaler {
+			return ec.marshalNString2string(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_WatchSignal_kind(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("WatchSignal", field, false, false, "String")
+}
+
+func (ec *executionContext) _WatchSignal_severity(ctx context.Context, field graphql.CollectedField, obj *WatchSignal) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_WatchSignal_severity(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.Severity, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v WatchSeverity) graphql.Marshaler {
+			return ec.marshalNWatchSeverity2canopyᚋserverᚋinternalᚋtransportᚋgraphqlᚋgqlᚐWatchSeverity(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_WatchSignal_severity(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("WatchSignal", field, false, false, "WatchSeverity")
+}
+
+func (ec *executionContext) _WatchSignal_title(ctx context.Context, field graphql.CollectedField, obj *WatchSignal) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_WatchSignal_title(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.Title, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v string) graphql.Marshaler {
+			return ec.marshalNString2string(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_WatchSignal_title(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("WatchSignal", field, false, false, "String")
+}
+
+func (ec *executionContext) _WatchSignal_detail(ctx context.Context, field graphql.CollectedField, obj *WatchSignal) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_WatchSignal_detail(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.Detail, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v string) graphql.Marshaler {
+			return ec.marshalNString2string(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_WatchSignal_detail(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("WatchSignal", field, false, false, "String")
+}
+
+func (ec *executionContext) _WatchSignal_day(ctx context.Context, field graphql.CollectedField, obj *WatchSignal) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_WatchSignal_day(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.Day, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v *scalars.Date) graphql.Marshaler {
+			return ec.marshalOLocalDate2ᚖcanopyᚋserverᚋinternalᚋtransportᚋgraphqlᚋscalarsᚐDate(ctx, selections, v)
+		},
+		true,
+		false,
+	)
+}
+func (ec *executionContext) fieldContext_WatchSignal_day(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("WatchSignal", field, false, false, "LocalDate")
+}
+
+func (ec *executionContext) _WatchSignal_plantIds(ctx context.Context, field graphql.CollectedField, obj *WatchSignal) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_WatchSignal_plantIds(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.PlantIds, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v []string) graphql.Marshaler {
+			return ec.marshalNID2ᚕstringᚄ(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_WatchSignal_plantIds(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("WatchSignal", field, false, false, "ID")
+}
+
+func (ec *executionContext) _WatchSignal_sensorId(ctx context.Context, field graphql.CollectedField, obj *WatchSignal) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_WatchSignal_sensorId(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.SensorID, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v *string) graphql.Marshaler {
+			return ec.marshalOID2ᚖstring(ctx, selections, v)
+		},
+		true,
+		false,
+	)
+}
+func (ec *executionContext) fieldContext_WatchSignal_sensorId(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("WatchSignal", field, false, false, "ID")
+}
+
+func (ec *executionContext) _WateringOutlook_plantId(ctx context.Context, field graphql.CollectedField, obj *WateringOutlook) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_WateringOutlook_plantId(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.PlantID, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v string) graphql.Marshaler {
+			return ec.marshalNID2string(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_WateringOutlook_plantId(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("WateringOutlook", field, false, false, "ID")
+}
+
+func (ec *executionContext) _WateringOutlook_plantName(ctx context.Context, field graphql.CollectedField, obj *WateringOutlook) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_WateringOutlook_plantName(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.PlantName, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v string) graphql.Marshaler {
+			return ec.marshalNString2string(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_WateringOutlook_plantName(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("WateringOutlook", field, false, false, "String")
+}
+
+func (ec *executionContext) _WateringOutlook_state(ctx context.Context, field graphql.CollectedField, obj *WateringOutlook) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_WateringOutlook_state(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.State, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v WaterState) graphql.Marshaler {
+			return ec.marshalNWaterState2canopyᚋserverᚋinternalᚋtransportᚋgraphqlᚋgqlᚐWaterState(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_WateringOutlook_state(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("WateringOutlook", field, false, false, "WaterState")
+}
+
+func (ec *executionContext) _WateringOutlook_reason(ctx context.Context, field graphql.CollectedField, obj *WateringOutlook) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_WateringOutlook_reason(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.Reason, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v string) graphql.Marshaler {
+			return ec.marshalNString2string(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_WateringOutlook_reason(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("WateringOutlook", field, false, false, "String")
+}
+
+func (ec *executionContext) _WateringOutlook_sensorId(ctx context.Context, field graphql.CollectedField, obj *WateringOutlook) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_WateringOutlook_sensorId(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.SensorID, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v *string) graphql.Marshaler {
+			return ec.marshalOID2ᚖstring(ctx, selections, v)
+		},
+		true,
+		false,
+	)
+}
+func (ec *executionContext) fieldContext_WateringOutlook_sensorId(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("WateringOutlook", field, false, false, "ID")
+}
+
+func (ec *executionContext) _WateringOutlook_nextCheck(ctx context.Context, field graphql.CollectedField, obj *WateringOutlook) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_WateringOutlook_nextCheck(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.NextCheck, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v *scalars.Date) graphql.Marshaler {
+			return ec.marshalOLocalDate2ᚖcanopyᚋserverᚋinternalᚋtransportᚋgraphqlᚋscalarsᚐDate(ctx, selections, v)
+		},
+		true,
+		false,
+	)
+}
+func (ec *executionContext) fieldContext_WateringOutlook_nextCheck(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("WateringOutlook", field, false, false, "LocalDate")
+}
+
+func (ec *executionContext) _WateringOutlook_waterNeed(ctx context.Context, field graphql.CollectedField, obj *WateringOutlook) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_WateringOutlook_waterNeed(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.WaterNeed, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v WaterNeed) graphql.Marshaler {
+			return ec.marshalNWaterNeed2canopyᚋserverᚋinternalᚋtransportᚋgraphqlᚋgqlᚐWaterNeed(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_WateringOutlook_waterNeed(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("WateringOutlook", field, false, false, "WaterNeed")
+}
+
+func (ec *executionContext) _WateringOutlook_waterNeedChoice(ctx context.Context, field graphql.CollectedField, obj *WateringOutlook) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_WateringOutlook_waterNeedChoice(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.WaterNeedChoice, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v *WaterNeed) graphql.Marshaler {
+			return ec.marshalOWaterNeed2ᚖcanopyᚋserverᚋinternalᚋtransportᚋgraphqlᚋgqlᚐWaterNeed(ctx, selections, v)
+		},
+		true,
+		false,
+	)
+}
+func (ec *executionContext) fieldContext_WateringOutlook_waterNeedChoice(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("WateringOutlook", field, false, false, "WaterNeed")
+}
+
+func (ec *executionContext) _WateringOutlook_frostTender(ctx context.Context, field graphql.CollectedField, obj *WateringOutlook) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_WateringOutlook_frostTender(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.FrostTender, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v *bool) graphql.Marshaler {
+			return ec.marshalOBoolean2ᚖbool(ctx, selections, v)
+		},
+		true,
+		false,
+	)
+}
+func (ec *executionContext) fieldContext_WateringOutlook_frostTender(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("WateringOutlook", field, false, false, "Boolean")
+}
+
+func (ec *executionContext) _WateringOutlook_frostTenderChoice(ctx context.Context, field graphql.CollectedField, obj *WateringOutlook) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_WateringOutlook_frostTenderChoice(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.FrostTenderChoice, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v *bool) graphql.Marshaler {
+			return ec.marshalOBoolean2ᚖbool(ctx, selections, v)
+		},
+		true,
+		false,
+	)
+}
+func (ec *executionContext) fieldContext_WateringOutlook_frostTenderChoice(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("WateringOutlook", field, false, false, "Boolean")
+}
+
+func (ec *executionContext) _WateringOutlook_settingsRevision(ctx context.Context, field graphql.CollectedField, obj *WateringOutlook) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_WateringOutlook_settingsRevision(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.SettingsRevision, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v int) graphql.Marshaler {
+			return ec.marshalNInt2int(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_WateringOutlook_settingsRevision(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("WateringOutlook", field, false, false, "Int")
+}
+
 func (ec *executionContext) _WeatherSnapshot_id(ctx context.Context, field graphql.CollectedField, obj *WeatherSnapshot) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
@@ -48248,6 +54958,55 @@ func (ec *executionContext) unmarshalInputChangePlantingPlanStateInput(ctx conte
 func UnmarshalChangePlantingPlanStateInput(ctx context.Context, raw any) (ChangePlantingPlanStateInput, error) {
 	var out ChangePlantingPlanStateInput
 	err := graphql.UnmarshalNamedInputFromContext(ctx, "ChangePlantingPlanStateInput", raw, &out)
+	return out, err
+}
+
+func (ec *executionContext) unmarshalInputChatTurnInput(ctx context.Context, obj any) (ChatTurnInput, error) {
+	var it ChatTurnInput
+	if obj == nil {
+		return it, nil
+	}
+
+	asMap := map[string]any{}
+	for k, v := range obj.(map[string]any) {
+		asMap[k] = v
+	}
+
+	fieldsInOrder := [...]string{"mine", "text"}
+	for _, k := range fieldsInOrder {
+		v, ok := asMap[k]
+		if !ok {
+			continue
+		}
+		switch k {
+		case "mine":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("mine"))
+			data, err := ec.unmarshalNBoolean2bool(ctx, v)
+			if err != nil {
+				return it, err
+			}
+			it.Mine = data
+		case "text":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("text"))
+			data, err := ec.unmarshalNString2string(ctx, v)
+			if err != nil {
+				return it, err
+			}
+			it.Text = data
+		}
+	}
+	return it, nil
+}
+
+// UnmarshalChatTurnInput unmarshals raw into the ChatTurnInput input type, using the
+// unmarshaler bound to ctx's request. Call it from a resolver to decode an input
+// object that was not passed as a field argument.
+//
+// ctx must come from a gqlgen request; outside one there is no unmarshaler to use
+// and the returned error says so.
+func UnmarshalChatTurnInput(ctx context.Context, raw any) (ChatTurnInput, error) {
+	var out ChatTurnInput
+	err := graphql.UnmarshalNamedInputFromContext(ctx, "ChatTurnInput", raw, &out)
 	return out, err
 }
 
@@ -52680,6 +59439,314 @@ func UnmarshalSaveGardenKnowledgeSettingsInput(ctx context.Context, raw any) (Sa
 	return out, err
 }
 
+func (ec *executionContext) unmarshalInputSaveHomeAssistantInput(ctx context.Context, obj any) (SaveHomeAssistantInput, error) {
+	var it SaveHomeAssistantInput
+	if obj == nil {
+		return it, nil
+	}
+
+	asMap := map[string]any{}
+	for k, v := range obj.(map[string]any) {
+		asMap[k] = v
+	}
+
+	fieldsInOrder := [...]string{"baseUrl", "token", "certificateFingerprint", "enabled", "expectedRevision"}
+	for _, k := range fieldsInOrder {
+		v, ok := asMap[k]
+		if !ok {
+			continue
+		}
+		switch k {
+		case "baseUrl":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("baseUrl"))
+			data, err := ec.unmarshalNString2string(ctx, v)
+			if err != nil {
+				return it, err
+			}
+			it.BaseURL = data
+		case "token":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("token"))
+			data, err := ec.unmarshalOString2ᚖstring(ctx, v)
+			if err != nil {
+				return it, err
+			}
+			it.Token = data
+		case "certificateFingerprint":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("certificateFingerprint"))
+			data, err := ec.unmarshalOString2ᚖstring(ctx, v)
+			if err != nil {
+				return it, err
+			}
+			it.CertificateFingerprint = data
+		case "enabled":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("enabled"))
+			data, err := ec.unmarshalNBoolean2bool(ctx, v)
+			if err != nil {
+				return it, err
+			}
+			it.Enabled = data
+		case "expectedRevision":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("expectedRevision"))
+			data, err := ec.unmarshalNInt2int(ctx, v)
+			if err != nil {
+				return it, err
+			}
+			it.ExpectedRevision = data
+		}
+	}
+	return it, nil
+}
+
+// UnmarshalSaveHomeAssistantInput unmarshals raw into the SaveHomeAssistantInput input type, using the
+// unmarshaler bound to ctx's request. Call it from a resolver to decode an input
+// object that was not passed as a field argument.
+//
+// ctx must come from a gqlgen request; outside one there is no unmarshaler to use
+// and the returned error says so.
+func UnmarshalSaveHomeAssistantInput(ctx context.Context, raw any) (SaveHomeAssistantInput, error) {
+	var out SaveHomeAssistantInput
+	err := graphql.UnmarshalNamedInputFromContext(ctx, "SaveHomeAssistantInput", raw, &out)
+	return out, err
+}
+
+func (ec *executionContext) unmarshalInputSavePlantWatchInput(ctx context.Context, obj any) (SavePlantWatchInput, error) {
+	var it SavePlantWatchInput
+	if obj == nil {
+		return it, nil
+	}
+
+	asMap := map[string]any{}
+	for k, v := range obj.(map[string]any) {
+		asMap[k] = v
+	}
+
+	fieldsInOrder := [...]string{"plantId", "waterNeed", "frostTender", "expectedRevision"}
+	for _, k := range fieldsInOrder {
+		v, ok := asMap[k]
+		if !ok {
+			continue
+		}
+		switch k {
+		case "plantId":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("plantId"))
+			data, err := ec.unmarshalNID2string(ctx, v)
+			if err != nil {
+				return it, err
+			}
+			it.PlantID = data
+		case "waterNeed":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("waterNeed"))
+			data, err := ec.unmarshalOWaterNeed2ᚖcanopyᚋserverᚋinternalᚋtransportᚋgraphqlᚋgqlᚐWaterNeed(ctx, v)
+			if err != nil {
+				return it, err
+			}
+			it.WaterNeed = data
+		case "frostTender":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("frostTender"))
+			data, err := ec.unmarshalOBoolean2ᚖbool(ctx, v)
+			if err != nil {
+				return it, err
+			}
+			it.FrostTender = data
+		case "expectedRevision":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("expectedRevision"))
+			data, err := ec.unmarshalNInt2int(ctx, v)
+			if err != nil {
+				return it, err
+			}
+			it.ExpectedRevision = data
+		}
+	}
+	return it, nil
+}
+
+// UnmarshalSavePlantWatchInput unmarshals raw into the SavePlantWatchInput input type, using the
+// unmarshaler bound to ctx's request. Call it from a resolver to decode an input
+// object that was not passed as a field argument.
+//
+// ctx must come from a gqlgen request; outside one there is no unmarshaler to use
+// and the returned error says so.
+func UnmarshalSavePlantWatchInput(ctx context.Context, raw any) (SavePlantWatchInput, error) {
+	var out SavePlantWatchInput
+	err := graphql.UnmarshalNamedInputFromContext(ctx, "SavePlantWatchInput", raw, &out)
+	return out, err
+}
+
+func (ec *executionContext) unmarshalInputSaveSoilSensorInput(ctx context.Context, obj any) (SaveSoilSensorInput, error) {
+	var it SaveSoilSensorInput
+	if obj == nil {
+		return it, nil
+	}
+
+	asMap := map[string]any{}
+	for k, v := range obj.(map[string]any) {
+		asMap[k] = v
+	}
+
+	fieldsInOrder := [...]string{"id", "name", "plantId", "locationId", "dryBelow", "wetAbove", "expectedRevision"}
+	for _, k := range fieldsInOrder {
+		v, ok := asMap[k]
+		if !ok {
+			continue
+		}
+		switch k {
+		case "id":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("id"))
+			data, err := ec.unmarshalNID2string(ctx, v)
+			if err != nil {
+				return it, err
+			}
+			it.ID = data
+		case "name":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("name"))
+			data, err := ec.unmarshalNString2string(ctx, v)
+			if err != nil {
+				return it, err
+			}
+			it.Name = data
+		case "plantId":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("plantId"))
+			data, err := ec.unmarshalOID2ᚖstring(ctx, v)
+			if err != nil {
+				return it, err
+			}
+			it.PlantID = data
+		case "locationId":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("locationId"))
+			data, err := ec.unmarshalOID2ᚖstring(ctx, v)
+			if err != nil {
+				return it, err
+			}
+			it.LocationID = data
+		case "dryBelow":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("dryBelow"))
+			data, err := ec.unmarshalNInt2int(ctx, v)
+			if err != nil {
+				return it, err
+			}
+			it.DryBelow = data
+		case "wetAbove":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("wetAbove"))
+			data, err := ec.unmarshalNInt2int(ctx, v)
+			if err != nil {
+				return it, err
+			}
+			it.WetAbove = data
+		case "expectedRevision":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("expectedRevision"))
+			data, err := ec.unmarshalNInt2int(ctx, v)
+			if err != nil {
+				return it, err
+			}
+			it.ExpectedRevision = data
+		}
+	}
+	return it, nil
+}
+
+// UnmarshalSaveSoilSensorInput unmarshals raw into the SaveSoilSensorInput input type, using the
+// unmarshaler bound to ctx's request. Call it from a resolver to decode an input
+// object that was not passed as a field argument.
+//
+// ctx must come from a gqlgen request; outside one there is no unmarshaler to use
+// and the returned error says so.
+func UnmarshalSaveSoilSensorInput(ctx context.Context, raw any) (SaveSoilSensorInput, error) {
+	var out SaveSoilSensorInput
+	err := graphql.UnmarshalNamedInputFromContext(ctx, "SaveSoilSensorInput", raw, &out)
+	return out, err
+}
+
+func (ec *executionContext) unmarshalInputSaveWatchSettingsInput(ctx context.Context, obj any) (SaveWatchSettingsInput, error) {
+	var it SaveWatchSettingsInput
+	if obj == nil {
+		return it, nil
+	}
+
+	asMap := map[string]any{}
+	for k, v := range obj.(map[string]any) {
+		asMap[k] = v
+	}
+
+	fieldsInOrder := [...]string{"photoChecks", "dailyBrief", "alerts", "units", "frostC", "heatC", "windKmh", "expectedRevision"}
+	for _, k := range fieldsInOrder {
+		v, ok := asMap[k]
+		if !ok {
+			continue
+		}
+		switch k {
+		case "photoChecks":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("photoChecks"))
+			data, err := ec.unmarshalOBoolean2ᚖbool(ctx, v)
+			if err != nil {
+				return it, err
+			}
+			it.PhotoChecks = data
+		case "dailyBrief":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("dailyBrief"))
+			data, err := ec.unmarshalOBoolean2ᚖbool(ctx, v)
+			if err != nil {
+				return it, err
+			}
+			it.DailyBrief = data
+		case "alerts":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("alerts"))
+			data, err := ec.unmarshalNBoolean2bool(ctx, v)
+			if err != nil {
+				return it, err
+			}
+			it.Alerts = data
+		case "units":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("units"))
+			data, err := ec.unmarshalNMeasurementUnits2canopyᚋserverᚋinternalᚋtransportᚋgraphqlᚋgqlᚐMeasurementUnits(ctx, v)
+			if err != nil {
+				return it, err
+			}
+			it.Units = data
+		case "frostC":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("frostC"))
+			data, err := ec.unmarshalOFloat2ᚖfloat64(ctx, v)
+			if err != nil {
+				return it, err
+			}
+			it.FrostC = data
+		case "heatC":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("heatC"))
+			data, err := ec.unmarshalOFloat2ᚖfloat64(ctx, v)
+			if err != nil {
+				return it, err
+			}
+			it.HeatC = data
+		case "windKmh":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("windKmh"))
+			data, err := ec.unmarshalOFloat2ᚖfloat64(ctx, v)
+			if err != nil {
+				return it, err
+			}
+			it.WindKmh = data
+		case "expectedRevision":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("expectedRevision"))
+			data, err := ec.unmarshalNInt2int(ctx, v)
+			if err != nil {
+				return it, err
+			}
+			it.ExpectedRevision = data
+		}
+	}
+	return it, nil
+}
+
+// UnmarshalSaveWatchSettingsInput unmarshals raw into the SaveWatchSettingsInput input type, using the
+// unmarshaler bound to ctx's request. Call it from a resolver to decode an input
+// object that was not passed as a field argument.
+//
+// ctx must come from a gqlgen request; outside one there is no unmarshaler to use
+// and the returned error says so.
+func UnmarshalSaveWatchSettingsInput(ctx context.Context, raw any) (SaveWatchSettingsInput, error) {
+	var out SaveWatchSettingsInput
+	err := graphql.UnmarshalNamedInputFromContext(ctx, "SaveWatchSettingsInput", raw, &out)
+	return out, err
+}
+
 func (ec *executionContext) unmarshalInputSetPlantContextInput(ctx context.Context, obj any) (SetPlantContextInput, error) {
 	var it SetPlantContextInput
 	if obj == nil {
@@ -55253,6 +62320,44 @@ func (ec *executionContext) _AIFeatureBinding(ctx context.Context, sel ast.Selec
 	return out
 }
 
+var aIModelsPayloadImplementors = []string{"AIModelsPayload"}
+
+func (ec *executionContext) _AIModelsPayload(ctx context.Context, sel ast.SelectionSet, obj *AIModelsPayload) graphql.Marshaler {
+	fields := graphql.CollectFields(ec.OperationContext, sel, aIModelsPayloadImplementors)
+
+	out := graphql.NewFieldSet(fields)
+	deferred := graphql.NewDeferredGroup(ctx)
+	for i, field := range fields {
+		switch field.Name {
+		case "__typename":
+			out.Values[i] = graphql.MarshalString("AIModelsPayload")
+		case "models":
+			out.Values[i] = ec._AIModelsPayload_models(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "problems":
+			out.Values[i] = ec._AIModelsPayload_problems(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		default:
+			panic("unknown field " + strconv.Quote(field.Name))
+		}
+	}
+	out.Dispatch(ctx)
+	if out.Invalids > 0 {
+		return graphql.Null
+	}
+
+	if n := len(deferred.Defers); n > 0 {
+		atomic.AddInt32(&ec.Deferred, int32(min(n, math.MaxInt32)))
+		ec.ProcessDeferredGroup(deferred)
+	}
+
+	return out
+}
+
 var acceptSuggestionPayloadImplementors = []string{"AcceptSuggestionPayload"}
 
 func (ec *executionContext) _AcceptSuggestionPayload(ctx context.Context, sel ast.SelectionSet, obj *AcceptSuggestionPayload) graphql.Marshaler {
@@ -56410,6 +63515,102 @@ func (ec *executionContext) _AttachReceiptPayload(ctx context.Context, sel ast.S
 	return out
 }
 
+var briefLookoutImplementors = []string{"BriefLookout"}
+
+func (ec *executionContext) _BriefLookout(ctx context.Context, sel ast.SelectionSet, obj *BriefLookout) graphql.Marshaler {
+	fields := graphql.CollectFields(ec.OperationContext, sel, briefLookoutImplementors)
+
+	out := graphql.NewFieldSet(fields)
+	deferred := graphql.NewDeferredGroup(ctx)
+	for i, field := range fields {
+		switch field.Name {
+		case "__typename":
+			out.Values[i] = graphql.MarshalString("BriefLookout")
+		case "title":
+			out.Values[i] = ec._BriefLookout_title(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "why":
+			out.Values[i] = ec._BriefLookout_why(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "action":
+			out.Values[i] = ec._BriefLookout_action(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "severity":
+			out.Values[i] = ec._BriefLookout_severity(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "signalKeys":
+			out.Values[i] = ec._BriefLookout_signalKeys(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "plantIds":
+			out.Values[i] = ec._BriefLookout_plantIds(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		default:
+			panic("unknown field " + strconv.Quote(field.Name))
+		}
+	}
+	out.Dispatch(ctx)
+	if out.Invalids > 0 {
+		return graphql.Null
+	}
+
+	if n := len(deferred.Defers); n > 0 {
+		atomic.AddInt32(&ec.Deferred, int32(min(n, math.MaxInt32)))
+		ec.ProcessDeferredGroup(deferred)
+	}
+
+	return out
+}
+
+var briefTrendImplementors = []string{"BriefTrend"}
+
+func (ec *executionContext) _BriefTrend(ctx context.Context, sel ast.SelectionSet, obj *BriefTrend) graphql.Marshaler {
+	fields := graphql.CollectFields(ec.OperationContext, sel, briefTrendImplementors)
+
+	out := graphql.NewFieldSet(fields)
+	deferred := graphql.NewDeferredGroup(ctx)
+	for i, field := range fields {
+		switch field.Name {
+		case "__typename":
+			out.Values[i] = graphql.MarshalString("BriefTrend")
+		case "text":
+			out.Values[i] = ec._BriefTrend_text(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "signalKeys":
+			out.Values[i] = ec._BriefTrend_signalKeys(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		default:
+			panic("unknown field " + strconv.Quote(field.Name))
+		}
+	}
+	out.Dispatch(ctx)
+	if out.Invalids > 0 {
+		return graphql.Null
+	}
+
+	if n := len(deferred.Defers); n > 0 {
+		atomic.AddInt32(&ec.Deferred, int32(min(n, math.MaxInt32)))
+		ec.ProcessDeferredGroup(deferred)
+	}
+
+	return out
+}
+
 var calendarEventImplementors = []string{"CalendarEvent"}
 
 func (ec *executionContext) _CalendarEvent(ctx context.Context, sel ast.SelectionSet, obj *CalendarEvent) graphql.Marshaler {
@@ -57276,6 +64477,49 @@ func (ec *executionContext) _CareRule(ctx context.Context, sel ast.SelectionSet,
 		case "sourceVersions":
 			out.Values[i] = ec._CareRule_sourceVersions(ctx, field, obj)
 			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		default:
+			panic("unknown field " + strconv.Quote(field.Name))
+		}
+	}
+	out.Dispatch(ctx)
+	if out.Invalids > 0 {
+		return graphql.Null
+	}
+
+	if n := len(deferred.Defers); n > 0 {
+		atomic.AddInt32(&ec.Deferred, int32(min(n, math.MaxInt32)))
+		ec.ProcessDeferredGroup(deferred)
+	}
+
+	return out
+}
+
+var chatSourceImplementors = []string{"ChatSource"}
+
+func (ec *executionContext) _ChatSource(ctx context.Context, sel ast.SelectionSet, obj *ChatSource) graphql.Marshaler {
+	fields := graphql.CollectFields(ec.OperationContext, sel, chatSourceImplementors)
+
+	out := graphql.NewFieldSet(fields)
+	deferred := graphql.NewDeferredGroup(ctx)
+	for i, field := range fields {
+		switch field.Name {
+		case "__typename":
+			out.Values[i] = graphql.MarshalString("ChatSource")
+		case "key":
+			out.Values[i] = ec._ChatSource_key(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "text":
+			out.Values[i] = ec._ChatSource_text(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "url":
+			out.Values[i] = ec._ChatSource_url(ctx, field, obj)
+			if out.Values[i] == graphql.RequiredNull {
 				out.Invalids++
 			}
 		default:
@@ -58167,6 +65411,127 @@ func (ec *executionContext) _GardenAnswer(ctx context.Context, sel ast.Selection
 	return out
 }
 
+var gardenBriefImplementors = []string{"GardenBrief"}
+
+func (ec *executionContext) _GardenBrief(ctx context.Context, sel ast.SelectionSet, obj *GardenBrief) graphql.Marshaler {
+	fields := graphql.CollectFields(ec.OperationContext, sel, gardenBriefImplementors)
+
+	out := graphql.NewFieldSet(fields)
+	deferred := graphql.NewDeferredGroup(ctx)
+	for i, field := range fields {
+		switch field.Name {
+		case "__typename":
+			out.Values[i] = graphql.MarshalString("GardenBrief")
+		case "id":
+			out.Values[i] = ec._GardenBrief_id(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "day":
+			out.Values[i] = ec._GardenBrief_day(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "headline":
+			out.Values[i] = ec._GardenBrief_headline(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "summary":
+			out.Values[i] = ec._GardenBrief_summary(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "lookouts":
+			out.Values[i] = ec._GardenBrief_lookouts(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "trends":
+			out.Values[i] = ec._GardenBrief_trends(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "model":
+			out.Values[i] = ec._GardenBrief_model(ctx, field, obj)
+			if out.Values[i] == graphql.RequiredNull {
+				out.Invalids++
+			}
+		case "createdAt":
+			out.Values[i] = ec._GardenBrief_createdAt(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "wateredSince":
+			out.Values[i] = ec._GardenBrief_wateredSince(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		default:
+			panic("unknown field " + strconv.Quote(field.Name))
+		}
+	}
+	out.Dispatch(ctx)
+	if out.Invalids > 0 {
+		return graphql.Null
+	}
+
+	if n := len(deferred.Defers); n > 0 {
+		atomic.AddInt32(&ec.Deferred, int32(min(n, math.MaxInt32)))
+		ec.ProcessDeferredGroup(deferred)
+	}
+
+	return out
+}
+
+var gardenChatPayloadImplementors = []string{"GardenChatPayload"}
+
+func (ec *executionContext) _GardenChatPayload(ctx context.Context, sel ast.SelectionSet, obj *GardenChatPayload) graphql.Marshaler {
+	fields := graphql.CollectFields(ec.OperationContext, sel, gardenChatPayloadImplementors)
+
+	out := graphql.NewFieldSet(fields)
+	deferred := graphql.NewDeferredGroup(ctx)
+	for i, field := range fields {
+		switch field.Name {
+		case "__typename":
+			out.Values[i] = graphql.MarshalString("GardenChatPayload")
+		case "answer":
+			out.Values[i] = ec._GardenChatPayload_answer(ctx, field, obj)
+			if out.Values[i] == graphql.RequiredNull {
+				out.Invalids++
+			}
+		case "sources":
+			out.Values[i] = ec._GardenChatPayload_sources(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "plantIds":
+			out.Values[i] = ec._GardenChatPayload_plantIds(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "problems":
+			out.Values[i] = ec._GardenChatPayload_problems(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		default:
+			panic("unknown field " + strconv.Quote(field.Name))
+		}
+	}
+	out.Dispatch(ctx)
+	if out.Invalids > 0 {
+		return graphql.Null
+	}
+
+	if n := len(deferred.Defers); n > 0 {
+		atomic.AddInt32(&ec.Deferred, int32(min(n, math.MaxInt32)))
+		ec.ProcessDeferredGroup(deferred)
+	}
+
+	return out
+}
+
 var gardenKnowledgeImplementors = []string{"GardenKnowledge"}
 
 func (ec *executionContext) _GardenKnowledge(ctx context.Context, sel ast.SelectionSet, obj *GardenKnowledge) graphql.Marshaler {
@@ -58427,6 +65792,119 @@ func (ec *executionContext) _GardenPlace(ctx context.Context, sel ast.SelectionS
 			}
 		case "timezone":
 			out.Values[i] = ec._GardenPlace_timezone(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		default:
+			panic("unknown field " + strconv.Quote(field.Name))
+		}
+	}
+	out.Dispatch(ctx)
+	if out.Invalids > 0 {
+		return graphql.Null
+	}
+
+	if n := len(deferred.Defers); n > 0 {
+		atomic.AddInt32(&ec.Deferred, int32(min(n, math.MaxInt32)))
+		ec.ProcessDeferredGroup(deferred)
+	}
+
+	return out
+}
+
+var gardenWatchImplementors = []string{"GardenWatch"}
+
+func (ec *executionContext) _GardenWatch(ctx context.Context, sel ast.SelectionSet, obj *GardenWatch) graphql.Marshaler {
+	fields := graphql.CollectFields(ec.OperationContext, sel, gardenWatchImplementors)
+
+	out := graphql.NewFieldSet(fields)
+	deferred := graphql.NewDeferredGroup(ctx)
+	for i, field := range fields {
+		switch field.Name {
+		case "__typename":
+			out.Values[i] = graphql.MarshalString("GardenWatch")
+		case "today":
+			out.Values[i] = ec._GardenWatch_today(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "timezone":
+			out.Values[i] = ec._GardenWatch_timezone(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "area":
+			out.Values[i] = ec._GardenWatch_area(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "season":
+			out.Values[i] = ec._GardenWatch_season(ctx, field, obj)
+			if out.Values[i] == graphql.RequiredNull {
+				out.Invalids++
+			}
+		case "seasonNote":
+			out.Values[i] = ec._GardenWatch_seasonNote(ctx, field, obj)
+			if out.Values[i] == graphql.RequiredNull {
+				out.Invalids++
+			}
+		case "weatherState":
+			out.Values[i] = ec._GardenWatch_weatherState(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "weatherFetchedAt":
+			out.Values[i] = ec._GardenWatch_weatherFetchedAt(ctx, field, obj)
+			if out.Values[i] == graphql.RequiredNull {
+				out.Invalids++
+			}
+		case "waterBalanceMm":
+			out.Values[i] = ec._GardenWatch_waterBalanceMm(ctx, field, obj)
+			if out.Values[i] == graphql.RequiredNull {
+				out.Invalids++
+			}
+		case "days":
+			out.Values[i] = ec._GardenWatch_days(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "signals":
+			out.Values[i] = ec._GardenWatch_signals(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "watering":
+			out.Values[i] = ec._GardenWatch_watering(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "sensors":
+			out.Values[i] = ec._GardenWatch_sensors(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "brief":
+			out.Values[i] = ec._GardenWatch_brief(ctx, field, obj)
+			if out.Values[i] == graphql.RequiredNull {
+				out.Invalids++
+			}
+		case "briefPending":
+			out.Values[i] = ec._GardenWatch_briefPending(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "briefError":
+			out.Values[i] = ec._GardenWatch_briefError(ctx, field, obj)
+			if out.Values[i] == graphql.RequiredNull {
+				out.Invalids++
+			}
+		case "photoChecks":
+			out.Values[i] = ec._GardenWatch_photoChecks(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "settings":
+			out.Values[i] = ec._GardenWatch_settings(ctx, field, obj)
 			if out.Values[i] == graphql.Null {
 				out.Invalids++
 			}
@@ -59500,6 +66978,111 @@ func (ec *executionContext) _Mutation(ctx context.Context, sel ast.SelectionSet)
 			if out.Values[i] == graphql.Null {
 				out.Invalids++
 			}
+		case "saveWatchSettings":
+			out.Values[i] = ec.OperationContext.RootResolverMiddleware(innerCtx, func(ctx context.Context) (res graphql.Marshaler) {
+				return ec._Mutation_saveWatchSettings(ctx, field)
+			})
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "savePlantWatch":
+			out.Values[i] = ec.OperationContext.RootResolverMiddleware(innerCtx, func(ctx context.Context) (res graphql.Marshaler) {
+				return ec._Mutation_savePlantWatch(ctx, field)
+			})
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "saveHomeAssistant":
+			out.Values[i] = ec.OperationContext.RootResolverMiddleware(innerCtx, func(ctx context.Context) (res graphql.Marshaler) {
+				return ec._Mutation_saveHomeAssistant(ctx, field)
+			})
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "discoverSoilSensors":
+			out.Values[i] = ec.OperationContext.RootResolverMiddleware(innerCtx, func(ctx context.Context) (res graphql.Marshaler) {
+				return ec._Mutation_discoverSoilSensors(ctx, field)
+			})
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "addSoilSensors":
+			out.Values[i] = ec.OperationContext.RootResolverMiddleware(innerCtx, func(ctx context.Context) (res graphql.Marshaler) {
+				return ec._Mutation_addSoilSensors(ctx, field)
+			})
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "saveSoilSensor":
+			out.Values[i] = ec.OperationContext.RootResolverMiddleware(innerCtx, func(ctx context.Context) (res graphql.Marshaler) {
+				return ec._Mutation_saveSoilSensor(ctx, field)
+			})
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "removeSoilSensor":
+			out.Values[i] = ec.OperationContext.RootResolverMiddleware(innerCtx, func(ctx context.Context) (res graphql.Marshaler) {
+				return ec._Mutation_removeSoilSensor(ctx, field)
+			})
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "restoreSoilChannel":
+			out.Values[i] = ec.OperationContext.RootResolverMiddleware(innerCtx, func(ctx context.Context) (res graphql.Marshaler) {
+				return ec._Mutation_restoreSoilChannel(ctx, field)
+			})
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "removeSensorSource":
+			out.Values[i] = ec.OperationContext.RootResolverMiddleware(innerCtx, func(ctx context.Context) (res graphql.Marshaler) {
+				return ec._Mutation_removeSensorSource(ctx, field)
+			})
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "rotateSensorToken":
+			out.Values[i] = ec.OperationContext.RootResolverMiddleware(innerCtx, func(ctx context.Context) (res graphql.Marshaler) {
+				return ec._Mutation_rotateSensorToken(ctx, field)
+			})
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "requestPhotoCheck":
+			out.Values[i] = ec.OperationContext.RootResolverMiddleware(innerCtx, func(ctx context.Context) (res graphql.Marshaler) {
+				return ec._Mutation_requestPhotoCheck(ctx, field)
+			})
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "dismissPhotoCheck":
+			out.Values[i] = ec.OperationContext.RootResolverMiddleware(innerCtx, func(ctx context.Context) (res graphql.Marshaler) {
+				return ec._Mutation_dismissPhotoCheck(ctx, field)
+			})
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "requestGardenBrief":
+			out.Values[i] = ec.OperationContext.RootResolverMiddleware(innerCtx, func(ctx context.Context) (res graphql.Marshaler) {
+				return ec._Mutation_requestGardenBrief(ctx, field)
+			})
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "chatGarden":
+			out.Values[i] = ec.OperationContext.RootResolverMiddleware(innerCtx, func(ctx context.Context) (res graphql.Marshaler) {
+				return ec._Mutation_chatGarden(ctx, field)
+			})
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "discoverAIModels":
+			out.Values[i] = ec.OperationContext.RootResolverMiddleware(innerCtx, func(ctx context.Context) (res graphql.Marshaler) {
+				return ec._Mutation_discoverAIModels(ctx, field)
+			})
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
 		case "saveGardenKnowledgeSettings":
 			out.Values[i] = ec.OperationContext.RootResolverMiddleware(innerCtx, func(ctx context.Context) (res graphql.Marshaler) {
 				return ec._Mutation_saveGardenKnowledgeSettings(ctx, field)
@@ -60096,6 +67679,119 @@ func (ec *executionContext) _PageInfo(ctx context.Context, sel ast.SelectionSet,
 	return out
 }
 
+var photoCheckImplementors = []string{"PhotoCheck"}
+
+func (ec *executionContext) _PhotoCheck(ctx context.Context, sel ast.SelectionSet, obj *PhotoCheck) graphql.Marshaler {
+	fields := graphql.CollectFields(ec.OperationContext, sel, photoCheckImplementors)
+
+	out := graphql.NewFieldSet(fields)
+	deferred := graphql.NewDeferredGroup(ctx)
+	for i, field := range fields {
+		switch field.Name {
+		case "__typename":
+			out.Values[i] = graphql.MarshalString("PhotoCheck")
+		case "id":
+			out.Values[i] = ec._PhotoCheck_id(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "plantId":
+			out.Values[i] = ec._PhotoCheck_plantId(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "plantName":
+			out.Values[i] = ec._PhotoCheck_plantName(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "photoId":
+			out.Values[i] = ec._PhotoCheck_photoId(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "assetId":
+			out.Values[i] = ec._PhotoCheck_assetId(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "state":
+			out.Values[i] = ec._PhotoCheck_state(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "verdict":
+			out.Values[i] = ec._PhotoCheck_verdict(ctx, field, obj)
+			if out.Values[i] == graphql.RequiredNull {
+				out.Invalids++
+			}
+		case "headline":
+			out.Values[i] = ec._PhotoCheck_headline(ctx, field, obj)
+			if out.Values[i] == graphql.RequiredNull {
+				out.Invalids++
+			}
+		case "observations":
+			out.Values[i] = ec._PhotoCheck_observations(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "changes":
+			out.Values[i] = ec._PhotoCheck_changes(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "lookouts":
+			out.Values[i] = ec._PhotoCheck_lookouts(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "nextStep":
+			out.Values[i] = ec._PhotoCheck_nextStep(ctx, field, obj)
+			if out.Values[i] == graphql.RequiredNull {
+				out.Invalids++
+			}
+		case "compared":
+			out.Values[i] = ec._PhotoCheck_compared(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "dismissed":
+			out.Values[i] = ec._PhotoCheck_dismissed(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "model":
+			out.Values[i] = ec._PhotoCheck_model(ctx, field, obj)
+			if out.Values[i] == graphql.RequiredNull {
+				out.Invalids++
+			}
+		case "error":
+			out.Values[i] = ec._PhotoCheck_error(ctx, field, obj)
+			if out.Values[i] == graphql.RequiredNull {
+				out.Invalids++
+			}
+		case "createdAt":
+			out.Values[i] = ec._PhotoCheck_createdAt(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		default:
+			panic("unknown field " + strconv.Quote(field.Name))
+		}
+	}
+	out.Dispatch(ctx)
+	if out.Invalids > 0 {
+		return graphql.Null
+	}
+
+	if n := len(deferred.Defers); n > 0 {
+		atomic.AddInt32(&ec.Deferred, int32(min(n, math.MaxInt32)))
+		ec.ProcessDeferredGroup(deferred)
+	}
+
+	return out
+}
+
 var photoEntryImplementors = []string{"PhotoEntry", "JournalEntry"}
 
 func (ec *executionContext) _PhotoEntry(ctx context.Context, sel ast.SelectionSet, obj *PhotoEntry) graphql.Marshaler {
@@ -60139,6 +67835,44 @@ func (ec *executionContext) _PhotoEntry(ctx context.Context, sel ast.SelectionSe
 			}
 		case "photo":
 			out.Values[i] = ec._PhotoEntry_photo(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		default:
+			panic("unknown field " + strconv.Quote(field.Name))
+		}
+	}
+	out.Dispatch(ctx)
+	if out.Invalids > 0 {
+		return graphql.Null
+	}
+
+	if n := len(deferred.Defers); n > 0 {
+		atomic.AddInt32(&ec.Deferred, int32(min(n, math.MaxInt32)))
+		ec.ProcessDeferredGroup(deferred)
+	}
+
+	return out
+}
+
+var photoLookoutImplementors = []string{"PhotoLookout"}
+
+func (ec *executionContext) _PhotoLookout(ctx context.Context, sel ast.SelectionSet, obj *PhotoLookout) graphql.Marshaler {
+	fields := graphql.CollectFields(ec.OperationContext, sel, photoLookoutImplementors)
+
+	out := graphql.NewFieldSet(fields)
+	deferred := graphql.NewDeferredGroup(ctx)
+	for i, field := range fields {
+		switch field.Name {
+		case "__typename":
+			out.Values[i] = graphql.MarshalString("PhotoLookout")
+		case "text":
+			out.Values[i] = ec._PhotoLookout_text(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "confidence":
+			out.Values[i] = ec._PhotoLookout_confidence(ctx, field, obj)
 			if out.Values[i] == graphql.Null {
 				out.Invalids++
 			}
@@ -63121,6 +70855,30 @@ func (ec *executionContext) _Query(ctx context.Context, sel ast.SelectionSet) gr
 				func(ctx context.Context) graphql.Marshaler {
 					return ec._Query_notifications(ctx, field)
 				})
+		case "gardenWatch":
+			out.ResolveRootConcurrently(innerCtx, ec.OperationContext, i,
+				true, true,
+				func(ctx context.Context) graphql.Marshaler {
+					return ec._Query_gardenWatch(ctx, field)
+				})
+		case "soilSeries":
+			out.ResolveRootConcurrently(innerCtx, ec.OperationContext, i,
+				true, true,
+				func(ctx context.Context) graphql.Marshaler {
+					return ec._Query_soilSeries(ctx, field)
+				})
+		case "photoChecks":
+			out.ResolveRootConcurrently(innerCtx, ec.OperationContext, i,
+				true, true,
+				func(ctx context.Context) graphql.Marshaler {
+					return ec._Query_photoChecks(ctx, field)
+				})
+		case "sensorSources":
+			out.ResolveRootConcurrently(innerCtx, ec.OperationContext, i,
+				true, true,
+				func(ctx context.Context) graphql.Marshaler {
+					return ec._Query_sensorSources(ctx, field)
+				})
 		case "gardenKnowledge":
 			out.ResolveRootConcurrently(innerCtx, ec.OperationContext, i,
 				true, true,
@@ -63945,6 +71703,127 @@ func (ec *executionContext) _SeasonalFact(ctx context.Context, sel ast.Selection
 	return out
 }
 
+var sensorSourceImplementors = []string{"SensorSource"}
+
+func (ec *executionContext) _SensorSource(ctx context.Context, sel ast.SelectionSet, obj *SensorSource) graphql.Marshaler {
+	fields := graphql.CollectFields(ec.OperationContext, sel, sensorSourceImplementors)
+
+	out := graphql.NewFieldSet(fields)
+	deferred := graphql.NewDeferredGroup(ctx)
+	for i, field := range fields {
+		switch field.Name {
+		case "__typename":
+			out.Values[i] = graphql.MarshalString("SensorSource")
+		case "kind":
+			out.Values[i] = ec._SensorSource_kind(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "baseUrl":
+			out.Values[i] = ec._SensorSource_baseUrl(ctx, field, obj)
+			if out.Values[i] == graphql.RequiredNull {
+				out.Invalids++
+			}
+		case "hasCredential":
+			out.Values[i] = ec._SensorSource_hasCredential(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "hasToken":
+			out.Values[i] = ec._SensorSource_hasToken(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "certificateFingerprint":
+			out.Values[i] = ec._SensorSource_certificateFingerprint(ctx, field, obj)
+			if out.Values[i] == graphql.RequiredNull {
+				out.Invalids++
+			}
+		case "enabled":
+			out.Values[i] = ec._SensorSource_enabled(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "lastAttemptAt":
+			out.Values[i] = ec._SensorSource_lastAttemptAt(ctx, field, obj)
+			if out.Values[i] == graphql.RequiredNull {
+				out.Invalids++
+			}
+		case "lastSuccessAt":
+			out.Values[i] = ec._SensorSource_lastSuccessAt(ctx, field, obj)
+			if out.Values[i] == graphql.RequiredNull {
+				out.Invalids++
+			}
+		case "lastError":
+			out.Values[i] = ec._SensorSource_lastError(ctx, field, obj)
+			if out.Values[i] == graphql.RequiredNull {
+				out.Invalids++
+			}
+		case "removedChannels":
+			out.Values[i] = ec._SensorSource_removedChannels(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "revision":
+			out.Values[i] = ec._SensorSource_revision(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		default:
+			panic("unknown field " + strconv.Quote(field.Name))
+		}
+	}
+	out.Dispatch(ctx)
+	if out.Invalids > 0 {
+		return graphql.Null
+	}
+
+	if n := len(deferred.Defers); n > 0 {
+		atomic.AddInt32(&ec.Deferred, int32(min(n, math.MaxInt32)))
+		ec.ProcessDeferredGroup(deferred)
+	}
+
+	return out
+}
+
+var sensorTokenPayloadImplementors = []string{"SensorTokenPayload"}
+
+func (ec *executionContext) _SensorTokenPayload(ctx context.Context, sel ast.SelectionSet, obj *SensorTokenPayload) graphql.Marshaler {
+	fields := graphql.CollectFields(ec.OperationContext, sel, sensorTokenPayloadImplementors)
+
+	out := graphql.NewFieldSet(fields)
+	deferred := graphql.NewDeferredGroup(ctx)
+	for i, field := range fields {
+		switch field.Name {
+		case "__typename":
+			out.Values[i] = graphql.MarshalString("SensorTokenPayload")
+		case "token":
+			out.Values[i] = ec._SensorTokenPayload_token(ctx, field, obj)
+			if out.Values[i] == graphql.RequiredNull {
+				out.Invalids++
+			}
+		case "problems":
+			out.Values[i] = ec._SensorTokenPayload_problems(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		default:
+			panic("unknown field " + strconv.Quote(field.Name))
+		}
+	}
+	out.Dispatch(ctx)
+	if out.Invalids > 0 {
+		return graphql.Null
+	}
+
+	if n := len(deferred.Defers); n > 0 {
+		atomic.AddInt32(&ec.Deferred, int32(min(n, math.MaxInt32)))
+		ec.ProcessDeferredGroup(deferred)
+	}
+
+	return out
+}
+
 var sessionImplementors = []string{"Session"}
 
 func (ec *executionContext) _Session(ctx context.Context, sel ast.SelectionSet, obj *Session) graphql.Marshaler {
@@ -64055,6 +71934,258 @@ func (ec *executionContext) _SetPlantTagsPayload(ctx context.Context, sel ast.Se
 		case "clientMutationId":
 			out.Values[i] = ec._SetPlantTagsPayload_clientMutationId(ctx, field, obj)
 			if out.Values[i] == graphql.RequiredNull {
+				out.Invalids++
+			}
+		default:
+			panic("unknown field " + strconv.Quote(field.Name))
+		}
+	}
+	out.Dispatch(ctx)
+	if out.Invalids > 0 {
+		return graphql.Null
+	}
+
+	if n := len(deferred.Defers); n > 0 {
+		atomic.AddInt32(&ec.Deferred, int32(min(n, math.MaxInt32)))
+		ec.ProcessDeferredGroup(deferred)
+	}
+
+	return out
+}
+
+var soilDiscoveryPayloadImplementors = []string{"SoilDiscoveryPayload"}
+
+func (ec *executionContext) _SoilDiscoveryPayload(ctx context.Context, sel ast.SelectionSet, obj *SoilDiscoveryPayload) graphql.Marshaler {
+	fields := graphql.CollectFields(ec.OperationContext, sel, soilDiscoveryPayloadImplementors)
+
+	out := graphql.NewFieldSet(fields)
+	deferred := graphql.NewDeferredGroup(ctx)
+	for i, field := range fields {
+		switch field.Name {
+		case "__typename":
+			out.Values[i] = graphql.MarshalString("SoilDiscoveryPayload")
+		case "sensors":
+			out.Values[i] = ec._SoilDiscoveryPayload_sensors(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "problems":
+			out.Values[i] = ec._SoilDiscoveryPayload_problems(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		default:
+			panic("unknown field " + strconv.Quote(field.Name))
+		}
+	}
+	out.Dispatch(ctx)
+	if out.Invalids > 0 {
+		return graphql.Null
+	}
+
+	if n := len(deferred.Defers); n > 0 {
+		atomic.AddInt32(&ec.Deferred, int32(min(n, math.MaxInt32)))
+		ec.ProcessDeferredGroup(deferred)
+	}
+
+	return out
+}
+
+var soilPointImplementors = []string{"SoilPoint"}
+
+func (ec *executionContext) _SoilPoint(ctx context.Context, sel ast.SelectionSet, obj *SoilPoint) graphql.Marshaler {
+	fields := graphql.CollectFields(ec.OperationContext, sel, soilPointImplementors)
+
+	out := graphql.NewFieldSet(fields)
+	deferred := graphql.NewDeferredGroup(ctx)
+	for i, field := range fields {
+		switch field.Name {
+		case "__typename":
+			out.Values[i] = graphql.MarshalString("SoilPoint")
+		case "at":
+			out.Values[i] = ec._SoilPoint_at(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "pct":
+			out.Values[i] = ec._SoilPoint_pct(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		default:
+			panic("unknown field " + strconv.Quote(field.Name))
+		}
+	}
+	out.Dispatch(ctx)
+	if out.Invalids > 0 {
+		return graphql.Null
+	}
+
+	if n := len(deferred.Defers); n > 0 {
+		atomic.AddInt32(&ec.Deferred, int32(min(n, math.MaxInt32)))
+		ec.ProcessDeferredGroup(deferred)
+	}
+
+	return out
+}
+
+var soilSensorImplementors = []string{"SoilSensor"}
+
+func (ec *executionContext) _SoilSensor(ctx context.Context, sel ast.SelectionSet, obj *SoilSensor) graphql.Marshaler {
+	fields := graphql.CollectFields(ec.OperationContext, sel, soilSensorImplementors)
+
+	out := graphql.NewFieldSet(fields)
+	deferred := graphql.NewDeferredGroup(ctx)
+	for i, field := range fields {
+		switch field.Name {
+		case "__typename":
+			out.Values[i] = graphql.MarshalString("SoilSensor")
+		case "id":
+			out.Values[i] = ec._SoilSensor_id(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "name":
+			out.Values[i] = ec._SoilSensor_name(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "source":
+			out.Values[i] = ec._SoilSensor_source(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "plantId":
+			out.Values[i] = ec._SoilSensor_plantId(ctx, field, obj)
+			if out.Values[i] == graphql.RequiredNull {
+				out.Invalids++
+			}
+		case "plantName":
+			out.Values[i] = ec._SoilSensor_plantName(ctx, field, obj)
+			if out.Values[i] == graphql.RequiredNull {
+				out.Invalids++
+			}
+		case "locationId":
+			out.Values[i] = ec._SoilSensor_locationId(ctx, field, obj)
+			if out.Values[i] == graphql.RequiredNull {
+				out.Invalids++
+			}
+		case "locationName":
+			out.Values[i] = ec._SoilSensor_locationName(ctx, field, obj)
+			if out.Values[i] == graphql.RequiredNull {
+				out.Invalids++
+			}
+		case "dryBelow":
+			out.Values[i] = ec._SoilSensor_dryBelow(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "wetAbove":
+			out.Values[i] = ec._SoilSensor_wetAbove(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "dryLine":
+			out.Values[i] = ec._SoilSensor_dryLine(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "wetLine":
+			out.Values[i] = ec._SoilSensor_wetLine(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "state":
+			out.Values[i] = ec._SoilSensor_state(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "moisturePct":
+			out.Values[i] = ec._SoilSensor_moisturePct(ctx, field, obj)
+			if out.Values[i] == graphql.RequiredNull {
+				out.Invalids++
+			}
+		case "observedAt":
+			out.Values[i] = ec._SoilSensor_observedAt(ctx, field, obj)
+			if out.Values[i] == graphql.RequiredNull {
+				out.Invalids++
+			}
+		case "changePerDay":
+			out.Values[i] = ec._SoilSensor_changePerDay(ctx, field, obj)
+			if out.Values[i] == graphql.RequiredNull {
+				out.Invalids++
+			}
+		case "daysToDry":
+			out.Values[i] = ec._SoilSensor_daysToDry(ctx, field, obj)
+			if out.Values[i] == graphql.RequiredNull {
+				out.Invalids++
+			}
+		case "lastWettedAt":
+			out.Values[i] = ec._SoilSensor_lastWettedAt(ctx, field, obj)
+			if out.Values[i] == graphql.RequiredNull {
+				out.Invalids++
+			}
+		case "lowBattery":
+			out.Values[i] = ec._SoilSensor_lowBattery(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "revision":
+			out.Values[i] = ec._SoilSensor_revision(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		default:
+			panic("unknown field " + strconv.Quote(field.Name))
+		}
+	}
+	out.Dispatch(ctx)
+	if out.Invalids > 0 {
+		return graphql.Null
+	}
+
+	if n := len(deferred.Defers); n > 0 {
+		atomic.AddInt32(&ec.Deferred, int32(min(n, math.MaxInt32)))
+		ec.ProcessDeferredGroup(deferred)
+	}
+
+	return out
+}
+
+var soilSensorCandidateImplementors = []string{"SoilSensorCandidate"}
+
+func (ec *executionContext) _SoilSensorCandidate(ctx context.Context, sel ast.SelectionSet, obj *SoilSensorCandidate) graphql.Marshaler {
+	fields := graphql.CollectFields(ec.OperationContext, sel, soilSensorCandidateImplementors)
+
+	out := graphql.NewFieldSet(fields)
+	deferred := graphql.NewDeferredGroup(ctx)
+	for i, field := range fields {
+		switch field.Name {
+		case "__typename":
+			out.Values[i] = graphql.MarshalString("SoilSensorCandidate")
+		case "entityId":
+			out.Values[i] = ec._SoilSensorCandidate_entityId(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "name":
+			out.Values[i] = ec._SoilSensorCandidate_name(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "moisturePct":
+			out.Values[i] = ec._SoilSensorCandidate_moisturePct(ctx, field, obj)
+			if out.Values[i] == graphql.RequiredNull {
+				out.Invalids++
+			}
+		case "added":
+			out.Values[i] = ec._SoilSensorCandidate_added(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "likelySoil":
+			out.Values[i] = ec._SoilSensorCandidate_likelySoil(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
 				out.Invalids++
 			}
 		default:
@@ -65203,6 +73334,409 @@ func (ec *executionContext) _VoidRainPayload(ctx context.Context, sel ast.Select
 	return out
 }
 
+var watchDayImplementors = []string{"WatchDay"}
+
+func (ec *executionContext) _WatchDay(ctx context.Context, sel ast.SelectionSet, obj *WatchDay) graphql.Marshaler {
+	fields := graphql.CollectFields(ec.OperationContext, sel, watchDayImplementors)
+
+	out := graphql.NewFieldSet(fields)
+	deferred := graphql.NewDeferredGroup(ctx)
+	for i, field := range fields {
+		switch field.Name {
+		case "__typename":
+			out.Values[i] = graphql.MarshalString("WatchDay")
+		case "day":
+			out.Values[i] = ec._WatchDay_day(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "forecast":
+			out.Values[i] = ec._WatchDay_forecast(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "highC":
+			out.Values[i] = ec._WatchDay_highC(ctx, field, obj)
+			if out.Values[i] == graphql.RequiredNull {
+				out.Invalids++
+			}
+		case "lowC":
+			out.Values[i] = ec._WatchDay_lowC(ctx, field, obj)
+			if out.Values[i] == graphql.RequiredNull {
+				out.Invalids++
+			}
+		case "rainMm":
+			out.Values[i] = ec._WatchDay_rainMm(ctx, field, obj)
+			if out.Values[i] == graphql.RequiredNull {
+				out.Invalids++
+			}
+		case "rainChance":
+			out.Values[i] = ec._WatchDay_rainChance(ctx, field, obj)
+			if out.Values[i] == graphql.RequiredNull {
+				out.Invalids++
+			}
+		case "et0Mm":
+			out.Values[i] = ec._WatchDay_et0Mm(ctx, field, obj)
+			if out.Values[i] == graphql.RequiredNull {
+				out.Invalids++
+			}
+		case "windKmh":
+			out.Values[i] = ec._WatchDay_windKmh(ctx, field, obj)
+			if out.Values[i] == graphql.RequiredNull {
+				out.Invalids++
+			}
+		default:
+			panic("unknown field " + strconv.Quote(field.Name))
+		}
+	}
+	out.Dispatch(ctx)
+	if out.Invalids > 0 {
+		return graphql.Null
+	}
+
+	if n := len(deferred.Defers); n > 0 {
+		atomic.AddInt32(&ec.Deferred, int32(min(n, math.MaxInt32)))
+		ec.ProcessDeferredGroup(deferred)
+	}
+
+	return out
+}
+
+var watchPayloadImplementors = []string{"WatchPayload"}
+
+func (ec *executionContext) _WatchPayload(ctx context.Context, sel ast.SelectionSet, obj *WatchPayload) graphql.Marshaler {
+	fields := graphql.CollectFields(ec.OperationContext, sel, watchPayloadImplementors)
+
+	out := graphql.NewFieldSet(fields)
+	deferred := graphql.NewDeferredGroup(ctx)
+	for i, field := range fields {
+		switch field.Name {
+		case "__typename":
+			out.Values[i] = graphql.MarshalString("WatchPayload")
+		case "ok":
+			out.Values[i] = ec._WatchPayload_ok(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "problems":
+			out.Values[i] = ec._WatchPayload_problems(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		default:
+			panic("unknown field " + strconv.Quote(field.Name))
+		}
+	}
+	out.Dispatch(ctx)
+	if out.Invalids > 0 {
+		return graphql.Null
+	}
+
+	if n := len(deferred.Defers); n > 0 {
+		atomic.AddInt32(&ec.Deferred, int32(min(n, math.MaxInt32)))
+		ec.ProcessDeferredGroup(deferred)
+	}
+
+	return out
+}
+
+var watchSettingsImplementors = []string{"WatchSettings"}
+
+func (ec *executionContext) _WatchSettings(ctx context.Context, sel ast.SelectionSet, obj *WatchSettings) graphql.Marshaler {
+	fields := graphql.CollectFields(ec.OperationContext, sel, watchSettingsImplementors)
+
+	out := graphql.NewFieldSet(fields)
+	deferred := graphql.NewDeferredGroup(ctx)
+	for i, field := range fields {
+		switch field.Name {
+		case "__typename":
+			out.Values[i] = graphql.MarshalString("WatchSettings")
+		case "photoChecks":
+			out.Values[i] = ec._WatchSettings_photoChecks(ctx, field, obj)
+			if out.Values[i] == graphql.RequiredNull {
+				out.Invalids++
+			}
+		case "dailyBrief":
+			out.Values[i] = ec._WatchSettings_dailyBrief(ctx, field, obj)
+			if out.Values[i] == graphql.RequiredNull {
+				out.Invalids++
+			}
+		case "photoChecksActive":
+			out.Values[i] = ec._WatchSettings_photoChecksActive(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "dailyBriefActive":
+			out.Values[i] = ec._WatchSettings_dailyBriefActive(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "photoUnavailableReason":
+			out.Values[i] = ec._WatchSettings_photoUnavailableReason(ctx, field, obj)
+			if out.Values[i] == graphql.RequiredNull {
+				out.Invalids++
+			}
+		case "briefUnavailableReason":
+			out.Values[i] = ec._WatchSettings_briefUnavailableReason(ctx, field, obj)
+			if out.Values[i] == graphql.RequiredNull {
+				out.Invalids++
+			}
+		case "photoModelLocal":
+			out.Values[i] = ec._WatchSettings_photoModelLocal(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "briefModelLocal":
+			out.Values[i] = ec._WatchSettings_briefModelLocal(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "photoModel":
+			out.Values[i] = ec._WatchSettings_photoModel(ctx, field, obj)
+			if out.Values[i] == graphql.RequiredNull {
+				out.Invalids++
+			}
+		case "briefModel":
+			out.Values[i] = ec._WatchSettings_briefModel(ctx, field, obj)
+			if out.Values[i] == graphql.RequiredNull {
+				out.Invalids++
+			}
+		case "alerts":
+			out.Values[i] = ec._WatchSettings_alerts(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "units":
+			out.Values[i] = ec._WatchSettings_units(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "frostC":
+			out.Values[i] = ec._WatchSettings_frostC(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "heatC":
+			out.Values[i] = ec._WatchSettings_heatC(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "windKmh":
+			out.Values[i] = ec._WatchSettings_windKmh(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "revision":
+			out.Values[i] = ec._WatchSettings_revision(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		default:
+			panic("unknown field " + strconv.Quote(field.Name))
+		}
+	}
+	out.Dispatch(ctx)
+	if out.Invalids > 0 {
+		return graphql.Null
+	}
+
+	if n := len(deferred.Defers); n > 0 {
+		atomic.AddInt32(&ec.Deferred, int32(min(n, math.MaxInt32)))
+		ec.ProcessDeferredGroup(deferred)
+	}
+
+	return out
+}
+
+var watchSettingsPayloadImplementors = []string{"WatchSettingsPayload"}
+
+func (ec *executionContext) _WatchSettingsPayload(ctx context.Context, sel ast.SelectionSet, obj *WatchSettingsPayload) graphql.Marshaler {
+	fields := graphql.CollectFields(ec.OperationContext, sel, watchSettingsPayloadImplementors)
+
+	out := graphql.NewFieldSet(fields)
+	deferred := graphql.NewDeferredGroup(ctx)
+	for i, field := range fields {
+		switch field.Name {
+		case "__typename":
+			out.Values[i] = graphql.MarshalString("WatchSettingsPayload")
+		case "settings":
+			out.Values[i] = ec._WatchSettingsPayload_settings(ctx, field, obj)
+			if out.Values[i] == graphql.RequiredNull {
+				out.Invalids++
+			}
+		case "problems":
+			out.Values[i] = ec._WatchSettingsPayload_problems(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		default:
+			panic("unknown field " + strconv.Quote(field.Name))
+		}
+	}
+	out.Dispatch(ctx)
+	if out.Invalids > 0 {
+		return graphql.Null
+	}
+
+	if n := len(deferred.Defers); n > 0 {
+		atomic.AddInt32(&ec.Deferred, int32(min(n, math.MaxInt32)))
+		ec.ProcessDeferredGroup(deferred)
+	}
+
+	return out
+}
+
+var watchSignalImplementors = []string{"WatchSignal"}
+
+func (ec *executionContext) _WatchSignal(ctx context.Context, sel ast.SelectionSet, obj *WatchSignal) graphql.Marshaler {
+	fields := graphql.CollectFields(ec.OperationContext, sel, watchSignalImplementors)
+
+	out := graphql.NewFieldSet(fields)
+	deferred := graphql.NewDeferredGroup(ctx)
+	for i, field := range fields {
+		switch field.Name {
+		case "__typename":
+			out.Values[i] = graphql.MarshalString("WatchSignal")
+		case "key":
+			out.Values[i] = ec._WatchSignal_key(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "kind":
+			out.Values[i] = ec._WatchSignal_kind(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "severity":
+			out.Values[i] = ec._WatchSignal_severity(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "title":
+			out.Values[i] = ec._WatchSignal_title(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "detail":
+			out.Values[i] = ec._WatchSignal_detail(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "day":
+			out.Values[i] = ec._WatchSignal_day(ctx, field, obj)
+			if out.Values[i] == graphql.RequiredNull {
+				out.Invalids++
+			}
+		case "plantIds":
+			out.Values[i] = ec._WatchSignal_plantIds(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "sensorId":
+			out.Values[i] = ec._WatchSignal_sensorId(ctx, field, obj)
+			if out.Values[i] == graphql.RequiredNull {
+				out.Invalids++
+			}
+		default:
+			panic("unknown field " + strconv.Quote(field.Name))
+		}
+	}
+	out.Dispatch(ctx)
+	if out.Invalids > 0 {
+		return graphql.Null
+	}
+
+	if n := len(deferred.Defers); n > 0 {
+		atomic.AddInt32(&ec.Deferred, int32(min(n, math.MaxInt32)))
+		ec.ProcessDeferredGroup(deferred)
+	}
+
+	return out
+}
+
+var wateringOutlookImplementors = []string{"WateringOutlook"}
+
+func (ec *executionContext) _WateringOutlook(ctx context.Context, sel ast.SelectionSet, obj *WateringOutlook) graphql.Marshaler {
+	fields := graphql.CollectFields(ec.OperationContext, sel, wateringOutlookImplementors)
+
+	out := graphql.NewFieldSet(fields)
+	deferred := graphql.NewDeferredGroup(ctx)
+	for i, field := range fields {
+		switch field.Name {
+		case "__typename":
+			out.Values[i] = graphql.MarshalString("WateringOutlook")
+		case "plantId":
+			out.Values[i] = ec._WateringOutlook_plantId(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "plantName":
+			out.Values[i] = ec._WateringOutlook_plantName(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "state":
+			out.Values[i] = ec._WateringOutlook_state(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "reason":
+			out.Values[i] = ec._WateringOutlook_reason(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "sensorId":
+			out.Values[i] = ec._WateringOutlook_sensorId(ctx, field, obj)
+			if out.Values[i] == graphql.RequiredNull {
+				out.Invalids++
+			}
+		case "nextCheck":
+			out.Values[i] = ec._WateringOutlook_nextCheck(ctx, field, obj)
+			if out.Values[i] == graphql.RequiredNull {
+				out.Invalids++
+			}
+		case "waterNeed":
+			out.Values[i] = ec._WateringOutlook_waterNeed(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "waterNeedChoice":
+			out.Values[i] = ec._WateringOutlook_waterNeedChoice(ctx, field, obj)
+			if out.Values[i] == graphql.RequiredNull {
+				out.Invalids++
+			}
+		case "frostTender":
+			out.Values[i] = ec._WateringOutlook_frostTender(ctx, field, obj)
+			if out.Values[i] == graphql.RequiredNull {
+				out.Invalids++
+			}
+		case "frostTenderChoice":
+			out.Values[i] = ec._WateringOutlook_frostTenderChoice(ctx, field, obj)
+			if out.Values[i] == graphql.RequiredNull {
+				out.Invalids++
+			}
+		case "settingsRevision":
+			out.Values[i] = ec._WateringOutlook_settingsRevision(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		default:
+			panic("unknown field " + strconv.Quote(field.Name))
+		}
+	}
+	out.Dispatch(ctx)
+	if out.Invalids > 0 {
+		return graphql.Null
+	}
+
+	if n := len(deferred.Defers); n > 0 {
+		atomic.AddInt32(&ec.Deferred, int32(min(n, math.MaxInt32)))
+		ec.ProcessDeferredGroup(deferred)
+	}
+
+	return out
+}
+
 var weatherSnapshotImplementors = []string{"WeatherSnapshot"}
 
 func (ec *executionContext) _WeatherSnapshot(ctx context.Context, sel ast.SelectionSet, obj *WeatherSnapshot) graphql.Marshaler {
@@ -65930,6 +74464,14 @@ func (ec *executionContext) unmarshalNAIFeatureBindingInput2ᚖcanopyᚋserver�
 	return &res, graphql.ErrorOnPath(ctx, err)
 }
 
+func (ec *executionContext) marshalNAIModelsPayload2ᚖcanopyᚋserverᚋinternalᚋtransportᚋgraphqlᚋgqlᚐAIModelsPayload(ctx context.Context, sel ast.SelectionSet, v *AIModelsPayload) graphql.Marshaler {
+	if v == nil {
+		graphql.AddInvalidNullError(ctx, "AIModelsPayload!")
+		return graphql.Null
+	}
+	return ec._AIModelsPayload(ctx, sel, v)
+}
+
 func (ec *executionContext) unmarshalNAIProviderProtocol2canopyᚋserverᚋinternalᚋtransportᚋgraphqlᚋgqlᚐAIProviderProtocol(ctx context.Context, v any) (AIProviderProtocol, error) {
 	var res AIProviderProtocol
 	err := res.UnmarshalGQL(v)
@@ -66222,6 +74764,54 @@ func (ec *executionContext) marshalNBoolean2bool(ctx context.Context, sel ast.Se
 	return res
 }
 
+func (ec *executionContext) marshalNBriefLookout2ᚕᚖcanopyᚋserverᚋinternalᚋtransportᚋgraphqlᚋgqlᚐBriefLookoutᚄ(ctx context.Context, sel ast.SelectionSet, v []*BriefLookout) graphql.Marshaler {
+	ret := graphql.MarshalSliceConcurrently(ctx, len(v), 0, false, func(ctx context.Context, i int) graphql.Marshaler {
+		fc := graphql.GetFieldContext(ctx)
+		fc.Result = &v[i]
+		return ec.marshalNBriefLookout2ᚖcanopyᚋserverᚋinternalᚋtransportᚋgraphqlᚋgqlᚐBriefLookout(ctx, sel, v[i])
+	})
+
+	for _, e := range ret {
+		if e == graphql.Null {
+			return graphql.Null
+		}
+	}
+
+	return ret
+}
+
+func (ec *executionContext) marshalNBriefLookout2ᚖcanopyᚋserverᚋinternalᚋtransportᚋgraphqlᚋgqlᚐBriefLookout(ctx context.Context, sel ast.SelectionSet, v *BriefLookout) graphql.Marshaler {
+	if v == nil {
+		graphql.AddInvalidNullError(ctx, "BriefLookout!")
+		return graphql.Null
+	}
+	return ec._BriefLookout(ctx, sel, v)
+}
+
+func (ec *executionContext) marshalNBriefTrend2ᚕᚖcanopyᚋserverᚋinternalᚋtransportᚋgraphqlᚋgqlᚐBriefTrendᚄ(ctx context.Context, sel ast.SelectionSet, v []*BriefTrend) graphql.Marshaler {
+	ret := graphql.MarshalSliceConcurrently(ctx, len(v), 0, false, func(ctx context.Context, i int) graphql.Marshaler {
+		fc := graphql.GetFieldContext(ctx)
+		fc.Result = &v[i]
+		return ec.marshalNBriefTrend2ᚖcanopyᚋserverᚋinternalᚋtransportᚋgraphqlᚋgqlᚐBriefTrend(ctx, sel, v[i])
+	})
+
+	for _, e := range ret {
+		if e == graphql.Null {
+			return graphql.Null
+		}
+	}
+
+	return ret
+}
+
+func (ec *executionContext) marshalNBriefTrend2ᚖcanopyᚋserverᚋinternalᚋtransportᚋgraphqlᚋgqlᚐBriefTrend(ctx context.Context, sel ast.SelectionSet, v *BriefTrend) graphql.Marshaler {
+	if v == nil {
+		graphql.AddInvalidNullError(ctx, "BriefTrend!")
+		return graphql.Null
+	}
+	return ec._BriefTrend(ctx, sel, v)
+}
+
 func (ec *executionContext) marshalNCalendarEvent2ᚕᚖcanopyᚋserverᚋinternalᚋtransportᚋgraphqlᚋgqlᚐCalendarEventᚄ(ctx context.Context, sel ast.SelectionSet, v []*CalendarEvent) graphql.Marshaler {
 	ret := graphql.MarshalSliceConcurrently(ctx, len(v), 0, false, func(ctx context.Context, i int) graphql.Marshaler {
 		fc := graphql.GetFieldContext(ctx)
@@ -66445,6 +75035,49 @@ func (ec *executionContext) unmarshalNChangeAgentCredentialInput2canopyᚋserver
 func (ec *executionContext) unmarshalNChangePlantingPlanStateInput2canopyᚋserverᚋinternalᚋtransportᚋgraphqlᚋgqlᚐChangePlantingPlanStateInput(ctx context.Context, v any) (ChangePlantingPlanStateInput, error) {
 	res, err := ec.unmarshalInputChangePlantingPlanStateInput(ctx, v)
 	return res, graphql.ErrorOnPath(ctx, err)
+}
+
+func (ec *executionContext) marshalNChatSource2ᚕᚖcanopyᚋserverᚋinternalᚋtransportᚋgraphqlᚋgqlᚐChatSourceᚄ(ctx context.Context, sel ast.SelectionSet, v []*ChatSource) graphql.Marshaler {
+	ret := graphql.MarshalSliceConcurrently(ctx, len(v), 0, false, func(ctx context.Context, i int) graphql.Marshaler {
+		fc := graphql.GetFieldContext(ctx)
+		fc.Result = &v[i]
+		return ec.marshalNChatSource2ᚖcanopyᚋserverᚋinternalᚋtransportᚋgraphqlᚋgqlᚐChatSource(ctx, sel, v[i])
+	})
+
+	for _, e := range ret {
+		if e == graphql.Null {
+			return graphql.Null
+		}
+	}
+
+	return ret
+}
+
+func (ec *executionContext) marshalNChatSource2ᚖcanopyᚋserverᚋinternalᚋtransportᚋgraphqlᚋgqlᚐChatSource(ctx context.Context, sel ast.SelectionSet, v *ChatSource) graphql.Marshaler {
+	if v == nil {
+		graphql.AddInvalidNullError(ctx, "ChatSource!")
+		return graphql.Null
+	}
+	return ec._ChatSource(ctx, sel, v)
+}
+
+func (ec *executionContext) unmarshalNChatTurnInput2ᚕᚖcanopyᚋserverᚋinternalᚋtransportᚋgraphqlᚋgqlᚐChatTurnInputᚄ(ctx context.Context, v any) ([]*ChatTurnInput, error) {
+	vSlice := graphql.CoerceList(v)
+	var err error
+	res := make([]*ChatTurnInput, len(vSlice))
+	for i := range vSlice {
+		ctx := graphql.WithPathContext(ctx, graphql.NewPathWithIndex(i))
+		res[i], err = ec.unmarshalNChatTurnInput2ᚖcanopyᚋserverᚋinternalᚋtransportᚋgraphqlᚋgqlᚐChatTurnInput(ctx, vSlice[i])
+		if err != nil {
+			return nil, err
+		}
+	}
+	return res, nil
+}
+
+func (ec *executionContext) unmarshalNChatTurnInput2ᚖcanopyᚋserverᚋinternalᚋtransportᚋgraphqlᚋgqlᚐChatTurnInput(ctx context.Context, v any) (*ChatTurnInput, error) {
+	res, err := ec.unmarshalInputChatTurnInput(ctx, v)
+	return &res, graphql.ErrorOnPath(ctx, err)
 }
 
 func (ec *executionContext) marshalNCitation2ᚕᚖcanopyᚋserverᚋinternalᚋtransportᚋgraphqlᚋgqlᚐCitationᚄ(ctx context.Context, sel ast.SelectionSet, v []*Citation) graphql.Marshaler {
@@ -66833,12 +75466,34 @@ func (ec *executionContext) marshalNFinalizeUploadPayload2ᚖcanopyᚋserverᚋi
 	return ec._FinalizeUploadPayload(ctx, sel, v)
 }
 
+func (ec *executionContext) unmarshalNFloat2float64(ctx context.Context, v any) (float64, error) {
+	res, err := graphql.UnmarshalFloatContext(ctx, v)
+	return res, graphql.ErrorOnPath(ctx, err)
+}
+
+func (ec *executionContext) marshalNFloat2float64(ctx context.Context, sel ast.SelectionSet, v float64) graphql.Marshaler {
+	_ = sel
+	res := graphql.MarshalFloatContext(v)
+	if res == graphql.Null {
+		graphql.AddInvalidNullFromMarshaler(ctx, "Float!")
+	}
+	return graphql.WrapContextMarshaler(ctx, res)
+}
+
 func (ec *executionContext) marshalNGardenAnswer2ᚖcanopyᚋserverᚋinternalᚋtransportᚋgraphqlᚋgqlᚐGardenAnswer(ctx context.Context, sel ast.SelectionSet, v *GardenAnswer) graphql.Marshaler {
 	if v == nil {
 		graphql.AddInvalidNullError(ctx, "GardenAnswer!")
 		return graphql.Null
 	}
 	return ec._GardenAnswer(ctx, sel, v)
+}
+
+func (ec *executionContext) marshalNGardenChatPayload2ᚖcanopyᚋserverᚋinternalᚋtransportᚋgraphqlᚋgqlᚐGardenChatPayload(ctx context.Context, sel ast.SelectionSet, v *GardenChatPayload) graphql.Marshaler {
+	if v == nil {
+		graphql.AddInvalidNullError(ctx, "GardenChatPayload!")
+		return graphql.Null
+	}
+	return ec._GardenChatPayload(ctx, sel, v)
 }
 
 func (ec *executionContext) marshalNGardenKnowledge2ᚖcanopyᚋserverᚋinternalᚋtransportᚋgraphqlᚋgqlᚐGardenKnowledge(ctx context.Context, sel ast.SelectionSet, v *GardenKnowledge) graphql.Marshaler {
@@ -66911,6 +75566,14 @@ func (ec *executionContext) marshalNGardenPlace2ᚖcanopyᚋserverᚋinternalᚋ
 		return graphql.Null
 	}
 	return ec._GardenPlace(ctx, sel, v)
+}
+
+func (ec *executionContext) marshalNGardenWatch2ᚖcanopyᚋserverᚋinternalᚋtransportᚋgraphqlᚋgqlᚐGardenWatch(ctx context.Context, sel ast.SelectionSet, v *GardenWatch) graphql.Marshaler {
+	if v == nil {
+		graphql.AddInvalidNullError(ctx, "GardenWatch!")
+		return graphql.Null
+	}
+	return ec._GardenWatch(ctx, sel, v)
 }
 
 func (ec *executionContext) marshalNHypothesis2ᚕᚖcanopyᚋserverᚋinternalᚋtransportᚋgraphqlᚋgqlᚐHypothesisᚄ(ctx context.Context, sel ast.SelectionSet, v []*Hypothesis) graphql.Marshaler {
@@ -67173,6 +75836,16 @@ func (ec *executionContext) marshalNLocationSituation2ᚕcanopyᚋserverᚋinter
 	return ret
 }
 
+func (ec *executionContext) unmarshalNLookoutConfidence2canopyᚋserverᚋinternalᚋtransportᚋgraphqlᚋgqlᚐLookoutConfidence(ctx context.Context, v any) (LookoutConfidence, error) {
+	var res LookoutConfidence
+	err := res.UnmarshalGQL(v)
+	return res, graphql.ErrorOnPath(ctx, err)
+}
+
+func (ec *executionContext) marshalNLookoutConfidence2canopyᚋserverᚋinternalᚋtransportᚋgraphqlᚋgqlᚐLookoutConfidence(ctx context.Context, sel ast.SelectionSet, v LookoutConfidence) graphql.Marshaler {
+	return v
+}
+
 func (ec *executionContext) unmarshalNMarkNotificationReadInput2canopyᚋserverᚋinternalᚋtransportᚋgraphqlᚋgqlᚐMarkNotificationReadInput(ctx context.Context, v any) (MarkNotificationReadInput, error) {
 	res, err := ec.unmarshalInputMarkNotificationReadInput(ctx, v)
 	return res, graphql.ErrorOnPath(ctx, err)
@@ -67193,6 +75866,16 @@ func (ec *executionContext) unmarshalNMeasurementMethod2canopyᚋserverᚋintern
 }
 
 func (ec *executionContext) marshalNMeasurementMethod2canopyᚋserverᚋinternalᚋtransportᚋgraphqlᚋgqlᚐMeasurementMethod(ctx context.Context, sel ast.SelectionSet, v MeasurementMethod) graphql.Marshaler {
+	return v
+}
+
+func (ec *executionContext) unmarshalNMeasurementUnits2canopyᚋserverᚋinternalᚋtransportᚋgraphqlᚋgqlᚐMeasurementUnits(ctx context.Context, v any) (MeasurementUnits, error) {
+	var res MeasurementUnits
+	err := res.UnmarshalGQL(v)
+	return res, graphql.ErrorOnPath(ctx, err)
+}
+
+func (ec *executionContext) marshalNMeasurementUnits2canopyᚋserverᚋinternalᚋtransportᚋgraphqlᚋgqlᚐMeasurementUnits(ctx context.Context, sel ast.SelectionSet, v MeasurementUnits) graphql.Marshaler {
 	return v
 }
 
@@ -67372,6 +76055,40 @@ func (ec *executionContext) marshalNPageInfo2ᚖcanopyᚋserverᚋinternalᚋtra
 	return ec._PageInfo(ctx, sel, v)
 }
 
+func (ec *executionContext) marshalNPhotoCheck2ᚕᚖcanopyᚋserverᚋinternalᚋtransportᚋgraphqlᚋgqlᚐPhotoCheckᚄ(ctx context.Context, sel ast.SelectionSet, v []*PhotoCheck) graphql.Marshaler {
+	ret := graphql.MarshalSliceConcurrently(ctx, len(v), 0, false, func(ctx context.Context, i int) graphql.Marshaler {
+		fc := graphql.GetFieldContext(ctx)
+		fc.Result = &v[i]
+		return ec.marshalNPhotoCheck2ᚖcanopyᚋserverᚋinternalᚋtransportᚋgraphqlᚋgqlᚐPhotoCheck(ctx, sel, v[i])
+	})
+
+	for _, e := range ret {
+		if e == graphql.Null {
+			return graphql.Null
+		}
+	}
+
+	return ret
+}
+
+func (ec *executionContext) marshalNPhotoCheck2ᚖcanopyᚋserverᚋinternalᚋtransportᚋgraphqlᚋgqlᚐPhotoCheck(ctx context.Context, sel ast.SelectionSet, v *PhotoCheck) graphql.Marshaler {
+	if v == nil {
+		graphql.AddInvalidNullError(ctx, "PhotoCheck!")
+		return graphql.Null
+	}
+	return ec._PhotoCheck(ctx, sel, v)
+}
+
+func (ec *executionContext) unmarshalNPhotoCheckState2canopyᚋserverᚋinternalᚋtransportᚋgraphqlᚋgqlᚐPhotoCheckState(ctx context.Context, v any) (PhotoCheckState, error) {
+	var res PhotoCheckState
+	err := res.UnmarshalGQL(v)
+	return res, graphql.ErrorOnPath(ctx, err)
+}
+
+func (ec *executionContext) marshalNPhotoCheckState2canopyᚋserverᚋinternalᚋtransportᚋgraphqlᚋgqlᚐPhotoCheckState(ctx context.Context, sel ast.SelectionSet, v PhotoCheckState) graphql.Marshaler {
+	return v
+}
+
 func (ec *executionContext) unmarshalNPhotoDateSource2canopyᚋserverᚋinternalᚋtransportᚋgraphqlᚋgqlᚐPhotoDateSource(ctx context.Context, v any) (PhotoDateSource, error) {
 	var res PhotoDateSource
 	err := res.UnmarshalGQL(v)
@@ -67380,6 +76097,30 @@ func (ec *executionContext) unmarshalNPhotoDateSource2canopyᚋserverᚋinternal
 
 func (ec *executionContext) marshalNPhotoDateSource2canopyᚋserverᚋinternalᚋtransportᚋgraphqlᚋgqlᚐPhotoDateSource(ctx context.Context, sel ast.SelectionSet, v PhotoDateSource) graphql.Marshaler {
 	return v
+}
+
+func (ec *executionContext) marshalNPhotoLookout2ᚕᚖcanopyᚋserverᚋinternalᚋtransportᚋgraphqlᚋgqlᚐPhotoLookoutᚄ(ctx context.Context, sel ast.SelectionSet, v []*PhotoLookout) graphql.Marshaler {
+	ret := graphql.MarshalSliceConcurrently(ctx, len(v), 0, false, func(ctx context.Context, i int) graphql.Marshaler {
+		fc := graphql.GetFieldContext(ctx)
+		fc.Result = &v[i]
+		return ec.marshalNPhotoLookout2ᚖcanopyᚋserverᚋinternalᚋtransportᚋgraphqlᚋgqlᚐPhotoLookout(ctx, sel, v[i])
+	})
+
+	for _, e := range ret {
+		if e == graphql.Null {
+			return graphql.Null
+		}
+	}
+
+	return ret
+}
+
+func (ec *executionContext) marshalNPhotoLookout2ᚖcanopyᚋserverᚋinternalᚋtransportᚋgraphqlᚋgqlᚐPhotoLookout(ctx context.Context, sel ast.SelectionSet, v *PhotoLookout) graphql.Marshaler {
+	if v == nil {
+		graphql.AddInvalidNullError(ctx, "PhotoLookout!")
+		return graphql.Null
+	}
+	return ec._PhotoLookout(ctx, sel, v)
 }
 
 func (ec *executionContext) unmarshalNPhotoViewpoint2canopyᚋserverᚋinternalᚋtransportᚋgraphqlᚋgqlᚐPhotoViewpoint(ctx context.Context, v any) (PhotoViewpoint, error) {
@@ -68463,6 +77204,26 @@ func (ec *executionContext) unmarshalNSaveGardenKnowledgeSettingsInput2canopyᚋ
 	return res, graphql.ErrorOnPath(ctx, err)
 }
 
+func (ec *executionContext) unmarshalNSaveHomeAssistantInput2canopyᚋserverᚋinternalᚋtransportᚋgraphqlᚋgqlᚐSaveHomeAssistantInput(ctx context.Context, v any) (SaveHomeAssistantInput, error) {
+	res, err := ec.unmarshalInputSaveHomeAssistantInput(ctx, v)
+	return res, graphql.ErrorOnPath(ctx, err)
+}
+
+func (ec *executionContext) unmarshalNSavePlantWatchInput2canopyᚋserverᚋinternalᚋtransportᚋgraphqlᚋgqlᚐSavePlantWatchInput(ctx context.Context, v any) (SavePlantWatchInput, error) {
+	res, err := ec.unmarshalInputSavePlantWatchInput(ctx, v)
+	return res, graphql.ErrorOnPath(ctx, err)
+}
+
+func (ec *executionContext) unmarshalNSaveSoilSensorInput2canopyᚋserverᚋinternalᚋtransportᚋgraphqlᚋgqlᚐSaveSoilSensorInput(ctx context.Context, v any) (SaveSoilSensorInput, error) {
+	res, err := ec.unmarshalInputSaveSoilSensorInput(ctx, v)
+	return res, graphql.ErrorOnPath(ctx, err)
+}
+
+func (ec *executionContext) unmarshalNSaveWatchSettingsInput2canopyᚋserverᚋinternalᚋtransportᚋgraphqlᚋgqlᚐSaveWatchSettingsInput(ctx context.Context, v any) (SaveWatchSettingsInput, error) {
+	res, err := ec.unmarshalInputSaveWatchSettingsInput(ctx, v)
+	return res, graphql.ErrorOnPath(ctx, err)
+}
+
 func (ec *executionContext) unmarshalNSeasonHemisphere2canopyᚋserverᚋinternalᚋtransportᚋgraphqlᚋgqlᚐSeasonHemisphere(ctx context.Context, v any) (SeasonHemisphere, error) {
 	var res SeasonHemisphere
 	err := res.UnmarshalGQL(v)
@@ -68537,6 +77298,48 @@ func (ec *executionContext) marshalNSeasonalKind2canopyᚋserverᚋinternalᚋtr
 	return v
 }
 
+func (ec *executionContext) marshalNSensorSource2ᚕᚖcanopyᚋserverᚋinternalᚋtransportᚋgraphqlᚋgqlᚐSensorSourceᚄ(ctx context.Context, sel ast.SelectionSet, v []*SensorSource) graphql.Marshaler {
+	ret := graphql.MarshalSliceConcurrently(ctx, len(v), 0, false, func(ctx context.Context, i int) graphql.Marshaler {
+		fc := graphql.GetFieldContext(ctx)
+		fc.Result = &v[i]
+		return ec.marshalNSensorSource2ᚖcanopyᚋserverᚋinternalᚋtransportᚋgraphqlᚋgqlᚐSensorSource(ctx, sel, v[i])
+	})
+
+	for _, e := range ret {
+		if e == graphql.Null {
+			return graphql.Null
+		}
+	}
+
+	return ret
+}
+
+func (ec *executionContext) marshalNSensorSource2ᚖcanopyᚋserverᚋinternalᚋtransportᚋgraphqlᚋgqlᚐSensorSource(ctx context.Context, sel ast.SelectionSet, v *SensorSource) graphql.Marshaler {
+	if v == nil {
+		graphql.AddInvalidNullError(ctx, "SensorSource!")
+		return graphql.Null
+	}
+	return ec._SensorSource(ctx, sel, v)
+}
+
+func (ec *executionContext) unmarshalNSensorSourceKind2canopyᚋserverᚋinternalᚋtransportᚋgraphqlᚋgqlᚐSensorSourceKind(ctx context.Context, v any) (SensorSourceKind, error) {
+	var res SensorSourceKind
+	err := res.UnmarshalGQL(v)
+	return res, graphql.ErrorOnPath(ctx, err)
+}
+
+func (ec *executionContext) marshalNSensorSourceKind2canopyᚋserverᚋinternalᚋtransportᚋgraphqlᚋgqlᚐSensorSourceKind(ctx context.Context, sel ast.SelectionSet, v SensorSourceKind) graphql.Marshaler {
+	return v
+}
+
+func (ec *executionContext) marshalNSensorTokenPayload2ᚖcanopyᚋserverᚋinternalᚋtransportᚋgraphqlᚋgqlᚐSensorTokenPayload(ctx context.Context, sel ast.SelectionSet, v *SensorTokenPayload) graphql.Marshaler {
+	if v == nil {
+		graphql.AddInvalidNullError(ctx, "SensorTokenPayload!")
+		return graphql.Null
+	}
+	return ec._SensorTokenPayload(ctx, sel, v)
+}
+
 func (ec *executionContext) marshalNSession2ᚖcanopyᚋserverᚋinternalᚋtransportᚋgraphqlᚋgqlᚐSession(ctx context.Context, sel ast.SelectionSet, v *Session) graphql.Marshaler {
 	if v == nil {
 		graphql.AddInvalidNullError(ctx, "Session!")
@@ -68589,6 +77392,96 @@ func (ec *executionContext) marshalNSnapshotFreshness2canopyᚋserverᚋinternal
 func (ec *executionContext) unmarshalNSnoozeOccurrenceInput2canopyᚋserverᚋinternalᚋtransportᚋgraphqlᚋgqlᚐSnoozeOccurrenceInput(ctx context.Context, v any) (SnoozeOccurrenceInput, error) {
 	res, err := ec.unmarshalInputSnoozeOccurrenceInput(ctx, v)
 	return res, graphql.ErrorOnPath(ctx, err)
+}
+
+func (ec *executionContext) marshalNSoilDiscoveryPayload2ᚖcanopyᚋserverᚋinternalᚋtransportᚋgraphqlᚋgqlᚐSoilDiscoveryPayload(ctx context.Context, sel ast.SelectionSet, v *SoilDiscoveryPayload) graphql.Marshaler {
+	if v == nil {
+		graphql.AddInvalidNullError(ctx, "SoilDiscoveryPayload!")
+		return graphql.Null
+	}
+	return ec._SoilDiscoveryPayload(ctx, sel, v)
+}
+
+func (ec *executionContext) marshalNSoilPoint2ᚕᚖcanopyᚋserverᚋinternalᚋtransportᚋgraphqlᚋgqlᚐSoilPointᚄ(ctx context.Context, sel ast.SelectionSet, v []*SoilPoint) graphql.Marshaler {
+	ret := graphql.MarshalSliceConcurrently(ctx, len(v), 0, false, func(ctx context.Context, i int) graphql.Marshaler {
+		fc := graphql.GetFieldContext(ctx)
+		fc.Result = &v[i]
+		return ec.marshalNSoilPoint2ᚖcanopyᚋserverᚋinternalᚋtransportᚋgraphqlᚋgqlᚐSoilPoint(ctx, sel, v[i])
+	})
+
+	for _, e := range ret {
+		if e == graphql.Null {
+			return graphql.Null
+		}
+	}
+
+	return ret
+}
+
+func (ec *executionContext) marshalNSoilPoint2ᚖcanopyᚋserverᚋinternalᚋtransportᚋgraphqlᚋgqlᚐSoilPoint(ctx context.Context, sel ast.SelectionSet, v *SoilPoint) graphql.Marshaler {
+	if v == nil {
+		graphql.AddInvalidNullError(ctx, "SoilPoint!")
+		return graphql.Null
+	}
+	return ec._SoilPoint(ctx, sel, v)
+}
+
+func (ec *executionContext) marshalNSoilSensor2ᚕᚖcanopyᚋserverᚋinternalᚋtransportᚋgraphqlᚋgqlᚐSoilSensorᚄ(ctx context.Context, sel ast.SelectionSet, v []*SoilSensor) graphql.Marshaler {
+	ret := graphql.MarshalSliceConcurrently(ctx, len(v), 0, false, func(ctx context.Context, i int) graphql.Marshaler {
+		fc := graphql.GetFieldContext(ctx)
+		fc.Result = &v[i]
+		return ec.marshalNSoilSensor2ᚖcanopyᚋserverᚋinternalᚋtransportᚋgraphqlᚋgqlᚐSoilSensor(ctx, sel, v[i])
+	})
+
+	for _, e := range ret {
+		if e == graphql.Null {
+			return graphql.Null
+		}
+	}
+
+	return ret
+}
+
+func (ec *executionContext) marshalNSoilSensor2ᚖcanopyᚋserverᚋinternalᚋtransportᚋgraphqlᚋgqlᚐSoilSensor(ctx context.Context, sel ast.SelectionSet, v *SoilSensor) graphql.Marshaler {
+	if v == nil {
+		graphql.AddInvalidNullError(ctx, "SoilSensor!")
+		return graphql.Null
+	}
+	return ec._SoilSensor(ctx, sel, v)
+}
+
+func (ec *executionContext) marshalNSoilSensorCandidate2ᚕᚖcanopyᚋserverᚋinternalᚋtransportᚋgraphqlᚋgqlᚐSoilSensorCandidateᚄ(ctx context.Context, sel ast.SelectionSet, v []*SoilSensorCandidate) graphql.Marshaler {
+	ret := graphql.MarshalSliceConcurrently(ctx, len(v), 0, false, func(ctx context.Context, i int) graphql.Marshaler {
+		fc := graphql.GetFieldContext(ctx)
+		fc.Result = &v[i]
+		return ec.marshalNSoilSensorCandidate2ᚖcanopyᚋserverᚋinternalᚋtransportᚋgraphqlᚋgqlᚐSoilSensorCandidate(ctx, sel, v[i])
+	})
+
+	for _, e := range ret {
+		if e == graphql.Null {
+			return graphql.Null
+		}
+	}
+
+	return ret
+}
+
+func (ec *executionContext) marshalNSoilSensorCandidate2ᚖcanopyᚋserverᚋinternalᚋtransportᚋgraphqlᚋgqlᚐSoilSensorCandidate(ctx context.Context, sel ast.SelectionSet, v *SoilSensorCandidate) graphql.Marshaler {
+	if v == nil {
+		graphql.AddInvalidNullError(ctx, "SoilSensorCandidate!")
+		return graphql.Null
+	}
+	return ec._SoilSensorCandidate(ctx, sel, v)
+}
+
+func (ec *executionContext) unmarshalNSoilState2canopyᚋserverᚋinternalᚋtransportᚋgraphqlᚋgqlᚐSoilState(ctx context.Context, v any) (SoilState, error) {
+	var res SoilState
+	err := res.UnmarshalGQL(v)
+	return res, graphql.ErrorOnPath(ctx, err)
+}
+
+func (ec *executionContext) marshalNSoilState2canopyᚋserverᚋinternalᚋtransportᚋgraphqlᚋgqlᚐSoilState(ctx context.Context, sel ast.SelectionSet, v SoilState) graphql.Marshaler {
+	return v
 }
 
 func (ec *executionContext) marshalNSource2ᚕᚖcanopyᚋserverᚋinternalᚋtransportᚋgraphqlᚋgqlᚐSourceᚄ(ctx context.Context, sel ast.SelectionSet, v []*Source) graphql.Marshaler {
@@ -69022,6 +77915,142 @@ func (ec *executionContext) marshalNVoidRainPayload2ᚖcanopyᚋserverᚋinterna
 		return graphql.Null
 	}
 	return ec._VoidRainPayload(ctx, sel, v)
+}
+
+func (ec *executionContext) marshalNWatchDay2ᚕᚖcanopyᚋserverᚋinternalᚋtransportᚋgraphqlᚋgqlᚐWatchDayᚄ(ctx context.Context, sel ast.SelectionSet, v []*WatchDay) graphql.Marshaler {
+	ret := graphql.MarshalSliceConcurrently(ctx, len(v), 0, false, func(ctx context.Context, i int) graphql.Marshaler {
+		fc := graphql.GetFieldContext(ctx)
+		fc.Result = &v[i]
+		return ec.marshalNWatchDay2ᚖcanopyᚋserverᚋinternalᚋtransportᚋgraphqlᚋgqlᚐWatchDay(ctx, sel, v[i])
+	})
+
+	for _, e := range ret {
+		if e == graphql.Null {
+			return graphql.Null
+		}
+	}
+
+	return ret
+}
+
+func (ec *executionContext) marshalNWatchDay2ᚖcanopyᚋserverᚋinternalᚋtransportᚋgraphqlᚋgqlᚐWatchDay(ctx context.Context, sel ast.SelectionSet, v *WatchDay) graphql.Marshaler {
+	if v == nil {
+		graphql.AddInvalidNullError(ctx, "WatchDay!")
+		return graphql.Null
+	}
+	return ec._WatchDay(ctx, sel, v)
+}
+
+func (ec *executionContext) marshalNWatchPayload2ᚖcanopyᚋserverᚋinternalᚋtransportᚋgraphqlᚋgqlᚐWatchPayload(ctx context.Context, sel ast.SelectionSet, v *WatchPayload) graphql.Marshaler {
+	if v == nil {
+		graphql.AddInvalidNullError(ctx, "WatchPayload!")
+		return graphql.Null
+	}
+	return ec._WatchPayload(ctx, sel, v)
+}
+
+func (ec *executionContext) marshalNWatchSettings2ᚖcanopyᚋserverᚋinternalᚋtransportᚋgraphqlᚋgqlᚐWatchSettings(ctx context.Context, sel ast.SelectionSet, v *WatchSettings) graphql.Marshaler {
+	if v == nil {
+		graphql.AddInvalidNullError(ctx, "WatchSettings!")
+		return graphql.Null
+	}
+	return ec._WatchSettings(ctx, sel, v)
+}
+
+func (ec *executionContext) marshalNWatchSettingsPayload2ᚖcanopyᚋserverᚋinternalᚋtransportᚋgraphqlᚋgqlᚐWatchSettingsPayload(ctx context.Context, sel ast.SelectionSet, v *WatchSettingsPayload) graphql.Marshaler {
+	if v == nil {
+		graphql.AddInvalidNullError(ctx, "WatchSettingsPayload!")
+		return graphql.Null
+	}
+	return ec._WatchSettingsPayload(ctx, sel, v)
+}
+
+func (ec *executionContext) unmarshalNWatchSeverity2canopyᚋserverᚋinternalᚋtransportᚋgraphqlᚋgqlᚐWatchSeverity(ctx context.Context, v any) (WatchSeverity, error) {
+	var res WatchSeverity
+	err := res.UnmarshalGQL(v)
+	return res, graphql.ErrorOnPath(ctx, err)
+}
+
+func (ec *executionContext) marshalNWatchSeverity2canopyᚋserverᚋinternalᚋtransportᚋgraphqlᚋgqlᚐWatchSeverity(ctx context.Context, sel ast.SelectionSet, v WatchSeverity) graphql.Marshaler {
+	return v
+}
+
+func (ec *executionContext) marshalNWatchSignal2ᚕᚖcanopyᚋserverᚋinternalᚋtransportᚋgraphqlᚋgqlᚐWatchSignalᚄ(ctx context.Context, sel ast.SelectionSet, v []*WatchSignal) graphql.Marshaler {
+	ret := graphql.MarshalSliceConcurrently(ctx, len(v), 0, false, func(ctx context.Context, i int) graphql.Marshaler {
+		fc := graphql.GetFieldContext(ctx)
+		fc.Result = &v[i]
+		return ec.marshalNWatchSignal2ᚖcanopyᚋserverᚋinternalᚋtransportᚋgraphqlᚋgqlᚐWatchSignal(ctx, sel, v[i])
+	})
+
+	for _, e := range ret {
+		if e == graphql.Null {
+			return graphql.Null
+		}
+	}
+
+	return ret
+}
+
+func (ec *executionContext) marshalNWatchSignal2ᚖcanopyᚋserverᚋinternalᚋtransportᚋgraphqlᚋgqlᚐWatchSignal(ctx context.Context, sel ast.SelectionSet, v *WatchSignal) graphql.Marshaler {
+	if v == nil {
+		graphql.AddInvalidNullError(ctx, "WatchSignal!")
+		return graphql.Null
+	}
+	return ec._WatchSignal(ctx, sel, v)
+}
+
+func (ec *executionContext) unmarshalNWatchWeatherState2canopyᚋserverᚋinternalᚋtransportᚋgraphqlᚋgqlᚐWatchWeatherState(ctx context.Context, v any) (WatchWeatherState, error) {
+	var res WatchWeatherState
+	err := res.UnmarshalGQL(v)
+	return res, graphql.ErrorOnPath(ctx, err)
+}
+
+func (ec *executionContext) marshalNWatchWeatherState2canopyᚋserverᚋinternalᚋtransportᚋgraphqlᚋgqlᚐWatchWeatherState(ctx context.Context, sel ast.SelectionSet, v WatchWeatherState) graphql.Marshaler {
+	return v
+}
+
+func (ec *executionContext) unmarshalNWaterNeed2canopyᚋserverᚋinternalᚋtransportᚋgraphqlᚋgqlᚐWaterNeed(ctx context.Context, v any) (WaterNeed, error) {
+	var res WaterNeed
+	err := res.UnmarshalGQL(v)
+	return res, graphql.ErrorOnPath(ctx, err)
+}
+
+func (ec *executionContext) marshalNWaterNeed2canopyᚋserverᚋinternalᚋtransportᚋgraphqlᚋgqlᚐWaterNeed(ctx context.Context, sel ast.SelectionSet, v WaterNeed) graphql.Marshaler {
+	return v
+}
+
+func (ec *executionContext) unmarshalNWaterState2canopyᚋserverᚋinternalᚋtransportᚋgraphqlᚋgqlᚐWaterState(ctx context.Context, v any) (WaterState, error) {
+	var res WaterState
+	err := res.UnmarshalGQL(v)
+	return res, graphql.ErrorOnPath(ctx, err)
+}
+
+func (ec *executionContext) marshalNWaterState2canopyᚋserverᚋinternalᚋtransportᚋgraphqlᚋgqlᚐWaterState(ctx context.Context, sel ast.SelectionSet, v WaterState) graphql.Marshaler {
+	return v
+}
+
+func (ec *executionContext) marshalNWateringOutlook2ᚕᚖcanopyᚋserverᚋinternalᚋtransportᚋgraphqlᚋgqlᚐWateringOutlookᚄ(ctx context.Context, sel ast.SelectionSet, v []*WateringOutlook) graphql.Marshaler {
+	ret := graphql.MarshalSliceConcurrently(ctx, len(v), 0, false, func(ctx context.Context, i int) graphql.Marshaler {
+		fc := graphql.GetFieldContext(ctx)
+		fc.Result = &v[i]
+		return ec.marshalNWateringOutlook2ᚖcanopyᚋserverᚋinternalᚋtransportᚋgraphqlᚋgqlᚐWateringOutlook(ctx, sel, v[i])
+	})
+
+	for _, e := range ret {
+		if e == graphql.Null {
+			return graphql.Null
+		}
+	}
+
+	return ret
+}
+
+func (ec *executionContext) marshalNWateringOutlook2ᚖcanopyᚋserverᚋinternalᚋtransportᚋgraphqlᚋgqlᚐWateringOutlook(ctx context.Context, sel ast.SelectionSet, v *WateringOutlook) graphql.Marshaler {
+	if v == nil {
+		graphql.AddInvalidNullError(ctx, "WateringOutlook!")
+		return graphql.Null
+	}
+	return ec._WateringOutlook(ctx, sel, v)
 }
 
 func (ec *executionContext) unmarshalNWeatherSensitivity2canopyᚋserverᚋinternalᚋtransportᚋgraphqlᚋgqlᚐWeatherSensitivity(ctx context.Context, v any) (WeatherSensitivity, error) {
@@ -69556,11 +78585,51 @@ func (ec *executionContext) marshalOExportJob2ᚖcanopyᚋserverᚋinternalᚋtr
 	return ec._ExportJob(ctx, sel, v)
 }
 
+func (ec *executionContext) unmarshalOFloat2ᚖfloat64(ctx context.Context, v any) (*float64, error) {
+	if v == nil {
+		return nil, nil
+	}
+	res, err := graphql.UnmarshalFloatContext(ctx, v)
+	return &res, graphql.ErrorOnPath(ctx, err)
+}
+
+func (ec *executionContext) marshalOFloat2ᚖfloat64(ctx context.Context, sel ast.SelectionSet, v *float64) graphql.Marshaler {
+	if v == nil {
+		return graphql.Null
+	}
+	_ = sel
+	res := graphql.MarshalFloatContext(*v)
+	return graphql.WrapContextMarshaler(ctx, res)
+}
+
+func (ec *executionContext) marshalOGardenBrief2ᚖcanopyᚋserverᚋinternalᚋtransportᚋgraphqlᚋgqlᚐGardenBrief(ctx context.Context, sel ast.SelectionSet, v *GardenBrief) graphql.Marshaler {
+	if v == nil {
+		return graphql.Null
+	}
+	return ec._GardenBrief(ctx, sel, v)
+}
+
 func (ec *executionContext) marshalOGardenKnowledgeSettings2ᚖcanopyᚋserverᚋinternalᚋtransportᚋgraphqlᚋgqlᚐGardenKnowledgeSettings(ctx context.Context, sel ast.SelectionSet, v *GardenKnowledgeSettings) graphql.Marshaler {
 	if v == nil {
 		return graphql.Null
 	}
 	return ec._GardenKnowledgeSettings(ctx, sel, v)
+}
+
+func (ec *executionContext) unmarshalOGardenSeason2ᚖcanopyᚋserverᚋinternalᚋtransportᚋgraphqlᚋgqlᚐGardenSeason(ctx context.Context, v any) (*GardenSeason, error) {
+	if v == nil {
+		return nil, nil
+	}
+	var res = new(GardenSeason)
+	err := res.UnmarshalGQL(v)
+	return res, graphql.ErrorOnPath(ctx, err)
+}
+
+func (ec *executionContext) marshalOGardenSeason2ᚖcanopyᚋserverᚋinternalᚋtransportᚋgraphqlᚋgqlᚐGardenSeason(ctx context.Context, sel ast.SelectionSet, v *GardenSeason) graphql.Marshaler {
+	if v == nil {
+		return graphql.Null
+	}
+	return v
 }
 
 func (ec *executionContext) unmarshalOID2ᚕstringᚄ(ctx context.Context, v any) ([]string, error) {
@@ -69831,6 +78900,22 @@ func (ec *executionContext) unmarshalOPhotoDateSource2ᚖcanopyᚋserverᚋinter
 }
 
 func (ec *executionContext) marshalOPhotoDateSource2ᚖcanopyᚋserverᚋinternalᚋtransportᚋgraphqlᚋgqlᚐPhotoDateSource(ctx context.Context, sel ast.SelectionSet, v *PhotoDateSource) graphql.Marshaler {
+	if v == nil {
+		return graphql.Null
+	}
+	return v
+}
+
+func (ec *executionContext) unmarshalOPhotoVerdict2ᚖcanopyᚋserverᚋinternalᚋtransportᚋgraphqlᚋgqlᚐPhotoVerdict(ctx context.Context, v any) (*PhotoVerdict, error) {
+	if v == nil {
+		return nil, nil
+	}
+	var res = new(PhotoVerdict)
+	err := res.UnmarshalGQL(v)
+	return res, graphql.ErrorOnPath(ctx, err)
+}
+
+func (ec *executionContext) marshalOPhotoVerdict2ᚖcanopyᚋserverᚋinternalᚋtransportᚋgraphqlᚋgqlᚐPhotoVerdict(ctx context.Context, sel ast.SelectionSet, v *PhotoVerdict) graphql.Marshaler {
 	if v == nil {
 		return graphql.Null
 	}
@@ -70565,6 +79650,29 @@ func (ec *executionContext) unmarshalOUnit2ᚖcanopyᚋserverᚋinternalᚋtrans
 }
 
 func (ec *executionContext) marshalOUnit2ᚖcanopyᚋserverᚋinternalᚋtransportᚋgraphqlᚋgqlᚐUnit(ctx context.Context, sel ast.SelectionSet, v *Unit) graphql.Marshaler {
+	if v == nil {
+		return graphql.Null
+	}
+	return v
+}
+
+func (ec *executionContext) marshalOWatchSettings2ᚖcanopyᚋserverᚋinternalᚋtransportᚋgraphqlᚋgqlᚐWatchSettings(ctx context.Context, sel ast.SelectionSet, v *WatchSettings) graphql.Marshaler {
+	if v == nil {
+		return graphql.Null
+	}
+	return ec._WatchSettings(ctx, sel, v)
+}
+
+func (ec *executionContext) unmarshalOWaterNeed2ᚖcanopyᚋserverᚋinternalᚋtransportᚋgraphqlᚋgqlᚐWaterNeed(ctx context.Context, v any) (*WaterNeed, error) {
+	if v == nil {
+		return nil, nil
+	}
+	var res = new(WaterNeed)
+	err := res.UnmarshalGQL(v)
+	return res, graphql.ErrorOnPath(ctx, err)
+}
+
+func (ec *executionContext) marshalOWaterNeed2ᚖcanopyᚋserverᚋinternalᚋtransportᚋgraphqlᚋgqlᚐWaterNeed(ctx context.Context, sel ast.SelectionSet, v *WaterNeed) graphql.Marshaler {
 	if v == nil {
 		return graphql.Null
 	}

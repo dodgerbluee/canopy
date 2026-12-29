@@ -1,0 +1,46 @@
+fragment PhotoCheckFields on PhotoCheck {
+ id plantId plantName photoId assetId state verdict headline observations changes lookouts { text confidence } nextStep compared dismissed model error createdAt
+}
+fragment SoilSensorFields on SoilSensor {
+ id name source plantId plantName locationId locationName dryBelow wetAbove dryLine wetLine state moisturePct observedAt changePerDay daysToDry lastWettedAt lowBattery revision
+}
+fragment WatchSettingsFields on WatchSettings {
+ photoChecks dailyBrief photoChecksActive dailyBriefActive photoUnavailableReason briefUnavailableReason photoModelLocal briefModelLocal photoModel briefModel alerts units frostC heatC windKmh revision
+}
+query GardenWatch {
+ gardenWatch {
+  today timezone area season seasonNote weatherState weatherFetchedAt waterBalanceMm
+  days { day forecast highC lowC rainMm rainChance et0Mm windKmh }
+  signals { key kind severity title detail day plantIds sensorId }
+  watering { plantId plantName state reason sensorId nextCheck waterNeed waterNeedChoice frostTender frostTenderChoice settingsRevision }
+  sensors { ...SoilSensorFields }
+  brief { id day headline summary lookouts { title why action severity signalKeys plantIds } trends { text signalKeys } model createdAt wateredSince }
+  briefPending briefError
+  photoChecks { ...PhotoCheckFields }
+  settings { ...WatchSettingsFields }
+ }
+}
+query SoilSeries($sensorId:ID!,$days:Int!) { soilSeries(sensorId:$sensorId,days:$days) { at pct } }
+query PhotoChecks($plantId:ID!) { photoChecks(plantId:$plantId) { ...PhotoCheckFields } }
+query SensorSources { sensorSources { kind baseUrl hasCredential hasToken certificateFingerprint enabled lastAttemptAt lastSuccessAt lastError removedChannels revision } }
+mutation SaveWatchSettings($input:SaveWatchSettingsInput!) {
+ saveWatchSettings(input:$input) { settings { ...WatchSettingsFields } problems { code field message currentRevision } }
+}
+mutation SavePlantWatch($input:SavePlantWatchInput!) { savePlantWatch(input:$input) { ok problems { code field message currentRevision } } }
+mutation SaveHomeAssistant($input:SaveHomeAssistantInput!) {
+ saveHomeAssistant(input:$input) { sensors { entityId name moisturePct added likelySoil } problems { code field message currentRevision } }
+}
+mutation DiscoverSoilSensors { discoverSoilSensors { sensors { entityId name moisturePct added likelySoil } problems { code field message currentRevision } } }
+mutation AddSoilSensors($entityIds:[String!]!) { addSoilSensors(entityIds:$entityIds) { ok problems { code field message currentRevision } } }
+mutation SaveSoilSensor($input:SaveSoilSensorInput!) { saveSoilSensor(input:$input) { ok problems { code field message currentRevision } } }
+mutation RemoveSoilSensor($id:ID!) { removeSoilSensor(id:$id) { ok problems { code field message currentRevision } } }
+mutation RestoreSoilChannel($channel:String!) { restoreSoilChannel(channel:$channel) { ok problems { code field message currentRevision } } }
+mutation RemoveSensorSource($kind:SensorSourceKind!) { removeSensorSource(kind:$kind) { ok problems { code field message currentRevision } } }
+mutation RotateSensorToken($kind:SensorSourceKind!) { rotateSensorToken(kind:$kind) { token problems { code field message currentRevision } } }
+mutation RequestPhotoCheck($photoId:ID!) { requestPhotoCheck(photoId:$photoId) { ok problems { code field message currentRevision } } }
+mutation DismissPhotoCheck($id:ID!) { dismissPhotoCheck(id:$id) { ok problems { code field message currentRevision } } }
+mutation RequestGardenBrief { requestGardenBrief { ok problems { code field message currentRevision } } }
+mutation ChatGarden($question:String!,$history:[ChatTurnInput!]!,$photoId:ID) {
+ chatGarden(question:$question,history:$history,photoId:$photoId) { answer sources { key text url } plantIds problems { code field message currentRevision } }
+}
+mutation DiscoverAIModels($input:SaveAIConnectionInput!) { discoverAIModels(input:$input) { models problems { code field message currentRevision } } }

@@ -145,14 +145,14 @@ describe('ComparePhotos', () => {
     current = { a: 'ph1', b: 'ph2' };
     params$.next(toMap(current));
     const f = await render();
-    expect(text(f)).toContain('May 1');
-    expect(text(f)).toContain('Aug 9');
+    expect(text(f)).toContain('May 1, 2026');
+    expect(text(f)).toContain('Aug 9, 2026');
     expect(text(f)).toContain('Owner-stated date');
     expect(text(f)).toContain('Upload date — not capture date');
     const alts = Array.from((f.nativeElement as HTMLElement).querySelectorAll('img')).map((i) =>
       i.getAttribute('alt'),
     );
-    expect(alts).toEqual(['Photo from May 1', 'Photo from Aug 9']);
+    expect(alts).toEqual(['Photo from May 1, 2026', 'Photo from Aug 9, 2026']);
   });
 
   it('no growth percentage is ever rendered', async () => {
@@ -206,8 +206,8 @@ describe('ComparePhotos', () => {
     rightBtns[1].click(); // ph2 → right
     await flush();
     f.detectChanges();
-    expect(text(f)).toContain('May 1');
-    expect(text(f)).toContain('Aug 9');
+    expect(text(f)).toContain('May 1, 2026');
+    expect(text(f)).toContain('Aug 9, 2026');
     btn(f, 'Change selection').click();
     await flush();
     f.detectChanges();
@@ -225,7 +225,7 @@ describe('ComparePhotos', () => {
     const alts = Array.from((f.nativeElement as HTMLElement).querySelectorAll('img')).map((i) =>
       i.getAttribute('alt'),
     );
-    expect(alts).toEqual(['Photo from Aug 9', 'Photo from May 1']);
+    expect(alts).toEqual(['Photo from Aug 9, 2026', 'Photo from May 1, 2026']);
   });
 
   it('overlay slider is keyboard-driven: range input moves the wipe', async () => {

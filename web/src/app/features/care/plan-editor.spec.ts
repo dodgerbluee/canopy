@@ -278,7 +278,7 @@ describe('CarePlanEditor', () => {
     const text = panelText(fixture);
     expect(text).toContain('2026-11-05 · 2026-11-12 · 2026-11-19 · 2026-11-26 · 2026-12-03');
     expect(text).not.toContain('2026-12-10'); // capped at five
-    expect(text).toContain('Saving cancels 1 open occurrence(s): water on 2026-11-08');
+    expect(text).toContain('Saving cancels 1 open occurrence(s): Water on 2026-11-08');
     const pv = gqlCalls().find((c) => c.op === 'PreviewCarePlan');
     expect(pv!.vars['input']).toMatchObject({
       plantId: 'pl-1',
@@ -416,9 +416,9 @@ describe('CarePlanEditor', () => {
     const text = panelText(fixture);
     expect(text).toContain('Profile upgrade available');
     expect(text).toContain('v2 → v3');
-    expect(text).toContain('Adds feed');
+    expect(text).toContain('Adds Feed');
     expect(text).toContain(
-      'water: Every 7 days (from plan start) → Every 5 days (from plan start)',
+      'Water: Every 7 days (from plan start) → Every 5 days (from plan start)',
     );
 
     buttons(panel(fixture), 'Apply v3')[0].click();

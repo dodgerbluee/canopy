@@ -1,6 +1,13 @@
 -- name: InsertPlantContext :one
+-- The caller's "now" comes from the application's clock, and readers compare
+-- with the database's. A context up to a minute ahead is clock difference,
+-- so it starts now; otherwise it would be missing until the database caught up.
 INSERT INTO plant_contexts (id, workspace_id, plant_id, effective_from, location_id, placement, pot_volume_liters, medium_note, light_note)
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
+VALUES (sqlc.arg('id'), sqlc.arg('workspace_id'), sqlc.arg('plant_id'),
+  CASE WHEN sqlc.arg('effective_from')::timestamptz <= clock_timestamp() + interval '1 minute'
+    THEN LEAST(sqlc.arg('effective_from')::timestamptz, clock_timestamp())
+    ELSE sqlc.arg('effective_from')::timestamptz END,
+  sqlc.narg('location_id'), sqlc.arg('placement'), sqlc.narg('pot_volume_liters'), sqlc.narg('medium_note'), sqlc.narg('light_note'))
 RETURNING *;
 
 -- name: GetCurrentContext :one

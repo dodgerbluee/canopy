@@ -24,7 +24,7 @@ test('empty installation → administrator → member access → account control
   await page.locator('.garden-preferences summary').click();
   await page.getByLabel('Timezone', { exact: true }).fill('America/Chicago');
   await page.getByRole('button', { name: 'Create account' }).click();
-  await expect(page.getByRole('heading', { name: 'Your garden, at a glance.' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Your garden today' })).toBeVisible();
   await page.goto('/settings');
   const account = page.locator('[aria-labelledby="account-heading"]');
   await expect(account.getByText('People in your garden', { exact: true })).toBeVisible();
@@ -72,7 +72,7 @@ test('empty installation → administrator → member access → account control
   await page.getByLabel('Username', { exact: true }).fill('helper');
   await page.getByLabel('Password', { exact: true }).fill(MEMBER_PASSWORD);
   await page.getByRole('button', { name: 'Sign in', exact: true }).click();
-  await expect(page.getByRole('heading', { name: 'Your garden, at a glance.' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Your garden today' })).toBeVisible();
   await page.goto('/settings');
   await expect(account.getByText('Garden helper', { exact: true })).toBeVisible();
   await expect(account.getByText('People in your garden', { exact: true })).toHaveCount(0);

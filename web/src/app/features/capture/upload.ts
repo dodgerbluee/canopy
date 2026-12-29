@@ -89,7 +89,7 @@ export function putBytes(
         ok: false,
         code: 'NETWORK',
         message:
-          'Connection lost mid-upload. The reservation stays open; retry restarts from byte zero.',
+          'The connection dropped during the upload. Try again to send the photo from the start.',
       }),
     );
     xhr.send(body);
@@ -103,6 +103,10 @@ type Mutate = typeof GraphQLClient.prototype.mutate;
 export class Uploader {
   private readonly gql = inject(GraphQLClient);
   private readonly session = inject(SessionService);
+
+  /** Uploads some queue in this tab is looking after. A second queue lists the
+   * server's pending uploads and must not take these over. */
+  readonly claimed = new Set<string>();
 
   /** Test seam: specs replace the GraphQL transport; production uses the app client. */
   mutate: Mutate = (doc, vars, signal) => this.gql.mutate(doc, vars, signal);

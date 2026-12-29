@@ -3,6 +3,7 @@ import { provideRouter } from '@angular/router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { GraphQLClient } from '../../core/graphql/client';
 import { AiStatusPanel } from './ai-status';
+import { SaveAIConnectionDocument, SaveAIFeatureBindingsDocument } from '@canopy/contracts';
 import type {
   AIConnectionSettingsFieldsFragment,
   AIConnectionFieldsFragment,
@@ -188,5 +189,113 @@ describe('AI connection settings', () => {
     expect(c.data()?.bindings[0].mode).toBe('DISABLED');
     expect(c.deleting()).toBeNull();
     expect(c.bindingLabel('GARDEN')).toBe('Off');
+  });
+  it('lists models from the drafted endpoint and preselects the first offered', async () => {
+    const f = await render(),
+      c = f.componentInstance;
+    c.edit();
+    c.draft.endpoint = 'http://192.168.1.9:11434/v1/';
+    c.draft.deploymentLocal = true;
+    mutate.mockResolvedValue(
+      ok({ discoverAIModels: { models: ['qwen4:35b', 'other'], problems: [] } }),
+    );
+    await c.findModels();
+    expect(mutate.mock.calls[0][1].input).toMatchObject({
+      endpoint: 'http://192.168.1.9:11434/v1',
+      deploymentLocal: true,
+    });
+    expect(c.models()).toEqual(['qwen4:35b', 'other']);
+    expect(c.draft.model).toBe('qwen4:35b');
+    expect(c.draft.name).toBe('qwen4:35b');
+  });
+  it('explains a failed model search and keeps the draft', async () => {
+    const f = await render(),
+      c = f.componentInstance;
+    c.edit();
+    c.draft.model = 'typed-by-hand';
+    mutate.mockResolvedValue(
+      ok({ discoverAIModels: { models: [], problems: [{ message: 'No model list here.' }] } }),
+    );
+    await c.findModels();
+    expect(c.findError()).toBe('No model list here.');
+    expect(c.formError()).toBe('');
+    expect(c.draft.model).toBe('typed-by-hand');
+  });
+  it('puts a failed model search beside its button, focused, and offers home servers first', async () => {
+    const f = await render(),
+      c = f.componentInstance;
+    document.body.append(f.nativeElement);
+    c.edit();
+    f.detectChanges();
+    const names = c.examples.map((e) => e.name);
+    expect(names.slice(0, 3)).toEqual(['Ollama', 'LM Studio', 'vLLM']);
+    c.useExample(c.examples[0]);
+    expect(c.draft).toMatchObject({
+      endpoint: 'http://host.docker.internal:11434/v1',
+      deploymentLocal: true,
+      protocol: 'OPENAI_COMPATIBLE',
+    });
+    mutate.mockResolvedValue(
+      ok({ discoverAIModels: { models: [], problems: [{ message: 'No answer.' }] } }),
+    );
+    await c.findModels();
+    f.detectChanges();
+    await f.whenStable();
+    const box = document.querySelector('.find-error')!;
+    expect(box.getAttribute('role')).toBe('alert');
+    expect(box.closest('.find-models')).not.toBeNull();
+    expect(document.activeElement).toBe(box);
+    c.useExample(c.examples.find((e) => e.name === 'Anthropic')!);
+    expect(c.draft).toMatchObject({ protocol: 'ANTHROPIC', deploymentLocal: false });
+    expect(c.findError()).toBe('');
+    f.nativeElement.remove();
+  });
+  const bindings = () =>
+    mutate.mock.calls.filter((c) => c[0] === SaveAIFeatureBindingsDocument).map((c) => c[1].input);
+  async function saveNew(over: Partial<typeof connection>, defaults: unknown[] = [], use = true) {
+    query.mockResolvedValue(
+      ok({ aiConnections: { ...structuredClone(settings), deploymentDefaults: defaults } }),
+    );
+    mutate.mockImplementation(async (doc: unknown) =>
+      doc === SaveAIConnectionDocument
+        ? ok({ saveAIConnection: { connection: { ...connection, ...over }, problems: [] } })
+        : ok({ saveAIFeatureBindings: { settings, problems: [] } }),
+    );
+    const c = (await render()).componentInstance;
+    c.edit();
+    Object.assign(c.draft, { name: 'Qwen4', model: 'qwen4', endpoint: 'http://10.0.0.2/v1' }, over);
+    c.useNow = use;
+    await c.save();
+    return c;
+  }
+  it('puts a first local connection to work for every idle feature it can serve', async () => {
+    const c = await saveNew({ deploymentLocal: true, supportsVision: true });
+    expect(bindings()[0].map((b: { feature: string }) => b.feature)).toEqual(['GARDEN', 'VISION']);
+    expect(bindings()[0][0]).toMatchObject({ mode: 'CONNECTION', connectionId: connection.id });
+    expect(c.notice()).toContain('in use for');
+  });
+  it('gives a text-only model no photos and leaves served features alone', async () => {
+    await saveNew({ deploymentLocal: true, supportsVision: false });
+    expect(bindings()[0].map((b: { feature: string }) => b.feature)).toEqual(['GARDEN']);
+    mutate.mockClear();
+    TestBed.resetTestingModule();
+    TestBed.configureTestingModule({
+      providers: [provideRouter([]), { provide: GraphQLClient, useValue: { query, mutate } }],
+    });
+    await saveNew(
+      { deploymentLocal: true, supportsVision: false },
+      settings.deploymentDefaults as unknown[],
+    );
+    expect(bindings()).toEqual([]);
+  });
+  it('never assigns a hosted model without consent, or any model when declined', async () => {
+    const c = await saveNew({ deploymentLocal: false, externalConsent: false });
+    expect(bindings()).toEqual([]);
+    expect(c.notice()).toContain('Choose connections');
+    c.edit();
+    c.draft.deploymentLocal = true;
+    c.useNow = false;
+    await c.save();
+    expect(bindings()).toEqual([]);
   });
 });

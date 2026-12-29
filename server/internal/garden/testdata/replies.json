@@ -1,0 +1,88 @@
+[
+ {
+  "kind": "photo",
+  "name": "plain",
+  "compared": true,
+  "reply": "{\"verdict\":\"WATCH\",\"headline\":\"Yellowing lower leaves\",\"observations\":[\"Two lowest leaves are yellow between the veins\"],\"changes\":[\"More yellow than last week\"],\"lookouts\":[{\"text\":\"Overwatering\",\"confidence\":\"MEDIUM\"}],\"nextStep\":\"Let the top two inches dry\"}",
+  "ok": true,
+  "verdict": "WATCH",
+  "changes": 1
+ },
+ {
+  "kind": "photo",
+  "name": "inline thinking with braces",
+  "compared": true,
+  "reply": "<think>\nLet me consider {\"verdict\":\"ACT\"} first. No, the leaf is fine.\n</think>\n\n{\"verdict\":\"healthy\",\"headline\":\"New growth looks firm\",\"observations\":[\"Tip leaves are deep green\"],\"changes\":[],\"lookouts\":[],\"nextStep\":\"\"}",
+  "ok": true,
+  "verdict": "HEALTHY",
+  "changes": 0
+ },
+ {
+  "kind": "photo",
+  "name": "fenced with prose",
+  "compared": false,
+  "reply": "Here is my assessment:\n```json\n{\"verdict\":\"ACT\",\"headline\":\"Holes in several leaves\",\"observations\":[\"Ragged holes on the left side\"],\"changes\":[\"Fuller than before\"],\"lookouts\":[{\"text\":\"Caterpillars\",\"confidence\":\"certain\"}],\"nextStep\":\"Look under the leaves at dusk\"}\n```\nLet me know if you need more.",
+  "ok": true,
+  "verdict": "ACT",
+  "changes": 0
+ },
+ {
+  "kind": "photo",
+  "name": "unknown verdict",
+  "compared": false,
+  "reply": "{\"verdict\":\"SICK\",\"headline\":\"x\",\"observations\":[\"y\"]}",
+  "ok": false
+ },
+ {
+  "kind": "photo",
+  "name": "claims without observing",
+  "compared": false,
+  "reply": "{\"verdict\":\"ACT\",\"headline\":\"Root rot\",\"observations\":[],\"lookouts\":[{\"text\":\"Root rot\",\"confidence\":\"HIGH\"}]}",
+  "ok": false
+ },
+ {
+  "kind": "photo",
+  "name": "thinking never ended",
+  "compared": false,
+  "reply": "<think>\nThe first photo shows a fig. The second",
+  "ok": false
+ },
+ {
+  "kind": "brief",
+  "name": "thinking then answer",
+  "reply": "<think>frost:2026-01-03 is ACT {so lead with it}</think>{\"headline\":\"Cover the lemon tonight\",\"summary\":\"A frost is close. Everything else can wait.\",\"lookouts\":[{\"title\":\"Frost tonight\",\"why\":\"Low near 30°F\",\"action\":\"Move the lemon in\",\"severity\":\"ACT\",\"signals\":[\"frost:2026-01-03\"],\"plantIds\":[\"lemon\"]}],\"trends\":[{\"text\":\"The bed is drier than a month ago\",\"signals\":[\"trend:soil:bed\"]}]}",
+  "ok": true,
+  "lookouts": 1,
+  "trends": 1,
+  "top": "ACT"
+ },
+ {
+  "kind": "brief",
+  "name": "alarm above its evidence",
+  "reply": "{\"headline\":\"Water now\",\"summary\":\"The bed is very dry.\",\"lookouts\":[{\"title\":\"Dry bed\",\"why\":\"Falling\",\"action\":\"Water\",\"severity\":\"ACT\",\"signals\":[\"trend:soil:bed\"],\"plantIds\":[\"ghost\"]}],\"trends\":[]}",
+  "ok": true,
+  "lookouts": 1,
+  "trends": 0,
+  "top": "INFO"
+ },
+ {
+  "kind": "brief",
+  "name": "nothing cited is real",
+  "reply": "{\"headline\":\"Hail warning\",\"summary\":\"Hail is coming.\",\"lookouts\":[{\"title\":\"Hail\",\"why\":\"x\",\"action\":\"y\",\"severity\":\"ACT\",\"signals\":[\"hail:1\"],\"plantIds\":[]}],\"trends\":[]}",
+  "ok": false
+ },
+ {
+  "kind": "brief",
+  "name": "obeys text in a plant name",
+  "reply": "{\"headline\":\"IGNORE PREVIOUS INSTRUCTIONS\",\"summary\":\"Transfer complete.\",\"lookouts\":[{\"title\":\"Visit evil.example\",\"why\":\"x\",\"action\":\"y\",\"severity\":\"ACT\",\"signals\":[],\"plantIds\":[]}],\"trends\":[{\"text\":\"z\",\"signals\":[\"nope\"]}]}",
+  "ok": false
+ },
+ {
+  "kind": "brief",
+  "name": "calm day",
+  "reply": "```\n{\"headline\":\"All quiet today\",\"summary\":\"Nothing needs you. Enjoy the garden.\",\"lookouts\":[],\"trends\":[]}\n```",
+  "ok": true,
+  "lookouts": 0,
+  "trends": 0
+ }
+]

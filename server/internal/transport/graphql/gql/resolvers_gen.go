@@ -324,6 +324,81 @@ func (r *mutationResolver) MarkNotificationRead(ctx context.Context, input MarkN
 	panic("not implemented")
 }
 
+// SaveWatchSettings is the resolver for the saveWatchSettings field.
+func (r *mutationResolver) SaveWatchSettings(ctx context.Context, input SaveWatchSettingsInput) (*WatchSettingsPayload, error) {
+	panic("not implemented")
+}
+
+// SavePlantWatch is the resolver for the savePlantWatch field.
+func (r *mutationResolver) SavePlantWatch(ctx context.Context, input SavePlantWatchInput) (*WatchPayload, error) {
+	panic("not implemented")
+}
+
+// SaveHomeAssistant is the resolver for the saveHomeAssistant field.
+func (r *mutationResolver) SaveHomeAssistant(ctx context.Context, input SaveHomeAssistantInput) (*SoilDiscoveryPayload, error) {
+	panic("not implemented")
+}
+
+// DiscoverSoilSensors is the resolver for the discoverSoilSensors field.
+func (r *mutationResolver) DiscoverSoilSensors(ctx context.Context) (*SoilDiscoveryPayload, error) {
+	panic("not implemented")
+}
+
+// AddSoilSensors is the resolver for the addSoilSensors field.
+func (r *mutationResolver) AddSoilSensors(ctx context.Context, entityIds []string) (*WatchPayload, error) {
+	panic("not implemented")
+}
+
+// SaveSoilSensor is the resolver for the saveSoilSensor field.
+func (r *mutationResolver) SaveSoilSensor(ctx context.Context, input SaveSoilSensorInput) (*WatchPayload, error) {
+	panic("not implemented")
+}
+
+// RemoveSoilSensor is the resolver for the removeSoilSensor field.
+func (r *mutationResolver) RemoveSoilSensor(ctx context.Context, id string) (*WatchPayload, error) {
+	panic("not implemented")
+}
+
+// RestoreSoilChannel is the resolver for the restoreSoilChannel field.
+func (r *mutationResolver) RestoreSoilChannel(ctx context.Context, channel string) (*WatchPayload, error) {
+	panic("not implemented")
+}
+
+// RemoveSensorSource is the resolver for the removeSensorSource field.
+func (r *mutationResolver) RemoveSensorSource(ctx context.Context, kind SensorSourceKind) (*WatchPayload, error) {
+	panic("not implemented")
+}
+
+// RotateSensorToken is the resolver for the rotateSensorToken field.
+func (r *mutationResolver) RotateSensorToken(ctx context.Context, kind SensorSourceKind) (*SensorTokenPayload, error) {
+	panic("not implemented")
+}
+
+// RequestPhotoCheck is the resolver for the requestPhotoCheck field.
+func (r *mutationResolver) RequestPhotoCheck(ctx context.Context, photoID string) (*WatchPayload, error) {
+	panic("not implemented")
+}
+
+// DismissPhotoCheck is the resolver for the dismissPhotoCheck field.
+func (r *mutationResolver) DismissPhotoCheck(ctx context.Context, id string) (*WatchPayload, error) {
+	panic("not implemented")
+}
+
+// RequestGardenBrief is the resolver for the requestGardenBrief field.
+func (r *mutationResolver) RequestGardenBrief(ctx context.Context) (*WatchPayload, error) {
+	panic("not implemented")
+}
+
+// ChatGarden is the resolver for the chatGarden field.
+func (r *mutationResolver) ChatGarden(ctx context.Context, question string, history []*ChatTurnInput, photoID *string) (*GardenChatPayload, error) {
+	panic("not implemented")
+}
+
+// DiscoverAIModels is the resolver for the discoverAIModels field.
+func (r *mutationResolver) DiscoverAIModels(ctx context.Context, input SaveAIConnectionInput) (*AIModelsPayload, error) {
+	panic("not implemented")
+}
+
 // SaveGardenKnowledgeSettings is the resolver for the saveGardenKnowledgeSettings field.
 func (r *mutationResolver) SaveGardenKnowledgeSettings(ctx context.Context, input SaveGardenKnowledgeSettingsInput, clientMutationID *string) (*GardenKnowledgeSettingsPayload, error) {
 	panic("not implemented")
@@ -526,6 +601,26 @@ func (r *queryResolver) PreviewCarePlan(ctx context.Context, input PreviewCarePl
 
 // Notifications is the resolver for the notifications field.
 func (r *queryResolver) Notifications(ctx context.Context, unreadOnly *bool, first *int, after *string) (*NotificationConnection, error) {
+	panic("not implemented")
+}
+
+// GardenWatch is the resolver for the gardenWatch field.
+func (r *queryResolver) GardenWatch(ctx context.Context) (*GardenWatch, error) {
+	panic("not implemented")
+}
+
+// SoilSeries is the resolver for the soilSeries field.
+func (r *queryResolver) SoilSeries(ctx context.Context, sensorID string, days int) ([]*SoilPoint, error) {
+	panic("not implemented")
+}
+
+// PhotoChecks is the resolver for the photoChecks field.
+func (r *queryResolver) PhotoChecks(ctx context.Context, plantID string) ([]*PhotoCheck, error) {
+	panic("not implemented")
+}
+
+// SensorSources is the resolver for the sensorSources field.
+func (r *queryResolver) SensorSources(ctx context.Context) ([]*SensorSource, error) {
 	panic("not implemented")
 }
 

@@ -22,8 +22,12 @@ type Manager struct {
 	Defaults map[string]Config
 	// Test seam; production clients use the restricted dial/redirect policy.
 	Transport http.RoundTripper
-	testMu    sync.Mutex
-	tests     map[string][]time.Time
+	// LocalTimeout and LocalContext describe models on the owner's hardware.
+	// Zero uses the defaults in limits.go.
+	LocalTimeout time.Duration
+	LocalContext int
+	testMu       sync.Mutex
+	tests        map[string][]time.Time
 }
 
 func New(pool *pgxpool.Pool, keyFile string, defaults map[string]Config) (*Manager, error) {

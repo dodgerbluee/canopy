@@ -85,7 +85,7 @@ func Allowed(p agentaccess.Principal, t catalog.Tool) bool {
 	}
 	if len(p.Grant.PlantIDs) > 0 {
 		switch t.Root {
-		case "purchases", "purchase", "spending", "@receipt", "requestExport", "exportJob", "notifications", "markNotificationRead", "createPlant", "createLocation", "updateLocation", "createTag", "updateTag", "archiveTag", "sources", "careProfiles", "careProfile", "createSource", "updateSource", "retireSource", "createCareProfileDraft", "updateCareProfileDraft", "deleteCareProfileDraft", "publishCareProfile", "retireCareProfileVersion":
+		case "@watch", "purchases", "purchase", "spending", "@receipt", "requestExport", "exportJob", "notifications", "markNotificationRead", "createPlant", "createLocation", "updateLocation", "createTag", "updateTag", "archiveTag", "sources", "careProfiles", "careProfile", "createSource", "updateSource", "retireSource", "createCareProfileDraft", "updateCareProfileDraft", "deleteCareProfileDraft", "publishCareProfile", "retireCareProfileVersion":
 			return false
 		}
 	}

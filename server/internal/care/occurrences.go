@@ -1544,6 +1544,11 @@ var completionQuantityRules = map[string]map[string]bool{
 func validateCompletionQuantity(kind string, quantity, unit *string) (*pgtype.Numeric, *string, *Problem) {
 	allowed, carries := completionQuantityRules[kind]
 	if quantity == nil && unit == nil {
+		// The journal already accepts watering of an unknown amount. Asking for
+		// a number here only teaches people to invent one.
+		if kind == "WATER" {
+			return nil, nil, nil
+		}
 		if carries {
 			p := problem(CodeValidation, "input.quantity", fmt.Sprintf("%s requires quantity and unit", kind))
 			return nil, nil, &p

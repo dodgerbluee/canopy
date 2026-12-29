@@ -28,6 +28,7 @@ import (
 	"canopy/server/internal/aiconnection"
 	"canopy/server/internal/care"
 	"canopy/server/internal/collection"
+	"canopy/server/internal/garden"
 	"canopy/server/internal/insights"
 	"canopy/server/internal/journal"
 	"canopy/server/internal/knowledge"
@@ -60,6 +61,7 @@ type Resolver struct {
 	AgentEndpoint string
 	AIConnections *aiconnection.Manager
 	Knowledge     *knowledge.Service
+	Garden        *garden.Service
 	Insights      *insights.Service
 	Log           *slog.Logger
 }
@@ -354,6 +356,9 @@ func (m mutationResolver) UpdateWorkspace(ctx context.Context, in gql.UpdateWork
 	}
 	if err != nil {
 		return nil, internalError(ctx, err)
+	}
+	if in.Location != nil {
+		m.r.forecastSoon(ctx, p.WorkspaceID)
 	}
 	return &gql.UpdateWorkspacePayload{
 		Workspace:        m.r.toWorkspace(updated),

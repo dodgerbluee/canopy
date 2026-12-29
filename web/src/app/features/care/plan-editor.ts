@@ -33,6 +33,7 @@ import {
   type PlanRule,
   type PlanVersion,
   type Preview,
+  ruleLabel,
 } from './care-view';
 
 /** One rule's editor draft: enable toggle plus an optional recurrence
@@ -191,14 +192,14 @@ interface RuleDraft {
             </div>
             <ul class="caption" style="margin:var(--sp-2) 0">
               @for (r of up.diff.added; track r.ruleKey) {
-                <li>Adds {{ r.ruleKey }}: {{ describeRecurrence(r.recurrence) }}</li>
+                <li>Adds {{ ruleLabel(r.ruleKey) }}: {{ describeRecurrence(r.recurrence) }}</li>
               }
               @for (r of up.diff.removed; track r.ruleKey) {
-                <li>Removes {{ r.ruleKey }}</li>
+                <li>Removes {{ ruleLabel(r.ruleKey) }}</li>
               }
               @for (c of up.diff.changed; track c.to.ruleKey) {
                 <li>
-                  {{ c.to.ruleKey }}: {{ describeRecurrence(c.from.recurrence) }} →
+                  {{ ruleLabel(c.to.ruleKey) }}: {{ describeRecurrence(c.from.recurrence) }} →
                   {{ describeRecurrence(c.to.recurrence) }}
                 </li>
               }
@@ -216,7 +217,7 @@ interface RuleDraft {
               <div style="border-top:1px solid var(--border-decorative); padding:var(--sp-3) 0">
                 <div class="row spread wrap">
                   <strong class="small"
-                    >{{ r.ruleKey }}
+                    >{{ ruleLabel(r.ruleKey) }}
                     <span class="caption">
                       ·
                       {{
@@ -275,7 +276,7 @@ interface RuleDraft {
                   <div
                     class="row wrap"
                     role="group"
-                    [attr.aria-label]="'Weekdays for ' + r.ruleKey"
+                    [attr.aria-label]="'Weekdays for ' + ruleLabel(r.ruleKey)"
                     style="margin-top:var(--sp-2)"
                   >
                     @for (w of weekdays(); track w) {
@@ -323,7 +324,7 @@ interface RuleDraft {
             }
             @for (row of nextDates(pv); track row.ruleKey) {
               <div style="border-top:1px solid var(--border-decorative); padding:var(--sp-2) 0">
-                <strong class="small">{{ row.ruleKey }}</strong>
+                <strong class="small">{{ ruleLabel(row.ruleKey) }}</strong>
                 <span class="badge">{{
                   row.kind === 'CHECK' ? 'check' : (row.activityKind ?? 'action').toLowerCase()
                 }}</span>
@@ -338,8 +339,11 @@ interface RuleDraft {
             @if (pv.wouldCancel.length) {
               <p class="caption" style="margin:var(--sp-3) 0 0">
                 <strong>Saving cancels {{ pv.wouldCancel.length }} open occurrence(s):</strong>
-                {{ pv.wouldCancel.map((o) => o.ruleKey + ' on ' + o.currentDueDate).join('; ') }}.
-                History already recorded is never removed.
+                {{
+                  pv.wouldCancel
+                    .map((o) => ruleLabel(o.ruleKey) + ' on ' + o.currentDueDate)
+                    .join('; ')
+                }}. History already recorded is never removed.
               </p>
             }
           </section>
@@ -373,6 +377,7 @@ interface RuleDraft {
   ],
 })
 export class CarePlanEditor {
+  protected readonly ruleLabel = ruleLabel;
   protected readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly gql = inject(GraphQLClient);

@@ -14,7 +14,6 @@
 .page-head h1 {
   margin: 0;
   font-size: var(--fs-h1);
-  font-weight: 650;
   letter-spacing: -0.03em;
   line-height: 1.05;
 }
@@ -24,7 +23,7 @@
 }
 .section {
   margin-bottom: var(--sp-4);
-  max-width: 520px;
+  max-width: 820px;
   display: grid;
   gap: var(--sp-3);
 }
@@ -83,4 +82,19 @@ dd {
   display: flex;
   align-items: center;
   gap: var(--sp-3);
+}
+
+.jump {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-1) var(--sp-4);
+  margin-bottom: var(--sp-4);
+}
+.jump a {
+  min-height: 44px;
+  align-content: center;
+}
+:host > * {
+  max-width: 820px;
+  scroll-margin-top: 80px;
 }

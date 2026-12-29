@@ -83,7 +83,9 @@
     Numbers count plants with care or harvest guidance, not overdue tasks. Colors include growth,
     bloom and dormancy. Plant search and type filters apply here too.
     @if (missingTiming()) {
-      {{ missingTiming() }} plants in view have no dated guidance with these filters.
+      {{ missingTiming() }}
+      {{ missingTiming() === 1 ? 'plant in view has' : 'plants in view have' }} no dated guidance
+      with these filters.
     }
   </p>
 </section>

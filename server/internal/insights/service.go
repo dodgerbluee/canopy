@@ -239,7 +239,12 @@ func (s *Service) Request(ctx context.Context, a Actor, in RequestInput, cmid *s
 					s.fail(ctx, "requestAnalysis: ledger", err)
 					return dbgen.AnalysisRun{}, []Problem{problem(CodeConflict, "", "budget check failed")}
 				}
-				if led.EncumberedMicroUsd+led.SpentMicroUsd+s.Limit.AttemptCostMicroUSD > s.Limit.MonthCeilingMicroUSD {
+				background, err := s.backgroundMicroUSD(ctx, q, a.WorkspaceID, mStart)
+				if err != nil {
+					s.fail(ctx, "requestAnalysis: background spend", err)
+					return dbgen.AnalysisRun{}, []Problem{problem(CodeConflict, "", "budget check failed")}
+				}
+				if led.EncumberedMicroUsd+led.SpentMicroUsd+background+s.Limit.AttemptCostMicroUSD > s.Limit.MonthCeilingMicroUSD {
 					return dbgen.AnalysisRun{}, []Problem{problem(CodeRateLimited, "input.kind",
 						"Monthly external-cost ceiling reached; no further analyses this month.")}
 				}
@@ -379,7 +384,11 @@ func (s *Service) Capabilities(ctx context.Context, ws pgtype.UUID) (map[Capabil
 	if err != nil {
 		return nil, view, err
 	}
-	view.MonthEncumberedMicroUSD = led.EncumberedMicroUsd
+	background, err := s.backgroundMicroUSD(ctx, s.q(), ws, mStart)
+	if err != nil {
+		return nil, view, err
+	}
+	view.MonthEncumberedMicroUSD = led.EncumberedMicroUsd + background
 	view.MonthSpentMicroUSD = led.SpentMicroUsd
 	return s.Provider.Capabilities(aiconnection.WithWorkspace(ctx, ws)), view, nil
 }

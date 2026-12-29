@@ -15,23 +15,16 @@
   <section class="card assistant-feature">
     <ui-icon name="sparkles" [size]="28" />
     <h2>Ask your garden</h2>
-    <p>
-      Seasonal care, harvest windows and your recorded garden history, with sources you can inspect.
-    </p>
+    <p>Weather, soil, photos, seasonal care and your own history, with sources you can inspect.</p>
     <p class="caption">
-      {{ ready() }} plants with regional guidance. Answers distinguish typical seasons from what you
-      have actually recorded.
+      {{ ready() }} {{ ready() === 1 ? 'plant' : 'plants' }} with regional guidance. Answers
+      distinguish typical seasons from what you have actually recorded.
     </p>
-    <button
-      type="button"
-      class="btn btn-primary"
-      [disabled]="loading() || !garden()?.settings?.enabled"
-      (click)="chatOpen.set(true)"
-    >
+    <button type="button" class="btn btn-primary" (click)="chatOpen.set(true)">
       Start a conversation
     </button>
     @if (garden() && !garden()?.settings?.enabled) {
-      <a routerLink="/settings">Set your garden location and enable guidance</a>
+      <a routerLink="/settings" fragment="garden-location">Add regional guidance to its answers</a>
     }
   </section>
   <section class="card assistant-feature">
@@ -77,7 +70,7 @@
         ><span
           ><strong>{{ plant.name }}</strong
           ><small
-            >{{ plant.photoCount }} photos ·
+            >{{ plant.photoCount }} {{ plant.photoCount === 1 ? 'photo' : 'photos' }} ·
             {{ plant.photoCount >= 2 ? 'Open AI comparison' : 'Add photos to compare' }}</small
           ></span
         ><ui-icon name="arrow-up-right" [size]="17"
@@ -119,4 +112,4 @@
     </button>
   }
 </section>
-<garden-chat-dialog [open]="chatOpen()" [year]="year" (dismissed)="chatOpen.set(false)" />
+<garden-chat-dialog [open]="chatOpen()" (dismissed)="chatOpen.set(false)" />

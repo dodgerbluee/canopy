@@ -7,6 +7,13 @@
     "description": "Garden overview. Uses Canopy records and domain validation."
   },
   {
+    "name": "garden_watch",
+    "root": "@watch",
+    "scope": "care:read",
+    "mode": "read",
+    "description": "Season, forecast, watering outlook per plant, soil sensor readings, and warnings. Photo findings and the latest brief need photos:read. Text written by a model is advice, not a record."
+  },
+  {
     "name": "plants_list",
     "root": "plants",
     "scope": "garden:read",

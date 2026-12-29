@@ -116,7 +116,11 @@
         <div class="hero-fact">
           <dt>At home in</dt>
           <dd>
-            {{ p.currentContext ? locationPath(p.currentContext) : 'Not recorded' }}
+            @if (p.currentContext?.location) {
+              {{ locationPath(p.currentContext!) }}
+            } @else {
+              <button type="button" class="btn" (click)="startMove()">Set location</button>
+            }
           </dd>
         </div>
         <div class="hero-fact">
@@ -141,6 +145,15 @@
     </div>
   </section>
 
+  @if (quietFor() === p.id) {
+    <photo-queue
+      [plantId]="p.id"
+      [hasCover]="!!p.coverPhoto"
+      [quiet]="true"
+      (changed)="onPhotosChanged()"
+    />
+  }
+
   <nav class="detail-tabs" aria-label="Plant sections">
     <ui-tabs appearance="sections" [selectedValue]="tab()" (selectionChange)="onTabSelect($event)">
       <button uiTab value="journey">Journey</button>
@@ -152,6 +165,7 @@
   </nav>
 
   @if (tab() === 'journey') {
+    <plant-watch [plantId]="p.id" [photo]="latestPhoto()" />
     <div role="tabpanel" id="tabpanel-journey" aria-labelledby="tab-journey">
       <journal-timeline [plantId]="p.id" />
     </div>
@@ -176,7 +190,10 @@
       <header class="gallery-heading">
         <div>
           <h2>Every moment, together.</h2>
-          <p class="caption">{{ photos().length }} photos · Newest capture first</p>
+          <p class="caption">
+            {{ photos().length }} {{ photos().length === 1 ? 'photo' : 'photos' }} · Newest capture
+            first
+          </p>
         </div>
         <div class="row wrap">
           <button
@@ -270,7 +287,9 @@
       >
         <div class="row spread">
           <h2 id="ctx-h" style="margin: 0">Current context</h2>
-          <button type="button" class="btn" (click)="startMove()">Move</button>
+          <button type="button" class="btn" (click)="startMove()">
+            {{ p.currentContext?.location ? 'Move' : 'Set location' }}
+          </button>
         </div>
         @if (p.currentContext; as c) {
           <p style="margin: var(--sp-2) 0">
@@ -358,8 +377,12 @@
 <ui-entry-dialog
   #moveEntry
   [open]="moving()"
-  title="Move plant"
-  description="A new situation starts a new history entry"
+  [title]="plant()?.currentContext?.location ? 'Move plant' : 'Set location'"
+  [description]="
+    plant()?.currentContext?.location
+      ? 'A new situation starts a new history entry'
+      : 'Weather, frost and watering advice depend on where this plant lives'
+  "
   size="regular"
   [busy]="busy()"
   (dismissed)="onMoveDismissed()"
@@ -417,7 +440,9 @@
       </div>
       <div class="form-actions">
         <button type="button" class="btn" (click)="cancelMove()">Cancel</button>
-        <button type="submit" class="btn btn-primary" [disabled]="busy()">Save move</button>
+        <button type="submit" class="btn btn-primary" [disabled]="busy()">
+          {{ p.currentContext?.location ? 'Save move' : 'Save location' }}
+        </button>
       </div>
     </form>
   }

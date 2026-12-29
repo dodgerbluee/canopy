@@ -218,7 +218,7 @@ describe('InsightsTab', () => {
     expect(text).toContain('No vision provider is configured.');
     expect(text).toContain('No identification service is configured.');
     expect(text).toContain('0 of 5 runs today');
-    expect(text).toContain('External engines receive the snapshot');
+    expect(text).toContain('receives this plant’s records when you start a review');
   });
 
   it('disables requests once the daily run budget is spent', async () => {
@@ -268,9 +268,9 @@ describe('InsightsTab', () => {
     // citations render as a source sheet
     expect(textOf(fixture)).toContain('Houseplant humidity guide — Extension service');
     expect(textOf(fixture)).toContain('CC-BY');
-    // provenance line names the engine and the input hash
-    expect(textOf(fixture)).toMatch(/Engine:\s+stub\s+·\s+stub-1/);
-    expect(textOf(fixture)).toContain('prompt obs-v3 · input aabbccddeeff');
+    // provenance names the model; internals stay out of the page
+    expect(textOf(fixture)).toMatch(/Written by:\s+stub\s+·\s+stub-1/);
+    expect(textOf(fixture)).not.toContain('aabbccddeeff');
   });
 
   it('polls a queued run per contract (2s, then backing off) and stops on terminal state', async () => {

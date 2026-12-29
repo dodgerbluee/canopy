@@ -1,3 +1,4 @@
+import { entryDate, isDateOnly } from './journal-view';
 import { provideRouter } from '@angular/router';
 import { TestBed } from '@angular/core/testing';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -155,6 +156,18 @@ function stubFetch(handlers: Record<string, unknown>) {
 }
 
 const flush = () => new Promise((r) => setTimeout(r, 0));
+
+describe('journey dates', () => {
+  it('shows moments in local time and keeps dated records on their day', () => {
+    const at = '2026-03-11T00:00:00Z';
+    const day = { month: 'short', day: 'numeric' } as const;
+    expect(entryDate({ __typename: 'ActivityEntry', occurredAt: at }, day, 'America/Chicago')).toBe(
+      'Mar 10',
+    );
+    expect(entryDate({ __typename: 'PurchaseEntry', occurredAt: at }, day)).toBe('Mar 11');
+    expect(isDateOnly({ __typename: 'PurchaseEntry' })).toBe(true);
+  });
+});
 
 describe('JournalTimeline', () => {
   let session: SessionService;

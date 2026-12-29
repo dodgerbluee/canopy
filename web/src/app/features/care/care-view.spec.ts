@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  careDay,
   describeRecurrence,
   diffVersions,
   dueNote,
@@ -65,13 +66,21 @@ describe('agenda grouping and labelling', () => {
   });
 
   it('snoozed rows keep the original date visible; plain rows state the due date', () => {
-    expect(dueNote(occ())).toBe('Due 2026-11-02');
+    const year = new Date().getFullYear() === 2026 ? '' : ', 2026';
+    expect(dueNote(occ())).toBe(`Due Nov 2${year}`);
     expect(dueNote(occ({ currentDueDate: '2026-11-04', snoozedUntil: '2026-11-04' }))).toBe(
-      'Snoozed to 2026-11-04 · originally 2026-11-02',
+      `Snoozed to Nov 4${year} · originally Nov 2${year}`,
     );
     expect(dueNote(occ({ currentDueDate: '2026-11-03' }))).toBe(
-      'Due 2026-11-03 · originally 2026-11-02',
+      `Due Nov 3${year} · originally Nov 2${year}`,
     );
+  });
+
+  it('a care day names its year only outside the current one', () => {
+    const now = new Date(2026, 11, 29);
+    expect(careDay('2026-12-30', now)).toBe('Dec 30');
+    expect(careDay('2027-01-05', now)).toBe('Jan 5, 2027');
+    expect(careDay('soon', now)).toBe('soon');
   });
 
   it('offsetDate crosses month and year bounds on pure calendar days', () => {

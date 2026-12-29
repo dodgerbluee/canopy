@@ -146,6 +146,7 @@ describe('AppShell', () => {
     for (const name of names) expect(name).toBeTruthy();
     expect(names).toEqual([
       'Today',
+      'Garden watch',
       'Plants',
       'Garden year',
       'Planning',
@@ -166,7 +167,7 @@ describe('AppShell', () => {
       [...root.querySelectorAll('nav[aria-label="Primary mobile"] a')].map((a) =>
         a.getAttribute('href'),
       ),
-    ).toEqual(['/', '/plants', '/rounds', '/year', '/more']);
+    ).toEqual(['/', '/plants', '/rounds', '/watch', '/more']);
     (root.querySelector('ui-menu button') as HTMLButtonElement).click();
     f.detectChanges();
     expect(
@@ -239,9 +240,9 @@ describe('routeLabelFor', () => {
     expect(routeLabelFor('/care/plan')).toBe('Care plan');
   });
 
-  it('ignores query and fragment, and falls back to Today', () => {
+  it('ignores query and fragment, and names an unknown address honestly', () => {
     expect(routeLabelFor('/journal?page=2')).toBe('Journal');
-    expect(routeLabelFor('/today#top')).toBe('Today');
-    expect(routeLabelFor('/nope')).toBe('Today');
+    expect(routeLabelFor('/#top')).toBe('Today');
+    expect(routeLabelFor('/nope')).toBe('Page not found');
   });
 });

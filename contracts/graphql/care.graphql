@@ -619,6 +619,7 @@ enum NotificationRefKind {
   OCCURRENCE
   SUGGESTION
   PLANTING_ACTION
+  GARDEN_WATCH
 }
 
 type Notification {

@@ -24,6 +24,12 @@ export const routes: Routes = [
     loadComponent: () => import('./features/rounds/rounds').then((m) => m.RoundPage),
   },
   {
+    path: 'release',
+    loadComponent: () => import('./release-page').then((m) => m.ReleasePage),
+  },
+  ...STORIES_ROUTES,
+  // Last: its `**` child answers every address nothing above claimed.
+  {
     path: '',
     canActivate: [authGuard],
     loadComponent: () => import('./shell/shell').then((m) => m.AppShell),
@@ -32,6 +38,11 @@ export const routes: Routes = [
         path: '',
         canDeactivate: [entryGuard],
         loadComponent: () => import('./features/today/today').then((m) => m.TodayPage),
+      },
+      {
+        path: 'watch',
+        canDeactivate: [entryGuard],
+        loadComponent: () => import('./features/garden/watch').then((m) => m.GardenWatchPage),
       },
       // Collection is the parent outlet for `plants/new`; the router backtracks
       // through it for `plants/:id`, which stays a sibling so detail replaces
@@ -149,11 +160,10 @@ export const routes: Routes = [
         canDeactivate: [entryGuard],
         loadComponent: () => import('./features/settings/settings').then((m) => m.SettingsPage),
       },
+      {
+        path: '**',
+        loadComponent: () => import('./features/navigation/not-found').then((m) => m.NotFoundPage),
+      },
     ],
   },
-  {
-    path: 'release',
-    loadComponent: () => import('./release-page').then((m) => m.ReleasePage),
-  },
-  ...STORIES_ROUTES,
 ];

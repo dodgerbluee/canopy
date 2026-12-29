@@ -529,7 +529,8 @@
         "PLAN03",
         "PLAN04",
         "PLAN08",
-        "FIX09"
+        "FIX09",
+        "AIW01"
       ],
       "status": "PLANNED",
       "release": "R4"
@@ -1093,6 +1094,14 @@
         "PLAN08"
       ],
       "status": "ACCEPTED",
+      "release": "R3"
+    },
+    "AIW01": {
+      "title": "Garden watch: soil sensors, weather, photo checks and briefs",
+      "dependsOn": [
+        "FIX09"
+      ],
+      "status": "PLANNED",
       "release": "R3"
     }
   },

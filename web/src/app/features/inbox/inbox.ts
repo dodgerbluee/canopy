@@ -69,6 +69,22 @@ export class InboxPage implements OnInit, OnDestroy {
     return 'In-app';
   }
 
+  /** Where the notice is dealt with. A photo finding is about one plant. */
+  protected target(n: InboxItem): { link: string | string[]; label: string } {
+    switch (n.refKind) {
+      case 'GARDEN_WATCH':
+        return n.dedupKey.startsWith('garden|photo|')
+          ? { link: ['/plants', n.refId], label: 'Open plant' }
+          : { link: '/watch', label: 'Open garden watch' };
+      case 'PLANTING_ACTION':
+        return { link: '/planning', label: 'Review planting plan' };
+      case 'SUGGESTION':
+        return { link: '/insights', label: 'Review AI suggestions' };
+      default:
+        return { link: '/care', label: 'Review care' };
+    }
+  }
+
   protected toggleFilter(): void {
     this.unreadOnly.set(!this.unreadOnly());
     void this.store.refresh();

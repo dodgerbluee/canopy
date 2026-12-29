@@ -419,10 +419,15 @@ RETURNING *;
 -- name: ListLocationsWithCoordinates :many
 -- Weather opt-in surface: only locations whose owner entered coordinates
 -- are ever fetched (03: "Approximate, private, user-entered"). Stable
--- order keeps worker runs deterministic for tests.
-SELECT id, workspace_id, latitude, longitude FROM locations
-WHERE latitude IS NOT NULL AND longitude IS NOT NULL
-ORDER BY workspace_id, id;
+-- order keeps worker runs deterministic for tests. A place without its own
+-- coordinates uses the garden location the owner entered in Settings.
+SELECT l.id, l.workspace_id,
+  (CASE WHEN l.latitude IS NOT NULL AND l.longitude IS NOT NULL THEN l.latitude ELSE w.latitude END)::numeric AS latitude,
+  (CASE WHEN l.latitude IS NOT NULL AND l.longitude IS NOT NULL THEN l.longitude ELSE w.longitude END)::numeric AS longitude
+FROM locations l JOIN workspace w ON w.id = l.workspace_id
+WHERE (l.latitude IS NOT NULL AND l.longitude IS NOT NULL)
+   OR (w.latitude IS NOT NULL AND w.longitude IS NOT NULL)
+ORDER BY l.workspace_id, l.id;
 
 -- name: ListWeatherSnapshotsByIDs :many
 -- Batch hydration for agenda evidence: every occurrence references the

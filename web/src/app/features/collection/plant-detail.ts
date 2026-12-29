@@ -26,11 +26,13 @@ import {
 import { SessionService } from '../../core/auth/session';
 import { GraphQLClient, type GqlResult } from '../../core/graphql/client';
 import { CareTab } from '../care/care-tab';
+import { PlantWatch } from '../garden/plant-watch';
 import { InsightsTab } from '../insights/insights-tab';
 import { QuickLog } from '../journal/quick-log';
+import { PhotoHandoff } from '../capture/photo-handoff';
 import { PhotoQueue } from '../capture/photo-queue';
 import { JournalTimeline } from '../journal/journal-timeline';
-import { dateSourceLabel } from '../journal/journal-view';
+import { dayLabel, dateSourceLabel } from '../journal/journal-view';
 import { UiIcon } from '../../ui/icon';
 import { UiPhotoViewer, type ViewerPhoto } from '../../ui/photo-viewer';
 import { UiPhoto } from '../../ui/photo';
@@ -87,6 +89,7 @@ type PhotoRow = Extract<
     QuickLog,
     CareTab,
     InsightsTab,
+    PlantWatch,
   ],
   templateUrl: './plant-detail.html',
   styleUrls: ['./plant-detail.css', './plant-gallery.css'],
@@ -112,6 +115,13 @@ export class PlantDetail {
   protected readonly state = signal<'loading' | 'ready' | 'missing'>('loading');
   protected readonly plant = signal<PlantFieldsFragment | null>(null);
   protected readonly photos = signal<PhotoRow[]>([]);
+  /** Offered to garden chat on this page. */
+  protected readonly latestPhoto = computed(() => {
+    const ph = this.photos().find((x) => x.asset.state === 'READY' && !x.deletedAt);
+    return ph
+      ? { id: ph.id, assetId: ph.asset.id, plantName: this.plant()?.name ?? 'this plant' }
+      : null;
+  });
   protected readonly confirmPhoto = signal<string | null>(null);
   protected readonly banner = signal('');
   protected readonly tab = signal<(typeof TAB_VALUES)[number]>('journey');
@@ -122,6 +132,9 @@ export class PlantDetail {
    * live queue is never destroyed mid-upload. Only the very first load, when
    * there is nothing on screen yet, may swap in the skeleton. */
   protected readonly photosDialogOpen = signal(false);
+  /** The plant whose photos from the add-plant form upload on this page. */
+  protected readonly quietFor = signal<string | null>(null);
+  private readonly handoff = inject(PhotoHandoff);
   protected readonly waterDialogOpen = signal(false);
   protected readonly waterBusy = signal(false);
   private readonly journey = viewChild(JournalTimeline);
@@ -140,7 +153,7 @@ export class PlantDetail {
 
   /** The queue lives inside the photo modal and only exists once that modal
    * has rendered; its own state drives the dialog's busy/dirty. */
-  private readonly queue = viewChild(PhotoQueue);
+  private readonly queue = viewChild<PhotoQueue>('queue');
   protected readonly queueBusy = computed(() => this.queue()?.busy() ?? false);
   protected readonly queueDirty = computed(() => this.queue()?.dirty() ?? false);
 
@@ -190,6 +203,7 @@ export class PlantDetail {
       } else {
         this.tab.set('journey');
       }
+      if (!qm.has('dialog')) this.dialogIntentConsumed = false;
       if (!this.dialogIntentConsumed && qm.get('dialog') === 'photos') {
         this.dialogIntentConsumed = true;
         this.openPhotoDialog();
@@ -250,6 +264,7 @@ export class PlantDetail {
       this.photos.set([]);
       this.compareSelection.set([]);
     }
+    if (this.handoff.waiting(p.id)) this.quietFor.set(p.id);
     this.plant.set(p);
     this.havePlant = true;
     // The page's tag list is the saved record; the modal's draft follows it
@@ -301,8 +316,17 @@ export class PlantDetail {
     this.photosDialogOpen.set(true);
   }
 
+  /** The invitation leaves the address with the dialog, so a reload or a
+   * shared link does not open it again. */
   protected onPhotosDismissed(): void {
     this.photosDialogOpen.set(false);
+    if (this.route.snapshot.queryParamMap.has('dialog'))
+      void this.router.navigate([], {
+        relativeTo: this.route,
+        queryParams: { dialog: null },
+        queryParamsHandling: 'merge',
+        replaceUrl: true,
+      });
   }
 
   protected async loadPhotos(plantId: string): Promise<void> {
@@ -361,9 +385,9 @@ export class PlantDetail {
 
   protected photoDate(photo: PhotoRow): string {
     if (photo.dateSource === 'UPLOAD_FALLBACK')
-      return 'Capture date unknown · Uploaded ' + photo.createdAt.slice(0, 10) + ' UTC';
+      return 'Capture date unknown · Uploaded ' + dayLabel(photo.createdAt);
     return photo.takenAt
-      ? photo.takenAt.slice(0, 10) + ' UTC · ' + dateSourceLabel(photo.dateSource)
+      ? dayLabel(photo.takenAt) + ' · ' + dateSourceLabel(photo.dateSource)
       : 'Capture date unknown';
   }
   protected openPhoto(photo: PhotoRow, forceView = false): void {
@@ -403,6 +427,7 @@ export class PlantDetail {
   }
 
   protected onPhotosChanged(): void {
+    this.journey()?.refresh();
     const id = this.plant()?.id;
     if (id) {
       void this.loadPhotos(id);
@@ -516,6 +541,7 @@ export class PlantDetail {
   protected async move(el: HTMLFormElement): Promise<void> {
     const p = this.plant();
     if (!p || this.busy()) return;
+    const placed = !!p.currentContext?.location;
     const data = Object.fromEntries(new FormData(el));
     const pot = parseDecimal(String(data['potVolumeLiters'] ?? ''));
     if (pot.error) {
@@ -556,7 +582,15 @@ export class PlantDetail {
           },
         },
       });
-      if (!(await this.handle(res, (d) => d.setPlantContext, 'Move recorded', p.id))) return;
+      if (
+        !(await this.handle(
+          res,
+          (d) => d.setPlantContext,
+          placed ? 'Move recorded' : 'Location saved',
+          p.id,
+        ))
+      )
+        return;
       this.moving.set(false);
     } finally {
       this.busy.set(false);

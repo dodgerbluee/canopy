@@ -243,3 +243,34 @@
   justify-content: flex-end;
   margin-bottom: 12px;
 }
+
+/* Routine care: one quiet row, so a month of watering stays scannable. */
+.journey-entry.is-routine {
+  grid-template-columns: 64px minmax(0, 1fr);
+  align-items: center;
+  padding-block: var(--sp-2);
+}
+.is-routine .entry-date {
+  grid-auto-flow: row;
+}
+.is-routine .entry-date strong {
+  font-size: var(--fs-body);
+  line-height: var(--lh-body);
+}
+.is-routine .entry-body {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+}
+.is-routine .entry-head {
+  flex: 1 1 auto;
+}
+@media (max-width: 560px) {
+  .is-routine .entry-kind {
+    display: none;
+  }
+}
+/* The month heading above already says it. */
+.is-routine .entry-date span:nth-of-type(1) {
+  display: none;
+}

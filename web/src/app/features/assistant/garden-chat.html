@@ -2,82 +2,157 @@
   #chatDialog
   [open]="open()"
   title="Ask your garden"
-  description="Answers use your plant list, cited regional guidance and recorded activity counts."
+  description="Answers draw on today’s weather, soil readings, photo checks, care history and regional guidance."
   size="wide"
   [busy]="asking()"
   [dirty]="false"
   (dismissed)="dismissed.emit()"
 >
   <div class="garden-chat">
-    <div class="chat-prompts">
-      <button
-        type="button"
-        [attr.aria-disabled]="asking()"
-        (click)="ask('What should I watch for this month?')"
-      >
-        What’s happening this month?</button
-      ><button
-        type="button"
-        [attr.aria-disabled]="asking()"
-        (click)="ask('Which plants have upcoming harvest windows, and what is uncertain?')"
-      >
-        What might ripen next?</button
-      ><button
-        type="button"
-        [attr.aria-disabled]="asking()"
-        (click)="
-          ask('What fertilizer and moisture checks do the sources support for this time of year?')
-        "
-      >
-        What care should I consider?
-      </button>
-    </div>
+    @if (turns().length || asking()) {
+      <ol class="chat-log" aria-label="Conversation">
+        @for (t of turns(); track $index) {
+          <li>
+            @if (t.photo) {
+              <ng-container
+                [ngTemplateOutlet]="sent"
+                [ngTemplateOutletContext]="{ $implicit: t.photo }"
+              />
+            }
+            <p class="chat-mine"><span class="visually-only">You asked: </span>{{ t.question }}</p>
+            <div class="garden-answer" [attr.aria-live]="$last ? 'polite' : null">
+              <p>{{ t.answer.answer }}</p>
+              @if (t.answer.sources.length) {
+                <details class="chat-evidence">
+                  <summary>
+                    Based on {{ t.answer.sources.length }}
+                    {{ t.answer.sources.length === 1 ? 'source' : 'sources' }}
+                  </summary>
+                  <ul>
+                    @for (s of t.answer.sources; track s.key) {
+                      <li>
+                        @if (s.url) {
+                          <a [href]="s.url" target="_blank" rel="noopener noreferrer">{{
+                            s.text
+                          }}</a>
+                        } @else {
+                          {{ s.text }}
+                        }
+                      </li>
+                    }
+                  </ul>
+                </details>
+              } @else {
+                <p class="chat-general">General advice, not taken from your garden’s records.</p>
+              }
+              @for (id of t.answer.plantIds.slice(0, 3); track id) {
+                <a class="btn" [routerLink]="['/plants', id]" (click)="dismissed.emit()"
+                  >Open {{ $count > 1 ? 'plant ' + ($index + 1) : 'this plant' }}</a
+                >
+              }
+            </div>
+          </li>
+        }
+        @if (asking()) {
+          <li>
+            @if (pendingPhoto()) {
+              <ng-container
+                [ngTemplateOutlet]="sent"
+                [ngTemplateOutletContext]="{ $implicit: pendingPhoto() }"
+              />
+            }
+            <p class="chat-mine">{{ pending() }}</p>
+            <div>
+              <p role="status">
+                {{ pendingPhoto() ? 'Looking at the photo…' : 'Reading your garden…' }}
+                @if (slow()) {
+                  A model at home can take a few minutes. You can close this; the answer will be
+                  here when you return.
+                }
+              </p>
+              <p class="caption num" aria-hidden="true">{{ waited() }}</p>
+            </div>
+          </li>
+        }
+      </ol>
+    } @else {
+      <div class="chat-prompts" aria-label="Suggested questions">
+        @for (p of prompts(); track p) {
+          <button type="button" (click)="ask(p)">{{ p }}</button>
+        }
+      </div>
+    }
+    @if (chatError()) {
+      <p class="form-error" role="alert">
+        {{ chatError() }}
+        @if (needsModel()) {
+          <a routerLink="/settings" fragment="ai" (click)="dismissed.emit()">Connect a model</a>
+        }
+      </p>
+    }
     <form (ngSubmit)="ask()">
+      @if (photo(); as p) {
+        @if (photoProblem()) {
+          <p class="caption">Photo questions are off. {{ photoProblem() }}</p>
+        } @else {
+          <label class="chat-photo"
+            ><input
+              type="checkbox"
+              name="withPhoto"
+              [ngModel]="withPhoto()"
+              (ngModelChange)="withPhoto.set($event)"
+              [disabled]="asking()"
+            /><ui-photo
+              [src]="'/api/media/' + p.assetId + '/thumb'"
+              [alt]="'Latest photo of ' + p.plantName"
+              [compact]="true"
+            /><span>Send the latest photo of {{ p.plantName }} with the question</span></label
+          >
+        }
+      }
       <label for="garden-question"
-        >Your question<textarea
+        >{{ turns().length ? 'Ask a follow-up' : 'Your question'
+        }}<textarea
           id="garden-question"
-          #questionField
           name="question"
           class="input"
-          rows="3"
-          maxlength="2000"
+          rows="2"
+          maxlength="800"
           [readOnly]="asking()"
-          placeholder="What should I be paying attention to in my garden?"
+          [placeholder]="
+            about() ? 'Why are the leaves yellowing?' : 'Why are the fig leaves yellowing?'
+          "
           [ngModel]="question()"
           (ngModelChange)="question.set($event)"
+          (keydown.enter)="enter($event)"
           [attr.aria-disabled]="asking()"
         ></textarea>
       </label>
       <div class="form-actions">
         @if (asking()) {
           <button type="button" class="btn" (click)="cancelQuestion()">Cancel question</button>
+        } @else if (turns().length) {
+          <button type="button" class="btn" (click)="reset()">Start over</button>
         }
         <button
           type="submit"
           class="btn btn-primary"
           [attr.aria-disabled]="asking() || question().trim().length < 3"
         >
-          {{ asking() ? 'Reading your garden…' : 'Ask garden' }}
+          Ask
         </button>
       </div>
     </form>
-    @if (chatError()) {
-      <p class="form-error" role="alert">{{ chatError() }}</p>
-    }
-    @if (answer(); as a) {
-      <div class="garden-answer" aria-live="polite">
-        <p>{{ a.answer }}</p>
-        @if (a.facts.length) {
-          <h3>Sources behind this answer</h3>
-          <div class="answer-sources">
-            @for (fact of a.facts; track fact.id) {
-              <a [href]="fact.sourceUrl" target="_blank" rel="noopener noreferrer"
-                >{{ fact.label }}<small>{{ fact.publisher }} · {{ fact.sourceRegion }}</small></a
-              >
-            }
-          </div>
-        }
-      </div>
-    }
   </div>
 </ui-entry-dialog>
+
+<ng-template #sent let-p>
+  <figure class="chat-sent">
+    <ui-photo
+      [src]="'/api/media/' + p.assetId + '/thumb'"
+      [alt]="'Photo of ' + p.plantName + ' sent with this question'"
+      [compact]="true"
+    />
+    <figcaption class="caption">Sent with this question</figcaption>
+  </figure>
+</ng-template>

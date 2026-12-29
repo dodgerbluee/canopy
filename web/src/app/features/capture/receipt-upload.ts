@@ -1,3 +1,4 @@
+import { requestId } from '../../core/request-id';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -624,7 +625,7 @@ export class ReceiptUpload {
           receiptAssetId: this.lastAssetId(),
           forceRerun: true,
         },
-        clientMutationId: `receipt-ocr-${this.lastAssetId()}-${crypto.randomUUID()}`,
+        clientMutationId: `receipt-ocr-${this.lastAssetId()}-${requestId()}`,
       };
       this.terminalRetry = false;
       this.terminalRunState = null;

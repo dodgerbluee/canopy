@@ -13,46 +13,44 @@ import {
 import { dateLabel } from './planning-data';
 import type { PlanningEvent } from './planning-events';
 
+/** Planned actions for the week. A week without any takes no space on Today. */
 @Component({
   selector: 'upcoming-plantings',
   imports: [RouterLink, UiIcon],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: './planning-integrations.css',
-  template: `<section class="planning-upcoming card" aria-labelledby="upcoming-plantings-title">
-    <div class="integration-heading">
-      <div>
-        <p class="kicker">LOOKING AHEAD</p>
-        <h2 id="upcoming-plantings-title">Upcoming plantings</h2>
+  template: `@if (items().length || more() || error()) {
+    <section class="planning-upcoming card" aria-labelledby="upcoming-plantings-title">
+      <div class="integration-heading">
+        <div>
+          <p class="kicker">LOOKING AHEAD</p>
+          <h2 id="upcoming-plantings-title">Upcoming plantings</h2>
+        </div>
+        <a class="btn btn-ghost" routerLink="/planning"
+          >Planning <ui-icon name="arrow" [size]="16"
+        /></a>
       </div>
-      <a class="btn btn-ghost" routerLink="/planning"
-        >Planning <ui-icon name="arrow" [size]="16"
-      /></a>
-    </div>
-    <p class="caption">Your chosen actions for the next seven days. Garden care stays separate.</p>
-    @if (loading()) {
-      <p role="status" class="caption">Loading plans…</p>
-    } @else if (error()) {
-      <p class="caption" role="alert">{{ error() }}</p>
-      <button class="btn" type="button" (click)="load()">Retry planned actions</button>
-    } @else {
-      @for (item of items(); track item.id) {
-        <a class="integration-action" routerLink="/planning" [queryParams]="{ plan: item.planId }"
-          ><ui-icon name="sprout" [size]="19" /><span
-            ><strong>{{ item.title }}</strong
-            ><small>{{ item.planName }}</small></span
-          ><time [attr.datetime]="item.day">{{ dateLabel(item.day) }}</time></a
-        >
+      <p class="caption">
+        Your chosen actions for the next seven days. Garden care stays separate.
+      </p>
+      @if (error()) {
+        <p class="caption" role="alert">{{ error() }}</p>
+        <button class="btn" type="button" (click)="load()">Retry planned actions</button>
+      } @else {
+        @for (item of items(); track item.id) {
+          <a class="integration-action" routerLink="/planning" [queryParams]="{ plan: item.planId }"
+            ><ui-icon name="sprout" [size]="19" /><span
+              ><strong>{{ item.title }}</strong
+              ><small>{{ item.planName }}</small></span
+            ><time [attr.datetime]="item.day">{{ dateLabel(item.day) }}</time></a
+          >
+        }
+        @if (more()) {
+          <p class="caption">More actions are available in Planning.</p>
+        }
       }
-      @if (!items().length) {
-        <p class="caption">
-          No open planting actions in this window. Ideas and seasonal windows are in Planning.
-        </p>
-      }
-      @if (more()) {
-        <p class="caption">More actions are available in Planning.</p>
-      }
-    }
-  </section>`,
+    </section>
+  }`,
 })
 export class UpcomingPlantings {
   private readonly gql = inject(GraphQLClient);

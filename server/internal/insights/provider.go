@@ -61,6 +61,11 @@ type AnalyzeOutput struct {
 	Provider          string
 	Model             string
 	UsageCostMicroUSD *int64
+	// PromptTokens is what the server says it read; 0 when it does not say.
+	PromptTokens int
+	// CutOff: the reply hit its token limit. ShortContext: the server read far
+	// less than was sent. Both explain an answer that cannot be used.
+	CutOff, ShortContext bool
 }
 
 // ErrorClass buckets provider failures for the retry policy
@@ -73,6 +78,7 @@ const (
 	ClassPermanent                       // 4xx, protocol errors
 	ClassUnavailable                     // no provider configured
 	ClassInvalidOutput                   // envelope-level malformation/oversize: repairable once
+	ClassContextShort                    // the server dropped part of the prompt and the reply was unusable
 )
 
 // ProviderError classifies an adapter failure; the raw provider body is
@@ -81,6 +87,8 @@ type ProviderError struct {
 	Class  ErrorClass
 	Status int
 	Err    error
+	// CutOff: the reply hit its token limit before the answer was complete.
+	CutOff bool
 }
 
 func (e *ProviderError) Error() string {

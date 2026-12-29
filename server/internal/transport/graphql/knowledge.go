@@ -129,6 +129,7 @@ func (m mutationResolver) SaveGardenKnowledgeSettings(ctx context.Context, in gq
 		return nil, internalError(ctx, err)
 	}
 	out.Settings = knowledgeSettingsOut(settings)
+	m.r.forecastSoon(ctx, p.WorkspaceID)
 	return out, nil
 }
 func (m mutationResolver) RefreshGardenKnowledge(ctx context.Context, plantID *string, key *string) (*gql.RefreshKnowledgePayload, error) {

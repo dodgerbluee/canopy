@@ -133,7 +133,7 @@
           <li class="card agenda-row" [class.is-check]="isCheck(o)">
             <div class="row spread wrap">
               <div class="agenda-title">
-                <strong class="small">{{ o.ruleKey }}</strong>
+                <strong class="small">{{ ruleLabel(o.ruleKey) }}</strong>
                 <span class="caption"> · {{ plantName(o.plantId) }}</span>
               </div>
               <span class="row wrap agenda-facts">

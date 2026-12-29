@@ -1,0 +1,466 @@
+<section class="card section" id="soil-sensors" aria-labelledby="soil-set-h">
+  <div class="section-head">
+    <h2 id="soil-set-h">Soil sensors</h2>
+    <p class="caption">
+      Ecowitt WH51 and other soil moisture probes turn watering advice from an estimate into a
+      measurement.
+    </p>
+  </div>
+  @if (error()) {
+    <p role="alert" class="form-error">
+      {{ error() }} <button type="button" class="btn" (click)="load()">Reload sensors</button>
+    </p>
+  }
+  @if (sources()) {
+    <div class="source">
+      <div>
+        <h3>Home Assistant</h3>
+        @if (ha(); as h) {
+          @if (h.baseUrl) {
+            <p class="caption">{{ h.baseUrl }}</p>
+          }
+          @if (h.lastError) {
+            <p class="form-error">{{ h.lastError }}</p>
+          } @else if (h.lastSuccessAt) {
+            <p class="caption">Last read {{ h.lastSuccessAt | gardenTime: timezone() }}</p>
+          }
+        } @else {
+          <p class="caption">
+            Recommended. Canopy reads your probes every five minutes and never controls anything.
+          </p>
+        }
+      </div>
+      <div class="actions">
+        @if (ha()?.hasCredential) {
+          <button type="button" class="btn" [disabled]="busy()" (click)="discover()">
+            Find sensors
+          </button>
+          <button type="button" class="btn" [disabled]="busy()" (click)="connect()">Edit</button>
+          <button
+            type="button"
+            class="btn"
+            [disabled]="busy()"
+            (click)="formError.set(''); disconnecting.set('HOME_ASSISTANT')"
+          >
+            Disconnect
+          </button>
+        } @else {
+          <button type="button" class="btn btn-primary" [disabled]="busy()" (click)="connect()">
+            Connect Home Assistant
+          </button>
+        }
+      </div>
+    </div>
+
+    @if (sensors().length) {
+      <ul class="sensor-list" aria-label="Your soil sensors">
+        @for (s of sensors(); track s.id) {
+          <li>
+            <div>
+              <strong>{{ s.name }}</strong>
+              <p class="caption">
+                {{ s.plantName || s.locationName || 'Not placed yet' }} · dry below {{ s.dryLine }}%
+                @if (s.lowBattery) {
+                  · battery low
+                }
+              </p>
+            </div>
+            <span class="num">{{
+              s.state === 'OFFLINE'
+                ? 'Not reporting'
+                : s.moisturePct === null
+                  ? 'Waiting'
+                  : s.moisturePct!.toFixed(0) + '%'
+            }}</span>
+            <div class="actions">
+              <button
+                type="button"
+                class="btn"
+                [class.btn-primary]="!s.plantId && !s.locationId"
+                [disabled]="busy()"
+                [attr.aria-label]="(s.plantId || s.locationId ? 'Edit ' : 'Place ') + s.name"
+                (click)="edit(s)"
+              >
+                {{ s.plantId || s.locationId ? 'Edit' : 'Place' }}
+              </button>
+              <button
+                type="button"
+                class="btn"
+                [disabled]="busy()"
+                [attr.aria-label]="'Remove ' + s.name"
+                (click)="formError.set(''); removing.set(s)"
+              >
+                Remove
+              </button>
+            </div>
+          </li>
+        }
+      </ul>
+    }
+
+    <details>
+      <summary>No Home Assistant? Send straight from an Ecowitt gateway</summary>
+      <div class="direct">
+        <p>
+          In the WS View Plus or Ecowitt app, open your gateway’s Customized upload settings, choose
+          the Ecowitt protocol and enter the values below. Sensors appear here after the first
+          upload.
+        </p>
+        @if (secure) {
+          <p>
+            Many gateways can only upload over plain HTTP. If yours does, use an HTTP address for
+            Canopy on your home network instead of this page’s HTTPS address.
+          </p>
+        }
+        @if (token(); as t) {
+          @if (t.kind === 'ECOWITT') {
+            <dl class="kv">
+              <dt>Server</dt>
+              <dd>{{ host }}</dd>
+              <dt>Port</dt>
+              <dd>{{ port }}</dd>
+              <dt>Path</dt>
+              <dd>
+                <code>/api/ingest/ecowitt/{{ t.value }}</code>
+              </dd>
+              <dt>Interval</dt>
+              <dd>300 seconds</dd>
+            </dl>
+            <p>Copy the path now. It works like a password and is shown only once.</p>
+            <button type="button" class="btn" (click)="copy('/api/ingest/ecowitt/' + t.value)">
+              Copy path
+            </button>
+          }
+        }
+        @if (gateway()?.lastSuccessAt; as at) {
+          <p class="caption">Last upload {{ at | gardenTime: timezone() }}</p>
+        }
+        <div class="actions">
+          <button type="button" class="btn" [disabled]="busy()" (click)="createToken('ECOWITT')">
+            {{ gateway()?.hasToken ? 'Replace upload address' : 'Create upload address' }}
+          </button>
+          @if (gateway()) {
+            <button
+              type="button"
+              class="btn"
+              [disabled]="busy()"
+              (click)="formError.set(''); disconnecting.set('ECOWITT')"
+            >
+              Remove gateway
+            </button>
+          }
+        </div>
+        @if (gateway()?.removedChannels?.length) {
+          <h3>Removed channels</h3>
+          <p class="caption">Canopy skips these when your gateway uploads.</p>
+          <ul class="sensor-list" aria-label="Removed channels">
+            @for (c of gateway()!.removedChannels; track c) {
+              <li>
+                <strong>{{ channel(c) }}</strong>
+                <div class="actions">
+                  <button
+                    type="button"
+                    class="btn"
+                    [disabled]="busy()"
+                    [attr.aria-label]="'Bring back ' + channel(c)"
+                    (click)="restore(c)"
+                  >
+                    Bring back
+                  </button>
+                </div>
+              </li>
+            }
+          </ul>
+        }
+        @if (gateway()?.hasToken) {
+          <p class="caption">Replacing the address stops uploads that use the old one.</p>
+        }
+      </div>
+    </details>
+
+    @if (ha()?.hasCredential) {
+      <details>
+        <summary>Show Canopy’s advice in Home Assistant</summary>
+        <div class="direct">
+          <p>
+            Create a read-only key, then add this to <code>configuration.yaml</code> to use Canopy
+            in dashboards and automations.
+          </p>
+          @if (token(); as t) {
+            @if (t.kind === 'HOME_ASSISTANT') {
+              <pre tabindex="0" aria-label="Home Assistant configuration">{{ yaml(t.value) }}</pre>
+              <p>Copy it now. The key is shown only once.</p>
+              <button type="button" class="btn" (click)="copy(yaml(t.value))">
+                Copy configuration
+              </button>
+            }
+          }
+          <div>
+            <button
+              type="button"
+              class="btn"
+              [disabled]="busy()"
+              (click)="createToken('HOME_ASSISTANT')"
+            >
+              {{ ha()?.hasToken ? 'Replace read-only key' : 'Create read-only key' }}
+            </button>
+          </div>
+        </div>
+      </details>
+    }
+  } @else if (!error()) {
+    <p role="status" class="caption">Loading soil sensors…</p>
+  }
+</section>
+
+<ui-entry-dialog
+  #haDialog
+  [open]="haOpen()"
+  title="Connect Home Assistant"
+  description="Canopy only reads sensor values. The token is encrypted and never shown again."
+  [busy]="busy()"
+  (dismissed)="closeHA()"
+>
+  @if (found(); as list) {
+    <form class="sensor-form" (ngSubmit)="add()">
+      @if (list.length) {
+        <fieldset [disabled]="busy()">
+          <legend>Soil sensors found</legend>
+          @for (c of list; track c.entityId) {
+            <label class="check"
+              ><input
+                type="checkbox"
+                [name]="c.entityId"
+                [checked]="c.added || picked().has(c.entityId)"
+                [disabled]="c.added"
+                (change)="toggle(c.entityId)"
+              /><span
+                >{{ c.name
+                }}<small
+                  >{{ c.moisturePct === null ? 'No reading yet' : c.moisturePct + '%' }}
+                  {{ c.added ? '· already added' : c.likelySoil ? '' : '· may not be soil' }}</small
+                ></span
+              ></label
+            >
+          }
+        </fieldset>
+      } @else {
+        <p>
+          Connected, but no soil moisture sensors were found. Check that the Ecowitt integration in
+          Home Assistant shows your WH51 probes with a moisture percentage.
+        </p>
+      }
+      @if (formError()) {
+        <p role="alert" class="form-error">{{ formError() }}</p>
+      }
+      <div class="form-actions">
+        <button type="button" class="btn" [disabled]="busy()" (click)="haDialog.requestClose()">
+          Close
+        </button>
+        @if (picked().size) {
+          <button type="submit" class="btn btn-primary" [disabled]="busy()">
+            {{
+              busy()
+                ? 'Adding…'
+                : 'Add ' + picked().size + (picked().size === 1 ? ' sensor' : ' sensors')
+            }}
+          </button>
+        }
+      </div>
+    </form>
+  } @else {
+    <form class="sensor-form" (ngSubmit)="saveHA()">
+      <label for="ha-url"
+        >Home Assistant address<input
+          id="ha-url"
+          class="input"
+          name="url"
+          type="url"
+          required
+          [(ngModel)]="haUrl"
+          placeholder="http://homeassistant.local:8123"
+          autocapitalize="off"
+          spellcheck="false"
+          [disabled]="busy()"
+      /></label>
+      <p class="field-hint">
+        The Canopy server must be able to reach it. If the .local name fails, use the IP address.
+      </p>
+      <label for="ha-token"
+        >Long-lived access token<input
+          id="ha-token"
+          class="input"
+          name="token"
+          type="password"
+          [required]="!ha()?.hasCredential"
+          [(ngModel)]="haToken"
+          autocomplete="new-password"
+          autocapitalize="off"
+          spellcheck="false"
+          [disabled]="busy()"
+      /></label>
+      <p class="field-hint">
+        {{
+          ha()?.hasCredential
+            ? 'Leave blank to keep the saved token.'
+            : 'In Home Assistant, open your profile, then Security, and create a long-lived access token.'
+        }}
+      </p>
+      @if (haUrl.trim().startsWith('https://')) {
+        <label for="ha-pin"
+          >Certificate fingerprint, only for a self-signed address<input
+            id="ha-pin"
+            class="input"
+            name="pin"
+            [(ngModel)]="haPin"
+            autocomplete="off"
+            autocapitalize="off"
+            spellcheck="false"
+            [disabled]="busy()"
+        /></label>
+        <p class="field-hint">
+          Leave this blank first. If the certificate cannot be verified, Canopy shows its
+          fingerprint for you to compare and paste here.
+        </p>
+      }
+      @if (formError()) {
+        <p role="alert" class="form-error">{{ formError() }}</p>
+      }
+      <div class="form-actions">
+        <button type="button" class="btn" [disabled]="busy()" (click)="haDialog.requestClose()">
+          Cancel
+        </button>
+        <button type="submit" class="btn btn-primary" [disabled]="busy()">
+          {{ busy() ? 'Connecting…' : 'Connect and find sensors' }}
+        </button>
+      </div>
+    </form>
+  }
+</ui-entry-dialog>
+
+<ui-entry-dialog
+  #placeDialog
+  [open]="!!placing()"
+  title="Place this sensor"
+  description="One probe can speak for a single plant or for a whole bed."
+  [busy]="busy()"
+  (dismissed)="placing.set(null)"
+>
+  <form class="sensor-form" (ngSubmit)="savePlace()">
+    <label for="probe-name"
+      >Name<input
+        id="probe-name"
+        class="input"
+        name="name"
+        required
+        maxlength="120"
+        [(ngModel)]="place.name"
+        [disabled]="busy()"
+    /></label>
+    <label for="probe-target"
+      >Where is it?<select
+        id="probe-target"
+        class="input"
+        name="target"
+        [(ngModel)]="target"
+        [disabled]="busy()"
+      >
+        <option value="">Not placed yet</option>
+        <optgroup label="Beside a plant">
+          @for (p of plants(); track p.id) {
+            <option [value]="'plant:' + p.id">{{ p.name }}</option>
+          }
+        </optgroup>
+        <optgroup label="In a bed or area">
+          @for (l of locations(); track l.id) {
+            <option [value]="'location:' + l.id">{{ l.name }}</option>
+          }
+        </optgroup>
+      </select></label
+    >
+    <div class="pair">
+      <label for="probe-dry"
+        >Dry below, %<input
+          id="probe-dry"
+          class="input"
+          name="dry"
+          type="number"
+          min="1"
+          max="98"
+          required
+          [(ngModel)]="place.dryBelow"
+          [disabled]="busy()"
+      /></label>
+      <label for="probe-wet"
+        >Very wet above, %<input
+          id="probe-wet"
+          class="input"
+          name="wet"
+          type="number"
+          min="2"
+          max="99"
+          required
+          [(ngModel)]="place.wetAbove"
+          [disabled]="busy()"
+      /></label>
+    </div>
+    <p class="field-hint">
+      30 and 65 are automatic: they shift with the plant’s water need. Any other number is yours and
+      stays put. Soils read differently, so note the reading when the plant wants water and use that
+      as the dry line.
+    </p>
+    @if (formError()) {
+      <p role="alert" class="form-error">{{ formError() }}</p>
+    }
+    <div class="form-actions">
+      <button type="button" class="btn" [disabled]="busy()" (click)="placeDialog.requestClose()">
+        Cancel
+      </button>
+      <button type="submit" class="btn btn-primary" [disabled]="busy()">
+        {{ busy() ? 'Saving…' : 'Save sensor' }}
+      </button>
+    </div>
+  </form>
+</ui-entry-dialog>
+
+<ui-entry-dialog
+  [open]="!!removing() || !!disconnecting()"
+  [title]="removing() ? 'Remove this sensor?' : 'Remove this connection?'"
+  description="Canopy deletes the readings it stored. Your sensors and Home Assistant are not touched."
+  [busy]="busy()"
+  [dirty]="false"
+  (dismissed)="removing.set(null); disconnecting.set(null)"
+>
+  <p>
+    {{
+      removing()
+        ? removing()!.name + ' and its history will be removed from Canopy.'
+        : 'All sensors from this connection and their history will be removed from Canopy.'
+    }}
+    @if (removing()?.source === 'ECOWITT') {
+      Later uploads from this channel are skipped. You can bring it back under “Send straight from
+      an Ecowitt gateway”, but not its history.
+    }
+  </p>
+  @if (formError()) {
+    <p role="alert" class="form-error">{{ formError() }}</p>
+  }
+  <div class="form-actions">
+    <button
+      type="button"
+      class="btn"
+      [disabled]="busy()"
+      (click)="removing.set(null); disconnecting.set(null)"
+    >
+      Keep it
+    </button>
+    <button
+      type="button"
+      class="btn btn-danger"
+      [disabled]="busy()"
+      (click)="removing() ? remove() : disconnect()"
+    >
+      Remove
+    </button>
+  </div>
+</ui-entry-dialog>

@@ -1,6 +1,9 @@
 package graphql
 
-import "testing"
+import (
+	"testing"
+	"time"
+)
 
 func TestPlanningGardenNamedCommandsOverHTTP(t *testing.T) {
 	e := newEnv(t, DefaultLimits())
@@ -37,4 +40,23 @@ func TestPlanningGardenRejectsCountOverflowBeforeNarrowing(t *testing.T) {
 	p := plantingPayload(t, plantingOp(t, e, "CreatePlantingPlan", map[string]any{"input": map[string]any{"name": "Future fig"}}), "createPlantingPlan")
 	r := plantingOp(t, e, "AddPlantingToGarden", map[string]any{"input": map[string]any{"planId": p["id"], "expectedRevision": 1, "newPlant": map[string]any{"name": "Actual fig", "type": "GROUP", "category": "FIG", "count": 4294967297}}})
 	wantProblemCode(t, payloadProblems(t, r, "addPlantingToGarden"), "VALIDATION")
+}
+
+// The application's clock may run a little ahead of the database's. What was
+// just saved is still current; a date chosen well ahead still waits.
+func TestContextSavedByAFastClockIsCurrent(t *testing.T) {
+	e := newEnv(t, DefaultLimits())
+	for _, c := range []struct {
+		ahead time.Duration
+		want  bool
+	}{{5 * time.Second, true}, {24 * time.Hour, false}} {
+		p, probs := careMut(t, e, "createPlant", "CreatePlantInput", map[string]any{
+			"name": "Clock fig", "type": "INDIVIDUAL", "category": "FIG",
+			"initialContext": map[string]any{"placement": "CONTAINER", "effectiveFrom": time.Now().Add(c.ahead).UTC().Format(time.RFC3339Nano)},
+		}, "plant { currentContext { placement } }")
+		noProbs(t, "createPlant", probs)
+		if got := p["plant"].(map[string]any)["currentContext"] != nil; got != c.want {
+			t.Errorf("%v ahead: current = %v, want %v", c.ahead, got, c.want)
+		}
+	}
 }

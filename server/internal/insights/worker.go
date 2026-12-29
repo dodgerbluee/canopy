@@ -7,6 +7,8 @@ import (
 	"fmt"
 	"log/slog"
 	"math/rand/v2"
+	"net/url"
+	"strings"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -35,6 +37,11 @@ func (RunArgs) Kind() string { return "analysis:run" }
 type RunWorker struct {
 	river.WorkerDefaults[RunArgs]
 	Svc *Service
+}
+
+// A local model may need its full attempt time twice: once more for a repair.
+func (w *RunWorker) Timeout(*river.Job[RunArgs]) time.Duration {
+	return max(2*time.Minute, 2*w.Svc.AttemptTimeout+time.Minute)
 }
 
 func (w *RunWorker) Work(ctx context.Context, job *river.Job[RunArgs]) error {
@@ -117,7 +124,7 @@ func (s *Service) ProcessRun(ctx context.Context, job *river.Job[RunArgs]) error
 			if claimed.Attempts < MaxProviderAttempts {
 				delay := backoff(claimed.Attempts)
 				log.Info("insights: provider attempt failed; snoozing",
-					"run", uuidString(claimed.ID), "attempt", claimed.Attempts, "class", perr.Class)
+					"run", uuidString(claimed.ID), "attempt", claimed.Attempts, "class", perr.Class, "status", perr.Status, "local", localCause(perr))
 				return river.JobSnooze(delay)
 			}
 			code := dbgen.AnalysisFailureCodePROVIDERUNAVAILABLERETRYABLE
@@ -265,7 +272,11 @@ func (s *Service) reserveAttempt(ctx context.Context, claimed dbgen.AnalysisRun)
 		if err != nil {
 			return false, err
 		}
-		if led.EncumberedMicroUsd+led.SpentMicroUsd+s.Limit.AttemptCostMicroUSD > s.Limit.MonthCeilingMicroUSD {
+		background, err := s.backgroundMicroUSD(ctx, q, claimed.WorkspaceID, mStart)
+		if err != nil {
+			return false, err
+		}
+		if led.EncumberedMicroUsd+led.SpentMicroUsd+background+s.Limit.AttemptCostMicroUSD > s.Limit.MonthCeilingMicroUSD {
 			return false, nil
 		}
 	}
@@ -509,11 +520,33 @@ func backoff(attempt int32) time.Duration {
 
 // safeFailureMessage keeps failure text safe for the UI: no provider
 // bodies, no secrets, bounded length.
+// localCause names a failure that happened before any provider replied, such as
+// a missing codec or a refused connection. Provider replies are never logged:
+// they can quote the owner's records.
+func localCause(pe *ProviderError) string {
+	if pe.Status != 0 || pe.Err == nil {
+		return ""
+	}
+	err := pe.Err
+	// A request error prints its whole address, and PlantNet's holds the key.
+	if u := (*url.Error)(nil); errors.As(err, &u) {
+		err = u.Err
+	}
+	text := err.Error()
+	if len(text) > 300 {
+		text = strings.ToValidUTF8(text[:300], "")
+	}
+	return text
+}
+
 func safeFailureMessage(pe *ProviderError) string {
 	switch pe.Class {
 	case ClassTimeout:
 		return "The provider request timed out."
 	case ClassRetryable:
+		if pe.Status == 0 {
+			return "The provider could not be reached."
+		}
 		return fmt.Sprintf("The provider is busy or unavailable (status %d).", pe.Status)
 	case ClassInvalidOutput:
 		return "The provider returned an unreadable response."

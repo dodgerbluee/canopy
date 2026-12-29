@@ -5,13 +5,11 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
-	"fmt"
 	"io"
 	"net"
 	"net/http"
 	"net/url"
 	"strings"
-	"time"
 )
 
 type wireMessage struct {
@@ -49,15 +47,7 @@ func restrictedTransport(c Config) *http.Transport {
 		if err != nil || len(ips) == 0 {
 			return nil, errors.New("AI endpoint could not be resolved")
 		}
-		for _, ip := range ips {
-			if ip.IP.IsUnspecified() || ip.IP.IsMulticast() || ip.IP.IsLinkLocalUnicast() || ip.IP.IsLinkLocalMulticast() {
-				return nil, errors.New("AI endpoint address is not allowed")
-			}
-			if c.DeploymentLocal && !ip.IP.IsPrivate() && !ip.IP.IsLoopback() {
-				return nil, errors.New("Deployment-local AI endpoints must resolve to a private or loopback address")
-			}
-		}
-		return (&net.Dialer{Timeout: 10 * time.Second}).DialContext(ctx, network, net.JoinHostPort(ips[0].IP.String(), port))
+		return dialChecked(ctx, network, port, ips, c.DeploymentLocal, (&net.Dialer{}).DialContext)
 	}
 	return t
 }
@@ -66,7 +56,7 @@ func (m *Manager) Client(c Config) *http.Client {
 	if base == nil {
 		base = restrictedTransport(c)
 	}
-	return &http.Client{Transport: &gateway{config: c, base: base}, Timeout: 150 * time.Second, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
+	return &http.Client{Transport: &gateway{config: c, base: base}, Timeout: m.Timeout(c), CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
 }
 func apiPath(endpoint, standard, suffix string) string {
 	u, _ := url.Parse(endpoint)
@@ -305,58 +295,3 @@ func (g *gateway) RoundTrip(original *http.Request) (*http.Response, error) {
 	envelope, _ := json.Marshal(map[string]any{"model": model, "choices": []any{map[string]any{"message": map[string]string{"role": "assistant", "content": text}, "finish_reason": finish}}})
 	return makeResponse(envelope), nil
 }
-func (m *Manager) Probe(ctx context.Context, c Config, vision bool) (bool, string) {
-	content := []map[string]any{{"type": "text", "text": "Connection test only. Return exactly this JSON object: {\"status\":\"ok\"}."}}
-	if vision {
-		if !c.SupportsVision {
-			return false, "This connection is not marked as vision-capable."
-		}
-		content = append(content, map[string]any{"type": "image_url", "image_url": map[string]string{"url": testImage}})
-	}
-	body, _ := json.Marshal(map[string]any{"model": c.Model, "max_tokens": 512, "response_format": map[string]string{"type": "json_object"}, "messages": []map[string]any{{"role": "system", "content": "You are testing an AI connection. Reply with JSON only. No user garden records are included."}, {"role": "user", "content": content}}})
-	req, err := http.NewRequestWithContext(ctx, http.MethodPost, c.Origin()+"/v1/chat/completions", bytes.NewReader(body))
-	if err != nil {
-		return false, "The connection endpoint is invalid."
-	}
-	req.Header.Set("Content-Type", "application/json")
-	response, err := m.Client(c).Do(req)
-	if err != nil {
-		return false, "Could not reach the provider. Check its address, network access and local-service setting."
-	}
-	defer response.Body.Close()
-	if response.StatusCode != 200 {
-		switch response.StatusCode {
-		case 401, 403:
-			return false, "The provider rejected authentication. Check the API key and permissions."
-		case 429:
-			return false, "The provider is rate-limited. Try again later."
-		default:
-			return false, fmt.Sprintf("The provider returned HTTP %d. Check the protocol, model and advanced options.", response.StatusCode)
-		}
-	}
-	raw, err := io.ReadAll(io.LimitReader(response.Body, (1<<20)+1))
-	if err != nil || len(raw) > 1<<20 {
-		return false, "The provider response exceeded its limit."
-	}
-	var envelope struct {
-		Choices []struct{ Message struct{ Content string } }
-	}
-	if json.Unmarshal(raw, &envelope) != nil || len(envelope.Choices) != 1 {
-		return false, "The provider returned an unreadable completion."
-	}
-	var result struct {
-		Status string `json:"status"`
-	}
-	text := strings.TrimSpace(envelope.Choices[0].Message.Content)
-	text = strings.TrimPrefix(text, "```json")
-	text = strings.TrimSuffix(text, "```")
-	if json.Unmarshal([]byte(text), &result) != nil || result.Status != "ok" {
-		return false, "The model did not return the expected JSON test response. Check the model and reasoning options."
-	}
-	if vision {
-		return true, "Connected. The provider accepted a synthetic image request."
-	}
-	return true, "Connected. The model returned a valid test response."
-}
-
-const testImage = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAgAAAAICAIAAABLbSncAAAAEUlEQVR4nGNQ6nDBihiGlgQAN6E7gT2iD50AAAAASUVORK5CYII="

@@ -68,6 +68,22 @@ export function dateSourceLabel(source: PhotoDateSource): string {
   }
 }
 
+/** Purchases and care checks are dated, not timed: they are stored as a UTC
+ * day and must not slip to the evening before. Everything else is a moment and
+ * reads in the owner's own time. */
+export function isDateOnly(e: Pick<JournalItem, '__typename'>): boolean {
+  return e.__typename === 'PurchaseEntry' || e.__typename === 'CareEntry';
+}
+const zoneFor = (e: Pick<JournalItem, '__typename'>) => (isDateOnly(e) ? 'UTC' : undefined);
+
+export function entryDate(
+  e: Pick<JournalItem, '__typename' | 'occurredAt'>,
+  options: Intl.DateTimeFormatOptions,
+  zone = zoneFor(e),
+): string {
+  return new Date(e.occurredAt).toLocaleString('en-US', { ...options, timeZone: zone });
+}
+
 export function monthLabel(key: string): string {
   return new Date(`${key}-01T00:00:00Z`).toLocaleDateString('en-US', {
     month: 'long',
@@ -77,23 +93,21 @@ export function monthLabel(key: string): string {
 }
 
 export function dayLabel(iso: string): string {
-  return new Date(iso).toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' });
-}
-
-export function timeLabel(iso: string): string {
-  return new Date(iso).toLocaleTimeString('en-US', {
-    hour: '2-digit',
-    minute: '2-digit',
-    hour12: false,
-    timeZone: 'UTC',
+  return new Date(iso).toLocaleDateString('en-US', {
+    month: 'short',
+    day: 'numeric',
+    year: 'numeric',
   });
 }
 
 /** Chronological month groups over the DESC-ordered page list. */
-export function groupByMonth(items: JournalItem[]): { key: string; label: string; items: JournalItem[] }[] {
+export function groupByMonth(
+  items: JournalItem[],
+): { key: string; label: string; items: JournalItem[] }[] {
   const out: { key: string; label: string; items: JournalItem[] }[] = [];
   for (const it of items) {
-    const key = it.occurredAt.slice(0, 7);
+    const [month, year] = entryDate(it, { year: 'numeric', month: '2-digit' }).split('/');
+    const key = `${year}-${month}`;
     const last = out[out.length - 1];
     if (last && last.key === key) last.items.push(it);
     else out.push({ key, label: monthLabel(key), items: [it] });

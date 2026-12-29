@@ -16,6 +16,7 @@ schema:
   - ../contracts/graphql/calendar.graphql
   - ../contracts/graphql/care.graphql
   - ../contracts/graphql/collection.graphql
+  - ../contracts/graphql/garden-watch.graphql
   - ../contracts/graphql/knowledge.graphql
   - ../contracts/graphql/journal.graphql
   - ../contracts/graphql/media.graphql

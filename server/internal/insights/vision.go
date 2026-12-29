@@ -16,6 +16,7 @@ import (
 	"time"
 
 	dbgen "canopy/server/db/generated"
+	"canopy/server/internal/aiconnection"
 	"canopy/server/internal/media/processor"
 	platformmedia "canopy/server/internal/platform/media"
 )
@@ -119,6 +120,8 @@ type chatRequest struct {
 	// ReasoningEffort is omitted when unconfigured, so plant runs and any
 	// deployment that says nothing keep exactly the previous wire shape.
 	ReasoningEffort string `json:"reasoning_effort,omitempty"`
+	// ResponseFormat asks for JSON mode where the server supports it.
+	ResponseFormat map[string]string `json:"response_format,omitempty"`
 }
 
 type chatResponse struct {
@@ -281,7 +284,7 @@ func (a *VisionAnalyzer) complete(ctx context.Context, cr chatRequest) (AnalyzeO
 			finish = payload.Choices[0].FinishReason
 		}
 		return AnalyzeOutput{}, &ProviderError{Class: ClassInvalidOutput, Status: resp.StatusCode,
-			Err: fmt.Errorf("chat completion carried no content (finish_reason=%s)", finish)}
+			Err: fmt.Errorf("chat completion carried no content (finish_reason=%s)", finish), CutOff: finish == "length"}
 	}
 	contentStr := payload.Choices[0].Message.Content
 	out := AnalyzeOutput{
@@ -290,6 +293,8 @@ func (a *VisionAnalyzer) complete(ctx context.Context, cr chatRequest) (AnalyzeO
 		Model:    orStr(payload.Model, a.Model),
 		// Cost unknown: token usage is reported but unpriced here.
 		UsageCostMicroUSD: nil,
+		PromptTokens:      payload.Usage.PromptTokens,
+		CutOff:            payload.Choices[0].FinishReason == "length",
 	}
 	return out, nil
 }
@@ -311,27 +316,9 @@ func takenOf(snap *Snapshot, assetID string) string {
 	return ""
 }
 
-// extractJSONObject tolerates chatty wrappers (prose, ``` fences) around
-// the requested JSON object; if no object can be delimited the whole
-// content is returned verbatim and the validator rejects it (repair
-// path). It never invents content.
-func extractJSONObject(s string) json.RawMessage {
-	t := strings.TrimSpace(s)
-	if strings.HasPrefix(t, "```") {
-		if i := strings.IndexByte(t, '\n'); i >= 0 {
-			t = strings.TrimSpace(t[i+1:])
-		}
-		t = strings.TrimSpace(strings.TrimSuffix(t, "```"))
-	}
-	start := strings.IndexByte(t, '{')
-	end := strings.LastIndexByte(t, '}')
-	if start >= 0 && end > start {
-		if cand := t[start : end+1]; json.Valid([]byte(cand)) {
-			return json.RawMessage(cand)
-		}
-	}
-	return json.RawMessage(t)
-}
+// extractJSONObject delimits the requested object; the validator rejects
+// whatever is not one (repair path).
+func extractJSONObject(s string) json.RawMessage { return aiconnection.ReplyJSON(s) }
 
 func orStr(a, b string) string {
 	if strings.TrimSpace(a) != "" {

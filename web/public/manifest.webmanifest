@@ -1,0 +1,18 @@
+{
+  "name": "Canopy",
+  "short_name": "Canopy",
+  "description": "Your garden, watched over.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#f7f5ef",
+  "theme_color": "#34573b",
+  "icons": [
+    { "src": "/icons/canopy.492b070d30ce.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" },
+    { "src": "/icons/canopy-180.dcd868d450d2.png", "sizes": "180x180", "type": "image/png" }
+  ],
+  "shortcuts": [
+    { "name": "Garden rounds", "url": "/rounds" },
+    { "name": "Garden watch", "url": "/watch" }
+  ]
+}

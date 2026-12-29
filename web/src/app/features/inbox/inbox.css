@@ -14,8 +14,6 @@
 .page-head h1 {
   margin: 0;
   font-size: var(--fs-h1);
-  font-weight: 650;
-  letter-spacing: -0.03em;
   line-height: 1.05;
 }
 .page-head-main > p:last-child {

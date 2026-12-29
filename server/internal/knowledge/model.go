@@ -74,6 +74,10 @@ func (m *ChatModel) complete(ctx context.Context, system, user string, target an
 		return errors.New("knowledge model returned no answer")
 	}
 	content := strings.TrimSpace(envelope.Choices[0].Message.Content)
+	// Reasoning models may leave their thinking inline ahead of the answer.
+	if i := strings.LastIndex(content, "</think>"); i >= 0 {
+		content = strings.TrimSpace(content[i+len("</think>"):])
+	}
 	content = strings.TrimPrefix(content, "```json")
 	content = strings.TrimPrefix(content, "```")
 	content = strings.TrimSuffix(content, "```")

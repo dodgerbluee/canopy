@@ -98,6 +98,22 @@ describe('InboxPage', () => {
     expect(el.querySelectorAll('li.is-unread')).toHaveLength(2);
   });
 
+  it('sends a photo alert to its plant and other garden alerts to the watch', async () => {
+    const fixture = render({
+      Notifications: inboxEnvelope([
+        notification({ refKind: 'GARDEN_WATCH', dedupKey: 'garden|photo|c1', refId: 'p7' }),
+        notification({ id: 'n-2', refKind: 'GARDEN_WATCH', dedupKey: 'garden|FROST|2026-11-02' }),
+      ]),
+    });
+    await flush();
+    fixture.detectChanges();
+    const links = [...(fixture.nativeElement as HTMLElement).querySelectorAll('.notice-actions a')];
+    expect(links.map((a) => [a.getAttribute('href'), a.textContent!.trim()])).toEqual([
+      ['/plants/p7', 'Open plant'],
+      ['/watch', 'Open garden watch'],
+    ]);
+  });
+
   it('marks read through the mutation, then reloads the truth', async () => {
     let rows = [notification()];
     const calls = stubFetch({

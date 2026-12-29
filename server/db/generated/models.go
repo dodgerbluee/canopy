@@ -687,6 +687,7 @@ const (
 	NotificationRefKindOCCURRENCE     NotificationRefKind = "OCCURRENCE"
 	NotificationRefKindSUGGESTION     NotificationRefKind = "SUGGESTION"
 	NotificationRefKindPLANTINGACTION NotificationRefKind = "PLANTING_ACTION"
+	NotificationRefKindGARDENWATCH    NotificationRefKind = "GARDEN_WATCH"
 )
 
 func (e *NotificationRefKind) Scan(src interface{}) error {
@@ -2072,6 +2073,29 @@ type ExportJob struct {
 	AgentCredentialID pgtype.UUID
 }
 
+type GardenAiCall struct {
+	ID          int64
+	WorkspaceID pgtype.UUID
+	Kind        string
+	Billable    bool
+	CreatedAt   pgtype.Timestamptz
+}
+
+type GardenBrief struct {
+	ID          pgtype.UUID
+	WorkspaceID pgtype.UUID
+	LocalDay    pgtype.Date
+	Requested   bool
+	State       string
+	Attempts    int16
+	ClaimedAt   pgtype.Timestamptz
+	Result      []byte
+	Model       pgtype.Text
+	Error       pgtype.Text
+	CreatedAt   pgtype.Timestamptz
+	FinishedAt  pgtype.Timestamptz
+}
+
 type GardenKnowledgeSetting struct {
 	WorkspaceID   pgtype.UUID
 	Country       string
@@ -2081,6 +2105,33 @@ type GardenKnowledgeSetting struct {
 	ZoneSystem    pgtype.Text
 	Enabled       bool
 	Revision      int32
+}
+
+type GardenWatchSetting struct {
+	WorkspaceID pgtype.UUID
+	PhotoChecks pgtype.Bool
+	DailyBrief  pgtype.Bool
+	Alerts      bool
+	Units       string
+	Revision    int32
+	FrostC      pgtype.Numeric
+	HeatC       pgtype.Numeric
+	WindKmh     pgtype.Numeric
+}
+
+type GardenWeatherDay struct {
+	WorkspaceID pgtype.UUID
+	Day         pgtype.Date
+	Latitude    pgtype.Numeric
+	Longitude   pgtype.Numeric
+	HighC       *pgtype.Numeric
+	LowC        *pgtype.Numeric
+	RainMm      *pgtype.Numeric
+	RainChance  pgtype.Int2
+	Et0Mm       *pgtype.Numeric
+	WindKmh     *pgtype.Numeric
+	FetchedAt   pgtype.Timestamptz
+	HourlyC     []byte
 }
 
 type JournalEntry struct {
@@ -2219,6 +2270,24 @@ type Owner struct {
 	UpdatedAt    pgtype.Timestamptz
 }
 
+type PhotoCheck struct {
+	ID              pgtype.UUID
+	WorkspaceID     pgtype.UUID
+	PlantID         pgtype.UUID
+	PhotoID         pgtype.UUID
+	PreviousPhotoID pgtype.UUID
+	State           string
+	Attempts        int16
+	ClaimedAt       pgtype.Timestamptz
+	Verdict         pgtype.Text
+	Result          []byte
+	Model           pgtype.Text
+	Error           pgtype.Text
+	DismissedAt     pgtype.Timestamptz
+	CreatedAt       pgtype.Timestamptz
+	FinishedAt      pgtype.Timestamptz
+}
+
 type PlanningProviderUsage struct {
 	WorkspaceID pgtype.UUID
 	WindowStart pgtype.Timestamptz
@@ -2292,6 +2361,14 @@ type PlantTag struct {
 	PlantID     pgtype.UUID
 	TagID       pgtype.UUID
 	CreatedAt   pgtype.Timestamptz
+}
+
+type PlantWatchSetting struct {
+	PlantID     pgtype.UUID
+	WorkspaceID pgtype.UUID
+	WaterNeed   pgtype.Text
+	Tender      pgtype.Bool
+	Revision    int32
 }
 
 type PlantingAction struct {
@@ -2449,6 +2526,23 @@ type RegistrationHandover struct {
 	CreatedAt  pgtype.Timestamptz
 }
 
+type SensorSource struct {
+	ID                   pgtype.UUID
+	WorkspaceID          pgtype.UUID
+	Kind                 string
+	BaseUrl              string
+	CredentialCiphertext []byte
+	IngestTokenHash      pgtype.Text
+	Enabled              bool
+	LastAttemptAt        pgtype.Timestamptz
+	LastSuccessAt        pgtype.Timestamptz
+	LastError            pgtype.Text
+	Revision             int32
+	CreatedAt            pgtype.Timestamptz
+	TlsFingerprint       pgtype.Text
+	IgnoredChannels      []string
+}
+
 type Session struct {
 	ID         pgtype.UUID
 	OwnerID    pgtype.UUID
@@ -2459,6 +2553,30 @@ type Session struct {
 	LastSeenAt pgtype.Timestamptz
 	CreatedAt  pgtype.Timestamptz
 	UserID     pgtype.UUID
+}
+
+type SoilReading struct {
+	SensorID    pgtype.UUID
+	Bucket      pgtype.Timestamptz
+	ObservedAt  pgtype.Timestamptz
+	MoisturePct pgtype.Numeric
+}
+
+type SoilSensor struct {
+	ID           pgtype.UUID
+	WorkspaceID  pgtype.UUID
+	SourceID     pgtype.UUID
+	ExternalID   string
+	Name         string
+	PlantID      pgtype.UUID
+	LocationID   pgtype.UUID
+	DryBelow     int16
+	WetAbove     int16
+	BatteryVolts *pgtype.Numeric
+	Revision     int32
+	CreatedAt    pgtype.Timestamptz
+	BatteryPct   pgtype.Int2
+	BatteryLow   pgtype.Bool
 }
 
 type Source struct {

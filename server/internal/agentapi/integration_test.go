@@ -4,7 +4,9 @@ import (
 	candb "canopy/server/db"
 	"canopy/server/internal/agentaccess"
 	"canopy/server/internal/agentapi"
+	"canopy/server/internal/care/weather"
 	"canopy/server/internal/collection"
+	"canopy/server/internal/garden"
 	"canopy/server/internal/media"
 	"canopy/server/internal/platform"
 	platformmedia "canopy/server/internal/platform/media"
@@ -88,6 +90,7 @@ func fixtureWithStorage(t *testing.T) (*agentapi.API, *agentaccess.Manager, stri
 		t.Fatal(err)
 	}
 	root.Media.Queue = queue
+	root.Garden = garden.New(pool, log, nil, weather.New("http://127.0.0.1:1", time.Second), nil, garden.Limits{})
 	root.Port = portability.New(pool, log, storageRoot, queue)
 	m := agentaccess.New(pool)
 	api, err := agentapi.New(m, gqlx.NewAgentExecutor(root), store)
@@ -132,7 +135,7 @@ func TestActualMCPScopedDiscoveryAndGardenReads(t *testing.T) {
 	for _, tool := range tools.Tools {
 		seen[tool.Name] = true
 	}
-	if !seen["plants_list"] || seen["purchase_get"] || seen["log_watered"] || seen["execute_graphql"] {
+	if !seen["plants_list"] || seen["purchase_get"] || seen["log_watered"] || seen["garden_watch"] || seen["execute_graphql"] {
 		t.Fatal("scope-aware discovery incorrect", seen)
 	}
 	for _, call := range []struct {

@@ -20,6 +20,8 @@ import { GraphQLClient, type GqlResult } from '../../core/graphql/client';
 import { UiStatus } from '../../ui/status';
 import { UiToasts } from '../../ui/toast';
 import { browserTimezone, localInstant } from '../journal/journal-view';
+import { FreshPhotos } from './fresh-photos';
+import { PhotoHandoff } from './photo-handoff';
 import { Uploader, type MediaProblem } from './upload';
 
 /** One row of the queue. Mutable on purpose: the pipeline patches fields as
@@ -77,183 +79,218 @@ let uid = 0;
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [UiStatus],
   template: `
-    <div class="row wrap" style="margin-top:var(--sp-3)">
-      <label class="btn btn-primary" [for]="pickId" style="cursor:pointer">Choose photos</label>
-      <input
-        [id]="pickId"
-        type="file"
-        accept="image/*"
-        multiple
-        class="visually-only"
-        (change)="pick($event)"
-      />
-      @if (plantId() === null) {
-        <span class="caption">Pick the plant for each photo below.</span>
+    @if (quiet()) {
+      @if (progress(); as p) {
+        <div class="card quiet-upload">
+          <p role="status">
+            {{ p.count === 1 ? 'Adding your photo…' : 'Adding ' + p.count + ' photos…' }}
+          </p>
+          <progress max="100" [value]="p.pct" aria-label="Photo upload progress"></progress>
+        </div>
       }
-    </div>
+      @for (f of failed(); track f.localId) {
+        <div class="card quiet-upload">
+          <p role="alert">
+            <strong>{{ f.name }}</strong> was not added. {{ f.error }}
+          </p>
+          <div class="row wrap">
+            <button type="button" class="btn btn-primary" (click)="retry(f)">Try again</button>
+            <button type="button" class="btn" (click)="remove(f)">Leave it out</button>
+          </div>
+        </div>
+      }
+    } @else {
+      <div class="row wrap" style="margin-top:var(--sp-3)">
+        <label class="btn btn-primary" [for]="pickId" style="cursor:pointer">Choose photos</label>
+        <input
+          [id]="pickId"
+          type="file"
+          accept="image/*"
+          multiple
+          class="visually-only"
+          (change)="pick($event)"
+        />
+        @if (plantId() === null) {
+          <span class="caption">Pick the plant for each photo below.</span>
+        }
+      </div>
 
-    @if (items().length) {
-      <ul
-        class="stack"
-        style="list-style:none; margin:var(--sp-4) 0 0; padding:0"
-        aria-label="Upload queue"
-      >
-        @for (f of items(); track f.localId) {
-          <li class="card card-raised">
-            <div class="row spread">
-              <strong class="small mono">{{ f.name }}</strong>
-              @switch (f.state) {
-                @case ('attached') {
-                  <ui-status kind="ok" label="Attached" />
+      @if (items().length) {
+        <ul
+          class="stack"
+          style="list-style:none; margin:var(--sp-4) 0 0; padding:0"
+          aria-label="Upload queue"
+        >
+          @for (f of items(); track f.localId) {
+            <li class="card card-raised">
+              <div class="row spread">
+                <strong class="small mono">{{ f.name }}</strong>
+                @switch (f.state) {
+                  @case ('attached') {
+                    <ui-status kind="ok" label="Attached" />
+                  }
+                  @case ('processing') {
+                    <ui-status kind="warn" label="Processing" />
+                  }
+                  @case ('needs-finalize') {
+                    <ui-status kind="warn" label="Finalizing" />
+                  }
+                  @case ('uploading') {
+                    <ui-status kind="warn" label="Uploading {{ f.pct }}%" />
+                  }
+                  @case ('failed') {
+                    <ui-status kind="danger" label="Failed" />
+                  }
+                  @case ('needs-file') {
+                    <ui-status kind="danger" label="Needs file" />
+                  }
+                  @case ('ready') {
+                    <ui-status kind="ok" label="Ready" />
+                  }
+                  @default {
+                    <span class="badge">Queued</span>
+                  }
                 }
-                @case ('processing') {
-                  <ui-status kind="warn" label="Processing" />
-                }
-                @case ('needs-finalize') {
-                  <ui-status kind="warn" label="Finalizing" />
-                }
-                @case ('uploading') {
-                  <ui-status kind="warn" label="Uploading {{ f.pct }}%" />
-                }
-                @case ('failed') {
-                  <ui-status kind="danger" label="Failed" />
-                }
-                @case ('needs-file') {
-                  <ui-status kind="danger" label="Needs file" />
-                }
-                @case ('ready') {
-                  <ui-status kind="ok" label="Ready" />
-                }
-                @default {
-                  <span class="badge">Queued</span>
-                }
-              }
-            </div>
-
-            @if (f.previewUrl) {
-              <img
-                [src]="f.previewUrl"
-                [alt]="'Preview of ' + f.name"
-                style="max-height:96px; max-width:100%; border-radius:var(--radius-card); margin-top:var(--sp-2)"
-              />
-            }
-            @if (f.state === 'uploading') {
-              <div
-                role="progressbar"
-                [attr.aria-valuenow]="f.pct"
-                aria-valuemin="0"
-                aria-valuemax="100"
-                [attr.aria-label]="'Upload progress for ' + f.name"
-                style="height:8px; border-radius:99px; background:var(--surface-canvas); border:1px solid var(--border); margin:var(--sp-2) 0"
-              >
-                <div
-                  [style.width.%]="f.pct"
-                  style="height:100%; background:var(--accent); border-radius:99px"
-                ></div>
               </div>
-            }
-            @if (f.error) {
-              <p class="field-error" style="margin-top:var(--sp-2)">
-                {{ f.error }}
-              </p>
-            }
 
-            @if (f.state !== 'attached') {
-              <div class="row wrap" style="margin-top:var(--sp-2)">
-                @if (plantId() === null) {
-                  <label class="caption" [for]="f.localId + '-plant'">Plant</label>
+              @if (f.previewUrl) {
+                <img
+                  [src]="f.previewUrl"
+                  [alt]="'Preview of ' + f.name"
+                  style="max-height:96px; max-width:100%; border-radius:var(--radius-card); margin-top:var(--sp-2)"
+                />
+              }
+              @if (f.state === 'uploading') {
+                <div
+                  role="progressbar"
+                  [attr.aria-valuenow]="f.pct"
+                  aria-valuemin="0"
+                  aria-valuemax="100"
+                  [attr.aria-label]="'Upload progress for ' + f.name"
+                  style="height:8px; border-radius:99px; background:var(--surface-canvas); border:1px solid var(--border); margin:var(--sp-2) 0"
+                >
+                  <div
+                    [style.width.%]="f.pct"
+                    style="height:100%; background:var(--accent); border-radius:99px"
+                  ></div>
+                </div>
+              }
+              @if (f.error) {
+                <p class="field-error" style="margin-top:var(--sp-2)">
+                  {{ f.error }}
+                </p>
+              }
+
+              @if (f.state !== 'attached') {
+                <div class="row wrap" style="margin-top:var(--sp-2)">
+                  @if (plantId() === null) {
+                    <label class="caption" [for]="f.localId + '-plant'">Plant</label>
+                    <select
+                      class="input"
+                      [id]="f.localId + '-plant'"
+                      style="max-width:180px"
+                      [value]="f.plantId"
+                      (change)="pickPlant(f, $any($event.target).value)"
+                    >
+                      <option value="">choose…</option>
+                      @for (p of plants(); track p.id) {
+                        <option [value]="p.id">{{ p.name }}</option>
+                      }
+                    </select>
+                  }
+                  <label class="caption" [for]="f.localId + '-vp'">Viewpoint</label>
                   <select
                     class="input"
-                    [id]="f.localId + '-plant'"
-                    style="max-width:180px"
-                    [value]="f.plantId"
-                    (change)="pickPlant(f, $any($event.target).value)"
+                    [id]="f.localId + '-vp'"
+                    style="max-width:120px"
+                    [value]="f.viewpoint"
+                    (change)="f.viewpoint = $any($event.target).value; touch()"
                   >
-                    <option value="">choose…</option>
-                    @for (p of plants(); track p.id) {
-                      <option [value]="p.id">{{ p.name }}</option>
+                    @for (v of viewpoints; track v) {
+                      <option [value]="v">{{ v.toLowerCase() }}</option>
                     }
                   </select>
-                }
-                <label class="caption" [for]="f.localId + '-vp'">Viewpoint</label>
-                <select
-                  class="input"
-                  [id]="f.localId + '-vp'"
-                  style="max-width:120px"
-                  [value]="f.viewpoint"
-                  (change)="f.viewpoint = $any($event.target).value; touch()"
-                >
-                  @for (v of viewpoints; track v) {
-                    <option [value]="v">{{ v.toLowerCase() }}</option>
-                  }
-                </select>
-                <label class="caption" [for]="f.localId + '-date'">Taken on</label>
-                <input
-                  class="input"
-                  type="date"
-                  [id]="f.localId + '-date'"
-                  style="max-width:150px"
-                  [value]="f.date"
-                  (change)="f.date = $any($event.target).value; touch()"
-                />
-                <label class="caption" [for]="f.localId + '-time'">Time</label>
-                <input
-                  class="input"
-                  type="time"
-                  [id]="f.localId + '-time'"
-                  style="max-width:110px"
-                  [value]="f.time"
-                  (change)="f.time = $any($event.target).value; touch()"
-                />
-                <label class="chip chip-check">
+                  <label class="caption" [for]="f.localId + '-date'">Taken on</label>
                   <input
-                    type="checkbox"
-                    [checked]="f.isCover"
-                    (change)="f.isCover = $any($event.target).checked; touch()"
+                    class="input"
+                    type="date"
+                    [id]="f.localId + '-date'"
+                    style="max-width:150px"
+                    [value]="f.date"
+                    (change)="f.date = $any($event.target).value; touch()"
                   />
-                  {{ hasCover() ? 'Choose this cover instead' : 'Choose as cover' }}
-                </label>
-              </div>
-              <p class="caption" style="margin:var(--sp-1) 0 0">
-                {{
-                  f.date
-                    ? 'Your stated date travels with your timezone.'
-                    : 'Reads the capture date from your original photo. Without a camera offset, uses your device timezone. If missing, upload date is labelled separately.'
-                }}
-              </p>
-            }
+                  <label class="caption" [for]="f.localId + '-time'">Time</label>
+                  <input
+                    class="input"
+                    type="time"
+                    [id]="f.localId + '-time'"
+                    style="max-width:110px"
+                    [value]="f.time"
+                    (change)="f.time = $any($event.target).value; touch()"
+                  />
+                  <label class="chip chip-check">
+                    <input
+                      type="checkbox"
+                      [checked]="f.isCover"
+                      (change)="f.isCover = $any($event.target).checked; touch()"
+                    />
+                    {{ hasCover() ? 'Choose this cover instead' : 'Choose as cover' }}
+                  </label>
+                </div>
+                <p class="caption" style="margin:var(--sp-1) 0 0">
+                  {{
+                    f.date
+                      ? 'Your stated date travels with your timezone.'
+                      : 'Reads the capture date from your original photo. Without a camera offset, uses your device timezone. If missing, upload date is labelled separately.'
+                  }}
+                </p>
+              }
 
-            <div class="row" style="margin-top:var(--sp-2)">
-              @if (f.state === 'failed' && f.file) {
-                <button type="button" class="btn" (click)="retry(f)">Retry</button>
-              }
-              @if (f.state === 'needs-file') {
-                <label class="btn" [for]="f.localId + '-re'" style="cursor:pointer"
-                  >Reselect file</label
-                >
-                <input
-                  [id]="f.localId + '-re'"
-                  type="file"
-                  accept="image/*"
-                  class="visually-only"
-                  (change)="reselect(f, $event)"
-                />
-              }
-              <button type="button" class="btn btn-danger" (click)="remove(f)">Remove</button>
-            </div>
-          </li>
-        }
-      </ul>
-      <p class="caption" style="margin-top:var(--sp-4)">
-        Pending uploads survive a reload for 24 h; fully received ones finish without reselection,
-        incomplete ones restart from byte zero after you reselect the file.
-      </p>
+              <div class="row" style="margin-top:var(--sp-2)">
+                @if (f.state === 'failed' && f.file) {
+                  <button type="button" class="btn" (click)="retry(f)">Retry</button>
+                }
+                @if (f.state === 'needs-file') {
+                  <label class="btn" [for]="f.localId + '-re'" style="cursor:pointer"
+                    >Reselect file</label
+                  >
+                  <input
+                    [id]="f.localId + '-re'"
+                    type="file"
+                    accept="image/*"
+                    class="visually-only"
+                    (change)="reselect(f, $event)"
+                  />
+                }
+                <button type="button" class="btn btn-danger" (click)="remove(f)">Remove</button>
+              </div>
+            </li>
+          }
+        </ul>
+        <p class="caption" style="margin-top:var(--sp-4)">
+          If you leave before this finishes, open Add photos again within 24 hours. Photos that had
+          fully arrived carry on by themselves; choose any others again.
+        </p>
+      }
     }
   `,
   styles: [
     `
       .row.wrap {
         flex-wrap: wrap;
+      }
+      .quiet-upload {
+        display: grid;
+        gap: var(--sp-2);
+        margin: var(--sp-4) 0;
+      }
+      .quiet-upload p {
+        margin: 0;
+        overflow-wrap: anywhere;
+      }
+      .quiet-upload progress {
+        width: 100%;
+        accent-color: var(--accent);
       }
       .chip-check {
         display: inline-flex;
@@ -273,10 +310,16 @@ export class PhotoQueue implements OnInit, OnDestroy {
   /** Presentation hint only. Automatic cover selection belongs to the server;
    * checking the per-photo choice explicitly overrides its quality policy. */
   readonly hasCover = input<boolean>(false);
+  /** Uploads what the add-plant form handed over, as one line on the page.
+   * It asks for nothing and speaks up only when a photo fails. */
+  readonly quiet = input(false);
   /** A photo was attached — host reloads its photo list / timeline. */
   readonly changed = output<void>();
 
   protected readonly uploader = inject(Uploader);
+  private readonly handoff = inject(PhotoHandoff);
+  private readonly fresh = inject(FreshPhotos);
+  private destroyed = false;
   private readonly gql = inject(GraphQLClient);
   private readonly toasts = inject(UiToasts);
   protected readonly pickId = `pq-pick-${++uid}`;
@@ -306,6 +349,26 @@ export class PhotoQueue implements OnInit, OnDestroy {
   /** True when any row has not reached 'attached' yet (empty queue = false). */
   readonly dirty = computed(() => this.items().some((i) => i.state !== 'attached'));
 
+  protected readonly failed = computed(() => this.items().filter((i) => i.state === 'failed'));
+  protected readonly progress = computed(() => {
+    const open = this.items().filter((i) => i.state !== 'attached' && i.state !== 'failed');
+    if (!open.length) return null;
+    // Failed photos have their own rows; finished ones count as done.
+    const all = this.items().filter((i) => i.state !== 'failed');
+    const done = (i: QueueItem) =>
+      i.state === 'attached'
+        ? 100
+        : i.state === 'queued'
+          ? 0
+          : i.state === 'uploading'
+            ? i.pct * 0.8
+            : 90;
+    return {
+      count: all.length,
+      pct: Math.round(all.reduce((sum, i) => sum + done(i), 0) / all.length),
+    };
+  });
+
   async ngOnInit(): Promise<void> {
     if (this.plantId() === null) {
       const res = await this.gql.query(PlantsDocument, { first: 100 });
@@ -313,11 +376,20 @@ export class PhotoQueue implements OnInit, OnDestroy {
         this.plants.set(res.data.plants.items.map((p) => ({ id: p.id, name: p.name })));
       }
     }
-    await this.recover();
+    // After recovery, so a fresh reservation is never listed twice.
+    if (!this.quiet()) await this.recover();
+    for (const file of this.handoff.take(this.plantId())) this.enqueue(file);
   }
 
   ngOnDestroy(): void {
-    for (const it of this.items()) if (it.previewUrl) URL.revokeObjectURL(it.previewUrl);
+    // Uploads under way finish in the background; the rest can be recovered
+    // by the next queue that opens.
+    this.destroyed = true;
+    for (const it of this.items()) {
+      if (it.previewUrl) URL.revokeObjectURL(it.previewUrl);
+      if (it.state === 'failed' || it.state === 'needs-file' || it.state === 'ready')
+        this.release(it);
+    }
   }
 
   protected touch(): void {
@@ -361,7 +433,9 @@ export class PhotoQueue implements OnInit, OnDestroy {
     try {
       const res = await this.uploader.reserve('PHOTO', item.name, item.file.size);
       if (!res.ok) return this.fail(item, res.message);
+      this.release(item);
       item.assetId = res.asset.id;
+      this.uploader.claimed.add(res.asset.id);
       item.state = 'uploading';
       this.touch();
       const put = await this.uploader.put(res.asset.id, item.file, (pct) => {
@@ -444,6 +518,9 @@ export class PhotoQueue implements OnInit, OnDestroy {
     item.state = 'attached';
     item.error = '';
     this.touch();
+    this.release(item);
+    this.fresh.note(plant, res.data?.attachPhoto?.photo?.id);
+    if (this.destroyed) return; // an output cannot speak for a page that is gone
     this.changed.emit();
   }
 
@@ -453,7 +530,7 @@ export class PhotoQueue implements OnInit, OnDestroy {
     const known = new Set(this.items().map((i) => i.assetId));
     const restored: QueueItem[] = [];
     for (const a of pending) {
-      if (a.purpose !== 'PHOTO' || known.has(a.id)) continue;
+      if (a.purpose !== 'PHOTO' || known.has(a.id) || this.uploader.claimed.has(a.id)) continue;
       const isFailed = a.state === 'FAILED';
       const item: QueueItem = {
         localId: `q${++uid}`,
@@ -473,7 +550,7 @@ export class PhotoQueue implements OnInit, OnDestroy {
         pct: 100,
         error:
           a.state === 'RESERVED'
-            ? 'This upload never completed. Reselect the file to restart it from byte zero.'
+            ? 'This upload never completed. Choose the file again to upload it from the start.'
             : isFailed
               ? (ERROR_LABELS[a.errorCode ?? ''] ??
                 a.errorCode ??
@@ -490,6 +567,7 @@ export class PhotoQueue implements OnInit, OnDestroy {
         retried: false,
       };
       restored.push(item);
+      this.uploader.claimed.add(a.id);
       if (item.state === 'needs-finalize') void this.finalizeRecovered(item);
       if (item.state === 'processing') void this.processAndAttach(item);
     }
@@ -548,13 +626,19 @@ export class PhotoQueue implements OnInit, OnDestroy {
 
   protected remove(item: QueueItem): void {
     if (item.previewUrl) URL.revokeObjectURL(item.previewUrl);
+    this.release(item);
     this.items.update((l) => l.filter((x) => x !== item));
+  }
+
+  private release(item: QueueItem): void {
+    if (item.assetId) this.uploader.claimed.delete(item.assetId);
   }
 
   private fail(item: QueueItem, message: string): void {
     item.state = 'failed';
     item.error = message;
     this.touch();
+    if (this.destroyed) this.release(item);
     this.toasts.error(`${item.name}: ${message}`);
   }
 }

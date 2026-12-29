@@ -67,9 +67,12 @@ media-image: docker/media.Dockerfile
 	@docker image inspect $(MEDIA_IMAGE) >/dev/null 2>&1 || \
 	  docker build -t $(MEDIA_IMAGE) -f docker/media.Dockerfile .
 
-test-visual: web/node_modules/.installed docker/pw.Dockerfile
+.PHONY: pw-image
+pw-image: docker/pw.Dockerfile
 	@docker image inspect $(PW_IMAGE) >/dev/null 2>&1 || \
 	  docker build -t $(PW_IMAGE) --build-arg PW_VERSION=$(PW_VERSION) -f docker/pw.Dockerfile .
+
+test-visual: web/node_modules/.installed pw-image
 	$(PW_NODE) sh -c "cd /w/web && npx ng build --configuration development && npx playwright test"
 
 test-auth:
@@ -79,7 +82,7 @@ test-auth:
 # API + admin CLI run inside the Playwright container against a disposable
 # schema (web/e2e/global-setup.mjs). Dev credentials only — no secrets.
 GOARCH := $(shell uname -m | sed 's/x86_64/amd64/;s/aarch64/arm64/')
-test-e2e: web/node_modules/.installed
+test-e2e: web/node_modules/.installed pw-image media-image
 	cd server && GOOS=linux GOARCH=$(GOARCH) go build -o ../.artifacts/e2e/api-linux ./cmd/api && \
 	  GOOS=linux GOARCH=$(GOARCH) go build -o ../.artifacts/e2e/admin-linux ./cmd/admin && \
 	  go build -o ../.artifacts/e2e/worker-host ./cmd/worker
@@ -92,7 +95,7 @@ test-e2e: web/node_modules/.installed
 # network; skips only until results exist. Keys never appear on any line:
 # the live target reads them from the caller's exported environment ($$).
 test-ai test-ai-eval:
-	cd server && go test ./internal/insights/ -run 'TestEvalRecorded|TestEvalAdversarial' -count=1 -timeout 5m
+	cd server && go test ./internal/insights/ ./internal/garden/ -run 'TestEvalRecorded|TestEvalAdversarial' -count=1 -timeout 5m
 
 # Opt-in live pilot: 30 cases through the real pipeline against the
 # actually configured text/vision providers (export CANOPY_EVAL_* and
@@ -105,8 +108,12 @@ test-ai-live: media-image
 	  CANOPY_VISION_MODEL="$$CANOPY_VISION_MODEL" PGTEST_DSN="$(PGTEST_DSN)" \
 	  go test ./internal/insights/ -run TestEvalLive -count=1 -timeout 60m -v
 
+# Care rules, scheduling, weather and garden watch against real Postgres.
+test-care:
+	cd server && PGTEST_DSN="$(PGTEST_DSN)" go test ./internal/care/... ./internal/garden/ -count=1
+
 # Suites that do not exist yet: loud PENDING, never success stubs (T03 rule).
-test-sync test-care:
+test-sync:
 	@echo "PENDING: $@ is not implemented yet (see docs/plan/07-tasks.md); refusing to fake success" && exit 1
 
 ## portability (T38.a) -----------------------------------------------------------
@@ -143,6 +150,17 @@ preview: web/node_modules/.installed
 	@-pkill -f "serve-dist.mjs web/dist" >/dev/null 2>&1 || true
 	@PORT=4300 API_TARGET=http://127.0.0.1:8080 nohup node scripts/serve-dist.mjs web/dist/web/browser > /dev/null 2>&1 & \
 	echo "preview: http://localhost:4300 (api proxy -> http://127.0.0.1:8080)"
+
+## demo garden -------------------------------------------------------------------
+# A simulated garden with WH51 probes, Home Assistant and a model, in its own
+# database and storage. Nothing here touches your garden.
+.PHONY: demo demo-reset
+demo: web/node_modules/.installed db-up media-image
+	$(NODE) sh -c "cd /w/web && npx ng build"
+	PG_NAME=$(PG_NAME) scripts/demo/run.sh
+demo-reset:
+	docker exec $(PG_NAME) dropdb -U postgres --if-exists --force canopy_demo
+	rm -rf .artifacts/demo
 
 ## dev database -----------------------------------------------------------------
 db-up:

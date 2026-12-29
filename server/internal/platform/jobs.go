@@ -57,6 +57,17 @@ func RunTx(ctx context.Context, pool *pgxpool.Pool, fn func(pgx.Tx) error) error
 
 // MigrateRiver installs/updates River's own tables in the active schema.
 func MigrateRiver(ctx context.Context, pool *pgxpool.Pool) error {
+	// API and worker start together. On a new database both would create the
+	// same tables, so the second waits for the first. The lock has its own
+	// connection and ends with it.
+	lock, err := pgx.ConnectConfig(ctx, pool.Config().ConnConfig.Copy())
+	if err != nil {
+		return err
+	}
+	defer func() { _ = lock.Close(context.WithoutCancel(ctx)) }()
+	if _, err := lock.Exec(ctx, "SELECT pg_advisory_lock(hashtextextended('canopy.river.migrate.'||current_schema(),0))"); err != nil {
+		return err
+	}
 	m, err := rivermigrate.New(riverpgxv5.New(pool), nil)
 	if err != nil {
 		return err

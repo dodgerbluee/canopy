@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { SessionService } from '../../core/auth/session';
 import { UiToasts } from '../../ui/toast';
 import { CareAgendaPage } from './care-agenda';
-import { localToday, offsetDate, type AgendaItem } from './care-view';
+import { careDay, localToday, offsetDate, type AgendaItem } from './care-view';
 
 /** Agenda rows exactly as the frozen CareOccurrenceFields fragment ships. */
 function occurrence(over: Partial<AgendaItem> = {}): Record<string, unknown> {
@@ -140,7 +140,7 @@ describe('CareAgendaPage', () => {
     expect(text).toContain('Calathea');
     expect(text).toContain('check');
     expect(text).toContain('water');
-    expect(text).toContain('Due ' + today);
+    expect(text).toContain('Due ' + careDay(today));
     // the agenda asks the server for a window that includes overdue work
     const calls = (fetch as ReturnType<typeof vi.fn>).mock.calls as unknown[][];
     void calls;
@@ -171,7 +171,9 @@ describe('CareAgendaPage', () => {
     await flush();
     fixture.detectChanges();
     const text = textOf(fixture);
-    expect(text).toContain(`Snoozed to ${offsetDate(today, 1)} · originally ${today}`);
+    expect(text).toContain(
+      `Snoozed to ${careDay(offsetDate(today, 1))} · originally ${careDay(today)}`,
+    );
     expect(text).toContain('Needs context: placement, cultivar');
     expect(text).toContain('will not guess');
   });

@@ -71,11 +71,14 @@ type Config struct {
 	AIAPIKey  string
 	// AIModel is the configured model name shown in settings (the only
 	// provider identity ever exposed to the UI).
-	AIModel             string
-	AIPromptVersion     string
-	AIResultSchemaVer   string
-	AITimeout           time.Duration
-	AIMaxResponseBytes  int64
+	AIModel            string
+	AIPromptVersion    string
+	AIResultSchemaVer  string
+	AITimeout          time.Duration
+	AIMaxResponseBytes int64
+	// A model on your own hardware answers slowly and holds less text at once.
+	AILocalTimeout      time.Duration
+	AILocalContext      int64
 	AIAttemptCostMicro  int64 // operator price bound per attempt (micro-USD)
 	AIMonthCeilingMicro int64 // UTC-month external-cost ceiling; 0 = none
 	AIDailyRunLimit     int64
@@ -152,9 +155,11 @@ func LoadConfig(lookup func(string) (string, bool)) (Config, error) {
 		AIResultSchemaVer:   "r1",
 		AITimeout:           30 * time.Second,
 		AIMaxResponseBytes:  64 << 10,
+		AILocalTimeout:      5 * time.Minute,
+		AILocalContext:      32768,
 		AIAttemptCostMicro:  4_000,
 		AIMonthCeilingMicro: 5_000_000, // $5/month external cost (03 default)
-		AIDailyRunLimit:     10,
+		AIDailyRunLimit:     30,
 		PlantNetBaseURL:     "https://my-api.plantnet.org",
 		OCRLangs:            "eng",
 		OCRMaxPages:         3,
@@ -221,6 +226,8 @@ func LoadConfig(lookup func(string) (string, bool)) (Config, error) {
 	str("CANOPY_AI_PROMPT_VERSION", &c.AIPromptVersion)
 	str("CANOPY_AI_RESULT_SCHEMA_VERSION", &c.AIResultSchemaVer)
 	dur("CANOPY_AI_TIMEOUT", &c.AITimeout)
+	dur("CANOPY_AI_LOCAL_TIMEOUT", &c.AILocalTimeout)
+	num("CANOPY_AI_LOCAL_CONTEXT_TOKENS", &c.AILocalContext)
 	num("CANOPY_AI_MAX_RESPONSE_BYTES", &c.AIMaxResponseBytes)
 	str("CANOPY_PLANTNET_BASE_URL", &c.PlantNetBaseURL)
 	str("CANOPY_PLANTNET_API_KEY", &c.PlantNetAPIKey)
@@ -371,6 +378,12 @@ func LoadConfig(lookup func(string) (string, bool)) (Config, error) {
 	}
 	if c.AITimeout <= 0 {
 		errs = append(errs, errors.New("CANOPY_AI_TIMEOUT: must be positive"))
+	}
+	if c.AILocalTimeout < 30*time.Second || c.AILocalTimeout > 30*time.Minute {
+		errs = append(errs, errors.New("CANOPY_AI_LOCAL_TIMEOUT: must be between 30s and 30m"))
+	}
+	if c.AILocalContext < 8192 || c.AILocalContext > 2_000_000 {
+		errs = append(errs, errors.New("CANOPY_AI_LOCAL_CONTEXT_TOKENS: must be between 8192 and 2000000"))
 	}
 	if c.AIMaxResponseBytes < 1024 {
 		errs = append(errs, errors.New("CANOPY_AI_MAX_RESPONSE_BYTES: must be at least 1024"))

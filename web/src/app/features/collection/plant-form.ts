@@ -19,8 +19,10 @@ import {
 import { requestId } from '../../core/request-id';
 import { SessionService } from '../../core/auth/session';
 import { GraphQLClient } from '../../core/graphql/client';
+import { counted } from '../../ui/counted';
 import { UiEntryDialog } from '../../ui/entry-dialog';
 import { UiToasts } from '../../ui/toast';
+import { PhotoHandoff } from '../capture/photo-handoff';
 import {
   blankToNull,
   conflictNote,
@@ -32,8 +34,27 @@ import {
 } from './shared';
 
 const CATEGORIES: PlantCategory[] = ['CITRUS', 'FIG', 'STRAWBERRY', 'BLACKBERRY', 'OTHER'];
-const SITUATIONS: LocationSituation[] = ['INDOOR', 'COVERED', 'OUTDOOR'];
-const PLACEMENTS: ContextPlacement[] = ['GROUND', 'CONTAINER'];
+const SITUATIONS: { value: LocationSituation; label: string }[] = [
+  { value: 'OUTDOOR', label: 'Outdoors' },
+  { value: 'COVERED', label: 'Outdoors, under cover' },
+  { value: 'INDOOR', label: 'Indoors' },
+];
+const PLACEMENTS: { value: ContextPlacement; label: string }[] = [
+  { value: 'CONTAINER', label: 'A pot or container' },
+  { value: 'GROUND', label: 'The ground' },
+];
+/** Picker value for a place that does not exist yet. */
+const NEW_PLACE = 'new';
+/** Fields that print their own error, and whether "More details" holds them. */
+const ERROR_SLOTS: Record<string, 'first' | 'more'> = {
+  name: 'first',
+  locationId: 'first',
+  newLocation: 'first',
+  count: 'more',
+  estimatedAgeYears: 'more',
+  potVolumeLiters: 'more',
+  newTag: 'more',
+};
 
 /**
  * Add/edit plant (T10). One component, two modes, driven by the route:
@@ -100,7 +121,7 @@ const PLACEMENTS: ContextPlacement[] = ['GROUND', 'CONTAINER'];
 
         <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
           <section class="form-section" aria-labelledby="id-h">
-            <h2 id="id-h">Identity</h2>
+            <h2 id="id-h">{{ mode() === 'edit' ? 'Identity' : 'The plant' }}</h2>
 
             <label class="field-label" for="f-name">Name</label>
             <input
@@ -115,211 +136,237 @@ const PLACEMENTS: ContextPlacement[] = ['GROUND', 'CONTAINER'];
               <p class="field-error" id="e-name">{{ err('name') }}</p>
             }
 
-            <label class="field-label" for="f-sci">Scientific name</label>
-            <input
-              id="f-sci"
-              class="input"
-              formControlName="scientificName"
-              placeholder="optional"
-            />
-
-            <label class="field-label" for="f-cult">Cultivar</label>
-            <input
-              id="f-cult"
-              class="input"
-              formControlName="cultivar"
-              placeholder="leave blank if unknown"
-            />
-            <p class="field-hint">Blank means “unknown” — it is never guessed.</p>
-
-            <label class="field-label" for="f-root">Rootstock</label>
-            <input id="f-root" class="input" formControlName="rootstock" placeholder="optional" />
-
-            <div class="form-grid">
-              <div>
-                <label class="field-label" for="f-type">Type</label>
-                <select id="f-type" class="input" formControlName="type">
-                  <option value="INDIVIDUAL">Individual plant</option>
-                  <option value="GROUP">Group / patch</option>
-                </select>
-              </div>
-              <div>
-                <label class="field-label" for="f-count">Count</label>
-                <input
-                  id="f-count"
-                  class="input"
-                  formControlName="count"
-                  inputmode="numeric"
-                  placeholder="blank = unknown"
-                />
-                @if (err('count')) {
-                  <p class="field-error" id="e-count">{{ err('count') }}</p>
-                }
-              </div>
-            </div>
-
-            <label class="field-label" for="f-cat">Category</label>
-            <select id="f-cat" class="input" formControlName="category">
-              @for (c of categories; track c) {
-                <option [value]="c">{{ c.toLowerCase() }}</option>
-              }
-            </select>
-
-            <div class="form-grid">
-              <div>
-                <label class="field-label" for="f-planted">Planted on</label>
-                <input id="f-planted" class="input" type="date" formControlName="plantedOn" />
-              </div>
-              <div>
-                <label class="field-label" for="f-age">Estimated age (years)</label>
-                <input
-                  id="f-age"
-                  class="input"
-                  formControlName="estimatedAgeYears"
-                  inputmode="decimal"
-                  placeholder="optional"
-                />
-                @if (err('estimatedAgeYears')) {
-                  <p class="field-error" id="e-age">
-                    {{ err('estimatedAgeYears') }}
-                  </p>
-                }
-              </div>
-            </div>
-          </section>
-
-          @if (mode() === 'create') {
-            <section class="form-section" aria-labelledby="ctx-h">
-              <h2 id="ctx-h">Where is it now?</h2>
-              <p class="field-hint">
-                Optional — you can move a plant later; every move is kept as history.
-              </p>
-
-              <label class="field-label" for="f-loc">Location</label>
+            @if (mode() === 'create') {
+              <label class="field-label" for="f-loc">Where does it live?</label>
               <select id="f-loc" class="input" formControlName="locationId">
-                <option value="">No location</option>
+                <option value="">Not sure yet</option>
                 @for (l of locations(); track l.id) {
                   <option [value]="l.id">
                     {{ l.name }}{{ l.parent ? ' · ' + l.parent.name : '' }}
                   </option>
                 }
+                <option [value]="newPlace">Somewhere new…</option>
+              </select>
+              @if (err('locationId')) {
+                <p class="field-error">{{ err('locationId') }}</p>
+              }
+              @if (addingPlace()) {
+                <div class="form-grid">
+                  <div>
+                    <label class="field-label" for="f-newloc">Name of the place</label>
+                    <input
+                      id="f-newloc"
+                      class="input"
+                      formControlName="newLocation"
+                      placeholder="e.g. Kitchen window"
+                    />
+                  </div>
+                  <div>
+                    <label class="field-label" for="f-newsit">Indoors or out?</label>
+                    <select id="f-newsit" class="input" formControlName="newLocationSituation">
+                      @for (s of situations; track s.value) {
+                        <option [value]="s.value">{{ s.label }}</option>
+                      }
+                    </select>
+                  </div>
+                </div>
+                @if (err('newLocation')) {
+                  <p class="field-error">{{ err('newLocation') }}</p>
+                }
+              }
+              <label class="field-label" for="f-place">Growing in</label>
+              <select id="f-place" class="input" formControlName="placement">
+                @for (p of placements; track p.value) {
+                  <option [value]="p.value">{{ p.label }}</option>
+                }
+              </select>
+              <p class="field-hint">Watering and frost advice depend on this.</p>
+
+              <label class="field-label" for="f-photo">Photo</label>
+              <input
+                id="f-photo"
+                class="input"
+                type="file"
+                accept="image/*"
+                multiple
+                (change)="pickPhotos($event)"
+              />
+              @if (photos().length) {
+                <p class="field-hint" role="status">
+                  {{ counted(photos().length, 'photo') }} ready. Uploads when you add the plant.
+                </p>
+              }
+            }
+          </section>
+
+          <details
+            class="more-details"
+            [open]="moreOpen()"
+            (toggle)="moreOpen.set($any($event.target).open)"
+          >
+            <summary>More details</summary>
+            <section class="form-section" aria-label="Plant details">
+              <label class="field-label" for="f-sci">Scientific name</label>
+              <input
+                id="f-sci"
+                class="input"
+                formControlName="scientificName"
+                placeholder="optional"
+              />
+
+              <label class="field-label" for="f-cult">Cultivar</label>
+              <input
+                id="f-cult"
+                class="input"
+                formControlName="cultivar"
+                placeholder="leave blank if unknown"
+              />
+              <p class="field-hint">Blank means “unknown” — it is never guessed.</p>
+
+              <label class="field-label" for="f-root">Rootstock</label>
+              <input id="f-root" class="input" formControlName="rootstock" placeholder="optional" />
+
+              <div class="form-grid">
+                <div>
+                  <label class="field-label" for="f-type">Type</label>
+                  <select id="f-type" class="input" formControlName="type">
+                    <option value="INDIVIDUAL">Individual plant</option>
+                    <option value="GROUP">Group / patch</option>
+                  </select>
+                </div>
+                <div>
+                  <label class="field-label" for="f-count">Count</label>
+                  <input
+                    id="f-count"
+                    class="input"
+                    formControlName="count"
+                    inputmode="numeric"
+                    placeholder="blank = unknown"
+                  />
+                  @if (err('count')) {
+                    <p class="field-error" id="e-count">{{ err('count') }}</p>
+                  }
+                </div>
+              </div>
+
+              <label class="field-label" for="f-cat">Category</label>
+              <select id="f-cat" class="input" formControlName="category">
+                @for (c of categories; track c) {
+                  <option [value]="c">{{ c.toLowerCase() }}</option>
+                }
               </select>
 
               <div class="form-grid">
                 <div>
-                  <label class="field-label" for="f-place">Placement</label>
-                  <select id="f-place" class="input" formControlName="placement">
-                    @for (p of placements; track p) {
-                      <option [value]="p">{{ p.toLowerCase() }}</option>
-                    }
-                  </select>
+                  <label class="field-label" for="f-planted">Planted on</label>
+                  <input id="f-planted" class="input" type="date" formControlName="plantedOn" />
                 </div>
                 <div>
-                  <label class="field-label" for="f-pot">Pot volume (L)</label>
+                  <label class="field-label" for="f-age">Estimated age (years)</label>
                   <input
-                    id="f-pot"
+                    id="f-age"
                     class="input"
-                    formControlName="potVolumeLiters"
+                    formControlName="estimatedAgeYears"
                     inputmode="decimal"
-                    placeholder="blank = unknown"
+                    placeholder="optional"
                   />
-                  @if (err('potVolumeLiters')) {
-                    <p class="field-error" id="e-pot">
-                      {{ err('potVolumeLiters') }}
+                  @if (err('estimatedAgeYears')) {
+                    <p class="field-error" id="e-age">
+                      {{ err('estimatedAgeYears') }}
                     </p>
                   }
                 </div>
               </div>
-
-              <label class="field-label" for="f-newloc">Or add a new location</label>
-              <input
-                id="f-newloc"
-                class="input"
-                formControlName="newLocation"
-                placeholder="e.g. Kitchen window"
-              />
-              <div class="form-grid">
-                <div>
-                  <label class="field-label" for="f-newsit">Situation</label>
-                  <select id="f-newsit" class="input" formControlName="newLocationSituation">
-                    @for (s of situations; track s) {
-                      <option [value]="s">{{ s.toLowerCase() }}</option>
+              @if (mode() === 'create') {
+                <div class="form-grid">
+                  <div>
+                    <label class="field-label" for="f-pot">Pot volume (L)</label>
+                    <input
+                      id="f-pot"
+                      class="input"
+                      formControlName="potVolumeLiters"
+                      inputmode="decimal"
+                      placeholder="blank = unknown"
+                    />
+                    @if (err('potVolumeLiters')) {
+                      <p class="field-error" id="e-pot">{{ err('potVolumeLiters') }}</p>
                     }
-                  </select>
-                </div>
-                <div>
-                  <label class="field-label" for="f-newparent">Inside (optional)</label>
-                  <select id="f-newparent" class="input" formControlName="newLocationParent">
-                    <option value="">Top level</option>
-                    @for (l of locations(); track l.id) {
-                      <option [value]="l.id">{{ l.name }}</option>
-                    }
-                  </select>
-                </div>
-              </div>
-              @if (err('newLocation')) {
-                <p class="field-error">{{ err('newLocation') }}</p>
-              }
-            </section>
-
-            <section class="form-section" aria-labelledby="acq-h">
-              <h2 id="acq-h">How did you get it?</h2>
-              <p class="field-hint">
-                Optional provenance. Prices are recorded as unknown for now — pricing tools come
-                later.
-              </p>
-              <div class="form-grid">
-                <div>
-                  <label class="field-label" for="f-seller">Seller</label>
-                  <input
-                    id="f-seller"
-                    class="input"
-                    formControlName="seller"
-                    placeholder="optional"
-                  />
-                </div>
-                <div>
-                  <label class="field-label" for="f-acq">Acquired on</label>
-                  <input id="f-acq" class="input" type="date" formControlName="acquiredOn" />
-                </div>
-              </div>
-            </section>
-
-            <section class="form-section" aria-labelledby="tag-h">
-              <h2 id="tag-h">Tags</h2>
-              @if (availableTags().length) {
-                <div class="row wrap" role="group" aria-label="Existing tags">
-                  @for (t of availableTags(); track t.id) {
-                    <label class="chip chip-check">
-                      <input
-                        type="checkbox"
-                        [checked]="selectedTags().includes(t.id)"
-                        (change)="toggleTag(t.id)"
-                      />
-                      {{ t.label }}
-                    </label>
+                  </div>
+                  @if (addingPlace()) {
+                    <div>
+                      <label class="field-label" for="f-newparent">New place is inside</label>
+                      <select id="f-newparent" class="input" formControlName="newLocationParent">
+                        <option value="">Top level</option>
+                        @for (l of locations(); track l.id) {
+                          <option [value]="l.id">{{ l.name }}</option>
+                        }
+                      </select>
+                    </div>
                   }
                 </div>
               }
-              <div class="row">
-                <label class="field-label" for="f-newtag" style="margin:0">New tag</label>
-                <input
-                  id="f-newtag"
-                  class="input"
-                  [value]=""
-                  #newTagInput
-                  placeholder="e.g. balcony"
-                  maxlength="40"
-                />
-                <button type="button" class="btn" (click)="addTag(newTagInput.value)">
-                  Add tag
-                </button>
-              </div>
-              @if (err('newTag')) {
-                <p class="field-error">{{ err('newTag') }}</p>
-              }
             </section>
-          }
+
+            @if (mode() === 'create') {
+              <section class="form-section" aria-labelledby="acq-h">
+                <h2 id="acq-h">How did you get it?</h2>
+                <p class="field-hint">
+                  Optional provenance. Prices are recorded as unknown for now — pricing tools come
+                  later.
+                </p>
+                <div class="form-grid">
+                  <div>
+                    <label class="field-label" for="f-seller">Seller</label>
+                    <input
+                      id="f-seller"
+                      class="input"
+                      formControlName="seller"
+                      placeholder="optional"
+                    />
+                  </div>
+                  <div>
+                    <label class="field-label" for="f-acq">Acquired on</label>
+                    <input id="f-acq" class="input" type="date" formControlName="acquiredOn" />
+                  </div>
+                </div>
+              </section>
+
+              <section class="form-section" aria-labelledby="tag-h">
+                <h2 id="tag-h">Tags</h2>
+                @if (availableTags().length) {
+                  <div class="row wrap" role="group" aria-label="Existing tags">
+                    @for (t of availableTags(); track t.id) {
+                      <label class="chip chip-check">
+                        <input
+                          type="checkbox"
+                          [checked]="selectedTags().includes(t.id)"
+                          (change)="toggleTag(t.id)"
+                        />
+                        {{ t.label }}
+                      </label>
+                    }
+                  </div>
+                }
+                <div class="row">
+                  <label class="field-label" for="f-newtag" style="margin:0">New tag</label>
+                  <input
+                    id="f-newtag"
+                    class="input"
+                    [value]=""
+                    #newTagInput
+                    placeholder="e.g. balcony"
+                    maxlength="40"
+                  />
+                  <button type="button" class="btn" (click)="addTag(newTagInput.value)">
+                    Add tag
+                  </button>
+                </div>
+                @if (err('newTag')) {
+                  <p class="field-error">{{ err('newTag') }}</p>
+                }
+              </section>
+            }
+          </details>
 
           @if (mode() === 'edit') {
             <details class="plant-management">
@@ -405,6 +452,19 @@ const PLACEMENTS: ContextPlacement[] = ['GROUND', 'CONTAINER'];
       .archive-confirmation p {
         margin-top: 0;
       }
+      .more-details {
+        border-top: 1px solid var(--border-decorative);
+        padding-top: var(--sp-2);
+      }
+      .more-details > summary {
+        cursor: pointer;
+        min-height: var(--touch-min);
+        align-content: center;
+        font-weight: 600;
+      }
+      .more-details > .form-section + .form-section {
+        margin-top: var(--sp-6);
+      }
       .chip-check {
         display: inline-flex;
         gap: var(--sp-2);
@@ -441,10 +501,16 @@ export class PlantForm {
   private readonly router = inject(Router);
   private readonly toasts = inject(UiToasts);
   private readonly session = inject(SessionService);
+  private readonly handoff = inject(PhotoHandoff);
 
   protected readonly categories = CATEGORIES;
   protected readonly situations = SITUATIONS;
   protected readonly placements = PLACEMENTS;
+  protected readonly newPlace = NEW_PLACE;
+  protected readonly counted = counted;
+  /** Folded for a new plant, open when correcting an existing one. */
+  protected readonly moreOpen = signal(false);
+  protected readonly photos = signal<File[]>([]);
 
   protected readonly mode = signal<'create' | 'edit'>('create');
   protected readonly plantId = signal('');
@@ -486,10 +552,31 @@ export class PlantForm {
     potVolumeLiters: [''],
     newLocation: [''],
     newLocationParent: [''],
-    newLocationSituation: ['INDOOR' as LocationSituation],
+    newLocationSituation: ['OUTDOOR' as LocationSituation],
     seller: [''],
     acquiredOn: [''],
   });
+
+  protected addingPlace(): boolean {
+    return this.form.controls.locationId.value === NEW_PLACE;
+  }
+  protected pickPhotos(ev: Event): void {
+    this.photos.set(Array.from((ev.target as HTMLInputElement).files ?? []));
+    this.form.markAsDirty();
+  }
+  /** Every error is visible: folded sections open, and a field without a
+   * place of its own for errors reports at the top of the form. */
+  private showErrors(errors: Record<string, string>): void {
+    const shown: Record<string, string> = {};
+    for (const [path, text] of Object.entries(errors)) {
+      const field = path.split('.').at(-1)!;
+      if (field in ERROR_SLOTS) shown[field] = text;
+      else this.notices.update((n) => [...n, text]);
+    }
+    this.serverErr.set(shown);
+    if (Object.keys(shown).some((f) => shown[f] && ERROR_SLOTS[f] === 'more'))
+      this.moreOpen.set(true);
+  }
 
   constructor() {
     // The form renders at /plants/new or /plants/:id/edit. The parent route
@@ -508,6 +595,7 @@ export class PlantForm {
     const id = readId(this.route);
     if (id) {
       this.mode.set('edit');
+      this.moreOpen.set(true);
       this.plantId.set(id);
       void this.loadPlant(id);
     } else {
@@ -556,7 +644,7 @@ export class PlantForm {
     }
     const problems = (res.kind === 'ok' ? res.data?.createTag?.problems : []) ?? [];
     if (problems.length > 0) {
-      this.serverErr.set({ ...this.serverErr(), newTag: problems[0].message });
+      this.showErrors({ ...this.serverErr(), newTag: problems[0].message });
       return;
     }
     const tag = res.kind === 'ok' ? res.data?.createTag?.tag : undefined;
@@ -636,6 +724,8 @@ export class PlantForm {
     if (this.form.invalid) {
       if (this.form.controls.name.invalid) local['name'] = 'A name is required.';
     }
+    if (this.addingPlace() && !v.newLocation.trim())
+      local['newLocation'] = 'Name the new place, or choose “Not sure yet”.';
     const count = parseCount(v.count);
     if (count.error) local['count'] = count.error;
     const age = parseDecimal(v.estimatedAgeYears);
@@ -643,7 +733,7 @@ export class PlantForm {
     const pot = parseDecimal(v.potVolumeLiters);
     if (pot.error) local['potVolumeLiters'] = pot.error;
     if (Object.keys(local).length > 0) {
-      this.serverErr.set(local);
+      this.showErrors(local);
       return;
     }
 
@@ -737,8 +827,8 @@ export class PlantForm {
     if (problems.length > 0) {
       const note = conflictNote(problems, 'This plant');
       if (note) this.conflict.set(note);
-      this.serverErr.set(problemMap(problems));
       this.notices.set(generalProblems(problems));
+      this.showErrors(problemMap(problems));
       return;
     }
     this.toasts.ok('Plant updated');
@@ -756,8 +846,9 @@ export class PlantForm {
     pot: { value: string | null },
   ): Promise<void> {
     // Optional inline location first — the plant references it once it exists.
-    let locationId = blankToNull(v.locationId);
-    const newLoc = blankToNull(v.newLocation);
+    const adding = this.addingPlace();
+    let locationId = adding ? null : blankToNull(v.locationId);
+    const newLoc = adding ? blankToNull(v.newLocation) : null;
     if (newLoc) {
       const res = await this.gql.mutate(CreateLocationDocument, {
         input: {
@@ -773,7 +864,7 @@ export class PlantForm {
       }
       const problems = (res.kind === 'ok' ? res.data?.createLocation?.problems : []) ?? [];
       if (problems.length > 0) {
-        this.serverErr.set({ newLocation: problems[0].message });
+        this.showErrors({ newLocation: problems[0].message });
         return;
       }
       locationId =
@@ -830,8 +921,8 @@ export class PlantForm {
     const payload = res.data?.createPlant;
     const problems = (payload?.problems ?? []) as PayloadProblem[];
     if (problems.length > 0) {
-      this.serverErr.set(problemMap(problems));
       this.notices.set(generalProblems(problems));
+      this.showErrors(problemMap(problems));
       return;
     }
     const plant = payload?.plant;
@@ -839,6 +930,10 @@ export class PlantForm {
     // Save approval before navigating: a completed save never prompts.
     this.form.markAsPristine();
     this.entry()?.markPristine();
+    // The new plant's page uploads these quietly.
+    if (plant && this.photos().length) {
+      this.handoff.give(plant.id, this.photos());
+    }
     await this.router.navigate(plant ? ['/plants', plant.id] : ['/plants']);
   }
 }

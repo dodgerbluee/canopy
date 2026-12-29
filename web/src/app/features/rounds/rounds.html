@@ -34,7 +34,9 @@
         <a class="btn btn-primary" routerLink="/plants/new">Add a plant</a>
       </section>
     } @else {
-      <p class="caption">{{ plants().length }} plants · Choose one to begin</p>
+      <p class="caption">
+        {{ plants().length }} {{ plants().length === 1 ? 'plant' : 'plants' }} · Choose one to begin
+      </p>
       <nav #plantGrid class="plant-grid" aria-label="Choose a plant">
         @for (choice of plantChoices(); track choice.id) {
           <a
@@ -128,10 +130,19 @@
           hidden
           (change)="photoChosen(camera)"
         />
+        <input #library type="file" accept="image/*" hidden (change)="photoChosen(library)" />
       </div>
+      <button
+        type="button"
+        class="btn btn-ghost"
+        [disabled]="photoJob()?.state === 'saving'"
+        (click)="openCamera(library)"
+      >
+        <ui-icon name="image" [size]="16" /> Choose from library
+      </button>
       <p class="camera-note">
-        Take a new photo or choose one. Its original capture date is preserved when available;
-        otherwise it is labelled with the upload date.
+        A photo’s original capture date is preserved when available; otherwise it is labelled with
+        the upload date.
       </p>
     </article>
     @if (historyError()) {

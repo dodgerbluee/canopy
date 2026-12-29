@@ -27,7 +27,7 @@ var dumpTables = []string{
 	"planting_plans", "planting_actions", "planting_guidance_snapshots", "planting_fulfillments",
 	"ai_connections", "ai_feature_bindings", "garden_knowledge_settings", "knowledge_profiles", "rain_events", "rain_reviews", "plant_tags", "activities", "measurements", "purchases", "purchase_lines",
 	"purchase_allocations", "acquisitions", "assets", "asset_variants",
-	"plant_photos", "purchase_receipts", "journal_entries", "audit_revisions",
+	"plant_photos", "sensor_sources", "soil_sensors", "soil_readings", "garden_weather_days", "garden_watch_settings", "plant_watch_settings", "photo_checks", "garden_briefs", "garden_ai_calls", "purchase_receipts", "journal_entries", "audit_revisions",
 	"mutation_receipts", "deletion_tombstones",
 }
 

@@ -1,7 +1,10 @@
 import { TestBed } from '@angular/core/testing';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { SessionService } from '../../core/auth/session';
+import { FreshPhotos } from './fresh-photos';
+import { PhotoHandoff } from './photo-handoff';
 import { PhotoQueue } from './photo-queue';
+import { Uploader } from './upload';
 
 function asset(over: Record<string, unknown> = {}) {
   return {
@@ -552,5 +555,66 @@ describe('PhotoQueue', () => {
     fixture.detectChanges();
     expect(text(fixture)).not.toContain('one.jpg');
     expect(revoke).toHaveBeenCalled();
+  });
+
+  describe('quiet, after the add-plant form', () => {
+    function quiet(files: File[]) {
+      TestBed.inject(PhotoHandoff).give('p1', files);
+      const fixture = TestBed.createComponent(PhotoQueue);
+      fixture.componentRef.setInput('plantId', 'p1');
+      fixture.componentRef.setInput('quiet', true);
+      fixture.detectChanges();
+      return fixture;
+    }
+    const settle = async (f: ReturnType<typeof quiet>) => {
+      for (let i = 0; i < 12; i++) await new Promise((r) => setTimeout(r, 0));
+      f.detectChanges();
+    };
+
+    it('uploads without a form, reports the photo and leaves nothing behind', async () => {
+      const calls = stubFetch({
+        ReserveUpload: { reserveUpload: { asset: asset(), problems: [] } },
+        FinalizeUpload: { finalizeUpload: { asset: asset({ state: 'READY' }), problems: [] } },
+        PendingUploads: { pendingUploads: { items: [] } },
+        AttachPhoto: { attachPhoto: { photo, problems: [] } },
+      });
+      stubXhr({ a1: okPut });
+      const fixture = quiet([jpg('one.jpg')]);
+      let changed = 0;
+      fixture.componentInstance.changed.subscribe(() => changed++);
+      fixture.detectChanges();
+      expect(text(fixture)).toContain('Adding your photo…');
+      expect(text(fixture)).not.toContain('Viewpoint');
+      await vi.waitFor(() => expect(changed).toBe(1), { timeout: 5000 });
+      await settle(fixture);
+      expect(text(fixture).trim()).toBe('');
+      expect(calls.filter((c) => c.op === 'AttachPhoto')).toHaveLength(1);
+      expect(TestBed.inject(FreshPhotos).photos()).toMatchObject([
+        { plantId: 'p1', photoId: 'ph1' },
+      ]);
+      expect(TestBed.inject(Uploader).claimed.size).toBe(0);
+    });
+
+    it('speaks up when a photo fails, and never lets a second queue take it over', async () => {
+      stubFetch({
+        ReserveUpload: { reserveUpload: { asset: asset(), problems: [] } },
+        PendingUploads: { pendingUploads: { items: [asset()] } },
+      });
+      stubXhr({});
+      const fixture = quiet([jpg('one.jpg')]);
+      await vi.waitFor(() => {
+        fixture.detectChanges();
+        expect(text(fixture)).toContain('one.jpg was not added.');
+      });
+      expect(text(fixture)).toContain('Try again');
+      const dialog = render('p1');
+      await settle(dialog);
+      expect(text(dialog)).not.toContain('one.jpg');
+      dialog.destroy();
+      fixture.destroy();
+      const later = render('p1');
+      await settle(later);
+      expect(text(later)).toContain('Choose the file again');
+    });
   });
 });

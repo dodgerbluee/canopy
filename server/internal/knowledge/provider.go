@@ -20,6 +20,7 @@ import (
 	"strings"
 	"time"
 
+	"canopy/server/internal/aiconnection"
 	"canopy/server/internal/media/processor"
 	"golang.org/x/net/html"
 )
@@ -194,7 +195,7 @@ func NewFetcher(sb processor.Sandbox) *Fetcher {
 			return nil, err
 		}
 		for _, ip := range ips {
-			if ip.IP.IsPrivate() || ip.IP.IsLoopback() || ip.IP.IsLinkLocalUnicast() || ip.IP.IsUnspecified() {
+			if aiconnection.LocalIP(ip.IP) || ip.IP.IsLinkLocalUnicast() || ip.IP.IsUnspecified() {
 				return nil, errors.New("source resolved to a non-public address")
 			}
 		}

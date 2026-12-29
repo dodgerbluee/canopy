@@ -8,10 +8,13 @@ import (
 	"os/signal"
 	"path/filepath"
 	"syscall"
+	"time"
 
 	"canopy/server/internal/agentaccess"
 	"canopy/server/internal/agentapi"
 	"canopy/server/internal/aiconnection"
+	"canopy/server/internal/care/weather"
+	"canopy/server/internal/garden"
 	"canopy/server/internal/identity"
 	"canopy/server/internal/insights"
 	"canopy/server/internal/knowledge"
@@ -103,6 +106,7 @@ func main() {
 		log.Error("AI credential storage unavailable")
 		os.Exit(1)
 	}
+	aiConnections.LocalTimeout, aiConnections.LocalContext = cfg.AILocalTimeout, int(cfg.AILocalContext)
 	provider, err := insights.BuildRouter(pool, store,
 		&processor.DockerSandbox{Image: cfg.MediaImage, Memory: cfg.MediaMemory, PIDs: 64},
 		insights.RouterConfig{
@@ -134,6 +138,15 @@ func main() {
 	gqlRoot.Media = mediaSvc
 	gqlRoot.Port = portSvc
 	gqlRoot.Insights = insightsSvc
+	gardenSvc := garden.New(pool, log, aiConnections.Vault, weather.New(cfg.WeatherBaseURL, cfg.WeatherTimeout), connectionProvider, garden.Limits{
+		AttemptCostMicroUSD: cfg.AIAttemptCostMicro, MonthCeilingMicroUSD: cfg.AIMonthCeilingMicro,
+		CallTimeout: max(cfg.AILocalTimeout, 150*time.Second),
+	})
+	gqlRoot.Garden = gardenSvc
+	gardenSvc.Guidance = knowledge.SeasonalGuides(gqlRoot.Knowledge)
+	// Machine endpoints with their own revocable tokens, not browser sessions.
+	mux.HandleFunc("POST /api/ingest/ecowitt/{token}", gardenSvc.EcowittHandler())
+	mux.HandleFunc("GET /api/garden/summary", gardenSvc.SummaryHandler())
 	if cfg.KnowledgeBaseURL != "" {
 		gqlRoot.Knowledge.Model = knowledge.NewModel(cfg.KnowledgeBaseURL, cfg.KnowledgeAPIKey, cfg.KnowledgeModel, cfg.KnowledgeReasoningEffort)
 	} else if cfg.VisionBaseURL != "" {
@@ -178,6 +191,7 @@ func main() {
 		})
 	}
 	gqlHandler := gqlx.NewHandler(gqlRoot, gqlx.DefaultLimits(), log)
+	gqlHandler.SlowTimeout = cfg.AILocalTimeout
 	gqlHandler.Maintenance = maintenance
 	mux.Handle("POST /api/graphql", auth.RequirePrincipal(gqlHandler.ServeHTTP))
 	uploads := httpx.NewUploads(pool, store, log)

@@ -5,11 +5,44 @@
     <p class="caption">Make this garden yours. Manage your preferences, people and connections.</p>
   </div>
 </section>
+<nav class="jump" aria-label="Settings sections">
+  <a routerLink="/settings" fragment="garden-location">Location</a>
+  @if (isAdmin()) {
+    <a routerLink="/settings" fragment="ai">AI</a>
+    <a routerLink="/settings" fragment="garden-watch">Garden watch</a>
+    <a routerLink="/settings" fragment="soil-sensors">Soil sensors</a>
+    <a routerLink="/settings" fragment="agents">Agents</a>
+  }
+  <a routerLink="/settings" fragment="account">Account and people</a>
+  <a routerLink="/settings" fragment="appearance">Appearance</a>
+</nav>
 
-<section class="card section" aria-labelledby="theme-h">
+<section class="card section" id="garden-location">
+  <div class="section-head">
+    <h2>Garden location and guidance</h2>
+    <p class="caption">
+      Your location powers the forecast, frost and heat warnings, watering outlook and regional
+      guidance.
+    </p>
+  </div>
+  <garden-knowledge-settings (saved)="reloadWorkspace()" />
+</section>
+
+@if (isAdmin()) {
+  <ai-connection-status (changed)="watch.refresh()" />
+  <watch-settings #watch />
+  <sensor-settings />
+}
+@if (isAdmin()) {
+  <agent-connections id="agents" />
+}
+
+<account-settings id="account" />
+
+<section class="card section" id="appearance" aria-labelledby="theme-h">
   <div class="section-head">
     <h2 id="theme-h">Appearance</h2>
-    <p class="caption">Only the chosen preference is stored; "system" follows the OS.</p>
+    <p class="caption">System follows your device.</p>
   </div>
   <fieldset class="theme-set">
     <legend class="field-label">Theme</legend>
@@ -22,13 +55,11 @@
           [checked]="isSelected(opt)"
           (change)="theme.set(opt)"
         />
-        {{ opt }}
+        {{ { light: 'Light', dark: 'Dark', system: 'System' }[opt] }}
       </label>
     }
   </fieldset>
 </section>
-
-<account-settings />
 
 <section class="card section" aria-labelledby="ws-h">
   <div class="section-head">
@@ -43,8 +74,6 @@
         <span class="badge">Loading…</span>
       }
     </dd>
-    <dt>Workspace id</dt>
-    <dd>{{ shortWorkspace() }}</dd>
     <dt>Timezone</dt>
     <dd>
       @if (workspace(); as ws) {
@@ -72,19 +101,6 @@
   </dl>
   <p class="field-hint">Timezone and currency apply across this garden.</p>
 </section>
-
-<section class="card section">
-  <div class="section-head">
-    <h2>Regional plant knowledge</h2>
-    <p class="caption">Set your garden location and opt in to background plant guidance.</p>
-  </div>
-  <garden-knowledge-settings (saved)="reloadWorkspace()" />
-</section>
-
-@if (isAdmin()) {
-  <ai-connection-status />
-  <agent-connections />
-}
 
 <section class="card section" aria-labelledby="sess-h">
   <div class="section-head">

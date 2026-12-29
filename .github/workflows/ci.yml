@@ -47,3 +47,22 @@ jobs:
         run: make test-unit
       - name: integration tests (real postgres:17)
         run: make test-integration
+      - name: recorded AI evaluation
+        run: make test-ai-eval
+
+  e2e:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: server/go.mod
+          cache-dependency-path: server/go.sum
+      - name: install deps
+        run: docker run --rm -v "$PWD":/w -w /w node:24 sh -c "cd /w/contracts && npm ci --no-audit --no-fund && cd /w/web && npm ci --no-audit --no-fund"
+      - name: browser journeys with the real API, worker and simulated sensors
+        run: make db-up test-e2e
+      - name: worker log on failure
+        if: failure()
+        run: tail -100 .artifacts/e2e/worker.log || true

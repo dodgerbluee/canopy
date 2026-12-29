@@ -1,3 +1,4 @@
+<a class="skip-link" href="#main" (click)="skip($event)">Skip to content</a>
 <div class="shell">
   <aside class="shell-nav">
     <a class="brand" routerLink="/" title="Today">
@@ -6,7 +7,7 @@
     </a>
     <!-- Workspace card (mock .workspace): the space you are in, and the way to
           the garden itself. Kept outside nav[aria-label="Primary"] — it is
-          context, not one of the seven destinations. Settings stays in the nav. -->
+          context, not one of the primary destinations. Settings stays in the nav. -->
     <a class="workspace" routerLink="/plants">
       <ui-icon class="workspace-mark" name="leaf" [size]="17" />
       <span class="workspace-name">Your garden<small>Personal workspace</small></span>
@@ -22,6 +23,13 @@
       >
         <ui-icon name="overview" [size]="18" /><span class="nav-text">Today</span>
       </a>
+      <a
+        class="nav-link"
+        routerLink="/watch"
+        routerLinkActive="is-active"
+        ariaCurrentWhenActive="page"
+        ><ui-icon name="sun" [size]="18" /><span class="nav-text">Garden watch</span></a
+      >
       <a
         class="nav-link"
         routerLink="/plants"
@@ -42,7 +50,7 @@
         routerLink="/planning"
         routerLinkActive="is-active"
         ariaCurrentWhenActive="page"
-        ><ui-icon name="leaf" [size]="18" /><span class="nav-text">Planning</span></a
+        ><ui-icon name="flower" [size]="18" /><span class="nav-text">Planning</span></a
       >
       <a
         class="nav-link"
@@ -106,7 +114,7 @@
     </p>
   </aside>
 
-  <main class="shell-main">
+  <main class="shell-main" id="main" tabindex="-1">
     <header class="topbar">
       <div class="crumbs">
         <ui-icon name="home" [size]="16" />
@@ -140,8 +148,8 @@
   <a class="nav-link" routerLink="/rounds" routerLinkActive="is-active" ariaCurrentWhenActive="page"
     ><ui-icon name="camera" [size]="20" /><span>Rounds</span></a
   >
-  <a class="nav-link" routerLink="/year" routerLinkActive="is-active" ariaCurrentWhenActive="page"
-    ><ui-icon name="sprout" [size]="20" /><span>Year</span></a
+  <a class="nav-link" routerLink="/watch" routerLinkActive="is-active" ariaCurrentWhenActive="page"
+    ><ui-icon name="sun" [size]="20" /><span>Watch</span></a
   >
   <a class="nav-link" routerLink="/more" routerLinkActive="is-active" ariaCurrentWhenActive="page"
     ><ui-icon name="ellipsis" [size]="20" /><span>More</span></a

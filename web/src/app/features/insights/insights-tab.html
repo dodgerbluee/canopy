@@ -2,89 +2,11 @@
      cancel/retry, the run's structured findings with evidence trails, and
      this plant's open suggestions. All copy is stored records — no claims. -->
 
-<section class="card" aria-labelledby="cap-h">
-  <h2 id="cap-h">Analysis engines</h2>
-  @if (caps(); as c) {
-    <ul class="caplist">
-      <li>
-        <span>Text analysis</span>
-        @if (c.text.available) {
-          <ui-status kind="ok" [label]="'available' + (c.text.model ? ' · ' + c.text.model : '')" />
-        } @else {
-          <ui-status kind="warn" label="not configured" />
-          <p class="caption">
-            {{ c.text.unavailableReason ?? 'No text engine is configured.' }}
-          </p>
-        }
-      </li>
-      <li>
-        <span>Photo comparison</span>
-        @if (c.vision.available) {
-          <ui-status
-            kind="ok"
-            [label]="'available' + (c.vision.model ? ' · ' + c.vision.model : '')"
-          />
-        } @else {
-          <ui-status kind="warn" label="not configured" />
-          <p class="caption">
-            {{ c.vision.unavailableReason ?? 'No vision engine is configured.' }}
-          </p>
-        }
-      </li>
-      <li>
-        <span>Plant identification</span>
-        @if (c.identification.available) {
-          <ui-status
-            kind="ok"
-            [label]="'available' + (c.identification.model ? ' · ' + c.identification.model : '')"
-          />
-        } @else {
-          <ui-status kind="warn" label="not configured" />
-          <p class="caption">
-            {{
-              c.identification.unavailableReason ??
-                'No identification service is
-        configured.'
-            }}
-          </p>
-        }
-      </li>
-      <li>
-        <span>Receipt extraction</span>
-        @if (c.receiptExtraction.available) {
-          <ui-status kind="ok" label="available" />
-        } @else {
-          <ui-status kind="warn" label="not configured" />
-          <p class="caption">
-            {{
-              c.receiptExtraction.unavailableReason ??
-                'No extraction engine is
-        configured.'
-            }}
-          </p>
-        }
-      </li>
-    </ul>
-    <p class="caption">
-      Budget: {{ c.budget.dailyRunsUsed }} of {{ c.budget.dailyRunLimit }} runs today ·
-      {{ budgetSpent() }} · reserved {{ usd(c.budget.monthReservedMicroUsd) }}
-    </p>
-    @if (c.text.externalData || (c.vision.available && c.vision.externalData)) {
-      <p class="caption">
-        External engines receive the snapshot of this plant’s records you send — nothing is sent
-        unless you start a review.
-      </p>
-    }
-  } @else {
-    <p class="caption">Checking engine state…</p>
-  }
-</section>
-
 <section class="card" style="margin-top: var(--sp-4)" aria-labelledby="req-h">
   <h2 id="req-h">Ask for a review</h2>
   <p class="caption">
-    Nothing is analysed on its own. Each review below is something you start, and it is billed
-    against the budget shown above.
+    A deeper look at this plant’s records, started by you. New photos are checked separately by
+    Garden watch. Usage is at the bottom of this page.
   </p>
   <div class="row wrap" style="gap: var(--sp-3)">
     <div>
@@ -271,7 +193,7 @@
           [disabled]="busy() || (kind === 'VISION' && picked().length !== 2)"
           (click)="request(kind === 'VISION' ? 'VISION' : 'SYNTHESIS', true)"
         >
-          Run again (billed again)
+          Run again
         </button>
       </div>
     </div>
@@ -289,7 +211,8 @@
 
     @if (r.state === 'QUEUED' || r.state === 'RUNNING') {
       <p class="caption">
-        Attempt {{ r.attempts }} — this page polls for it; leaving stops the poll.
+        {{ r.attempts > 1 ? 'Trying again (attempt ' + r.attempts + ').' : 'Working on it.' }} You
+        can leave this page; the review keeps going.
         <button type="button" class="btn" (click)="cancel()" [disabled]="busy()">Cancel</button>
       </p>
     }
@@ -315,7 +238,7 @@
           (click)="openRerun(r.kind)"
           [disabled]="busy() || anyDialogOpen() || (r.kind === 'VISION' && picked().length !== 2)"
         >
-          Run again (billed again)
+          Run again
         </button>
       </p>
     }
@@ -413,12 +336,11 @@
         </ul>
       }
       <p class="caption">
-        Engine: {{ r.provider ?? 'unknown' }}
+        Written by: {{ r.provider ?? 'unknown' }}
         @if (r.model) {
           · {{ r.model }}
         }
-        · prompt {{ r.promptVersion }} · input {{ r.evidence.inputHash.slice(0, 12) }} · cost
-        reserved {{ usd(r.costReservedMicroUsd) }}, actual {{ usd(r.costActualMicroUsd) }}
+        · cost {{ usd(r.costActualMicroUsd) }}
       </p>
       @if (r.evidence.missingFacts.length) {
         <p class="caption">
@@ -454,5 +376,83 @@
     </div>
   } @else {
     <p class="caption">You’re all caught up. A plant review can suggest what to check next.</p>
+  }
+</section>
+
+<section class="card" aria-labelledby="cap-h">
+  <h2 id="cap-h">AI connections and usage</h2>
+  @if (caps(); as c) {
+    <ul class="caplist">
+      <li>
+        <span>Text analysis</span>
+        @if (c.text.available) {
+          <ui-status kind="ok" [label]="'available' + (c.text.model ? ' · ' + c.text.model : '')" />
+        } @else {
+          <ui-status kind="warn" label="not configured" />
+          <p class="caption">
+            {{ c.text.unavailableReason ?? 'No text engine is configured.' }}
+          </p>
+        }
+      </li>
+      <li>
+        <span>Photo comparison</span>
+        @if (c.vision.available) {
+          <ui-status
+            kind="ok"
+            [label]="'available' + (c.vision.model ? ' · ' + c.vision.model : '')"
+          />
+        } @else {
+          <ui-status kind="warn" label="not configured" />
+          <p class="caption">
+            {{ c.vision.unavailableReason ?? 'No vision engine is configured.' }}
+          </p>
+        }
+      </li>
+      <li>
+        <span>Plant identification</span>
+        @if (c.identification.available) {
+          <ui-status
+            kind="ok"
+            [label]="'available' + (c.identification.model ? ' · ' + c.identification.model : '')"
+          />
+        } @else {
+          <ui-status kind="warn" label="not configured" />
+          <p class="caption">
+            {{
+              c.identification.unavailableReason ??
+                'No identification service is
+        configured.'
+            }}
+          </p>
+        }
+      </li>
+      <li>
+        <span>Receipt extraction</span>
+        @if (c.receiptExtraction.available) {
+          <ui-status kind="ok" label="available" />
+        } @else {
+          <ui-status kind="warn" label="not configured" />
+          <p class="caption">
+            {{
+              c.receiptExtraction.unavailableReason ??
+                'No extraction engine is
+        configured.'
+            }}
+          </p>
+        }
+      </li>
+    </ul>
+    <p class="caption">
+      Budget: {{ c.budget.dailyRunsUsed }} of {{ c.budget.dailyRunLimit }} runs today ·
+      {{ budgetSpent() }} · reserved {{ usd(c.budget.monthReservedMicroUsd) }}
+    </p>
+    @if (c.text.externalData || (c.vision.available && c.vision.externalData)) {
+      <p class="caption">
+        Your AI receives this plant’s records when you start a review, and new photos when photo
+        checks are on.
+      </p>
+    }
+  } @else {
+    <p class="caption">Checking engine state…</p>
   }
 </section>

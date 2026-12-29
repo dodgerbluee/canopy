@@ -13,9 +13,7 @@ async function signIn(page: import('@playwright/test').Page): Promise<void> {
   await page.goto('/');
   await page.getByLabel('Password').fill(PASSPHRASE);
   await page.getByRole('button', { name: 'Sign in' }).click();
-  await expect(
-    page.getByRole('heading', { level: 1, name: 'Your garden, at a glance.' }),
-  ).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: 'Your garden today' })).toBeVisible();
 }
 
 test('starter opt-in, keyboard-driven add at mobile size, deep link, edit, archive, restore', async ({
@@ -24,12 +22,10 @@ test('starter opt-in, keyboard-driven add at mobile size, deep link, edit, archi
   await signIn(page);
 
   // ── empty garden: nothing is seeded without an explicit choice ─────────
-  await expect(
-    page.getByRole('heading', { name: 'Start with a curated collection?' }),
-  ).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Add your first plant' })).toBeVisible();
 
   // ── starter opt-in: five trees + two groups, counts unknown ────────────
-  await page.getByRole('button', { name: 'Opt in to starter collection' }).click();
+  await page.getByRole('button', { name: 'Try the starter collection' }).click();
   await expect(page.getByText('Starter collection added')).toBeVisible();
   await expect(page).toHaveURL(/\/plants$/);
   await expect(page.getByText('7 shown')).toBeVisible();
@@ -69,10 +65,8 @@ test('starter opt-in, keyboard-driven add at mobile size, deep link, edit, archi
   await page.getByRole('link', { name: 'Add Plant', exact: true }).click();
   await expect(entry.getByLabel('Name', { exact: true })).toHaveValue('');
 
-  // Keyboard: type name, leave optional identity fields blank, then Enter submits.
+  // Keyboard: type name, leave everything optional alone, then Enter submits.
   await page.getByLabel('Name', { exact: true }).pressSequentially('Meyer lemon', { delay: 15 });
-  await page.keyboard.press('Tab'); // cultivar — deliberately left blank
-  await page.keyboard.press('Tab'); // scientific name
   await page.keyboard.press('Enter');
 
   await expect(page).toHaveURL(/\/plants\/[0-9a-f-]{36}$/);
@@ -96,7 +90,10 @@ test('starter opt-in, keyboard-driven add at mobile size, deep link, edit, archi
   await expect(page.getByText('Cultivar unknown')).toHaveCount(0);
 
   // ── archive → archived filter → restore ────────────────────────────────
-  await page.getByRole('button', { name: 'Archive' }).click();
+  await page.goto(detailUrl + '/edit');
+  await page.getByText('Plant management', { exact: true }).click();
+  await page.getByRole('button', { name: 'Archive plant' }).click();
+  await page.getByRole('button', { name: 'Confirm archive' }).click();
   await expect(page.getByText('Plant archived')).toBeVisible();
   await expect(page.getByText('Archived — hidden from the default collection view')).toBeVisible();
 
@@ -105,36 +102,30 @@ test('starter opt-in, keyboard-driven add at mobile size, deep link, edit, archi
   // Cards are native <article>-style rows whose main link takes its name from
   // the plant title, so the count is structural (one main link per card row).
   await expect(page.getByRole('list', { name: 'Plants' }).locator('li a.card')).toHaveCount(7);
-  // quick filters live in the slide-out panel behind one Filter button
-  await expect(page.getByLabel('Status', { exact: true })).toBeHidden();
-  await page.getByRole('button', { name: 'Filter', exact: true }).click();
-  await page.getByLabel('Status', { exact: true }).selectOption('archived');
-  await page.getByRole('button', { name: 'Close filters' }).click();
+  // filters live in a dialog and take effect on Apply
+  await page.getByRole('button', { name: /^Find & filter/ }).click();
+  await page.getByRole('button', { name: 'Archived', exact: true }).click();
+  await page.getByRole('button', { name: 'Apply filters' }).click();
   await expect(
     page.getByRole('list', { name: 'Plants' }).getByText('Archived', { exact: true }).first(),
   ).toBeVisible();
-  // Restore lives behind the archived card's actions disclosure.
-  const archivedCard = page
-    .getByRole('list', { name: 'Plants' })
-    .locator('li')
-    .filter({ has: page.getByRole('heading', { name: 'Meyer lemon' }) });
-  await archivedCard.locator('summary').click();
-  await archivedCard.getByRole('button', { name: 'Restore' }).click();
-  await expect(page.getByText('“Meyer lemon” restored')).toBeVisible();
-  await page.getByRole('button', { name: 'Filter', exact: true }).click();
-  // the drawer's status control is a select (owner's drawer redesign landed
-  // in the favicon commit; this stale quick-chip click never matched it)
-  await page.getByLabel('Status', { exact: true }).selectOption('active');
-  await page.getByRole('button', { name: 'Close filters' }).click();
+  // Restoring lives beside archiving, under the plant's own management section.
+  await page.goto(detailUrl + '/edit');
+  await page.getByText('Plant management', { exact: true }).click();
+  await page.getByRole('button', { name: 'Restore plant' }).click();
+  await page.getByRole('button', { name: 'Confirm restore' }).click();
+  await expect(page.getByText('Plant restored')).toBeVisible();
+  await page.goto('/plants');
+  await page.getByRole('button', { name: /^Find & filter/ }).click();
+  await page.getByRole('button', { name: 'Unarchived', exact: true }).click();
+  await page.getByRole('button', { name: 'Apply filters' }).click();
   await expect(page.getByText('8 shown')).toBeVisible();
 
   // ── today reflects the live garden (no starter card once non-empty) ────
   await page.goto('/');
-  await expect(
-    page.getByRole('heading', { level: 1, name: 'Your garden, at a glance.' }),
-  ).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: 'Your garden today' })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Nothing due today' })).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Opt in to starter collection' })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Try the starter collection' })).toHaveCount(0);
 
   // ── a11y on the three core screens ─────────────────────────────────────
   await page.goto('/plants');
@@ -165,13 +156,16 @@ test('move form submits for real: new location + pot via button, second move via
   await page.getByRole('tab', { name: 'Details' }).click();
   await expect(page.getByText('No location set yet.')).toBeVisible();
 
-  // ── move #1 via the Save move button — pre-fix this reloaded the page ──
-  await page.getByRole('button', { name: 'Move', exact: true }).click();
-  await expect(page.getByRole('dialog', { name: 'Move plant', exact: true })).toBeVisible();
+  // ── first location via its save button — pre-fix this reloaded the page ──
+  await page
+    .getByRole('tabpanel', { name: 'Details' })
+    .getByRole('button', { name: 'Set location' })
+    .click();
+  await expect(page.getByRole('dialog', { name: 'Set location', exact: true })).toBeVisible();
   await page.getByLabel('Or add a new location').fill('Kitchen windowsill');
   await page.getByLabel('Pot volume (L)').fill('5.5');
-  await page.getByRole('button', { name: 'Save move' }).click();
-  await expect(page.getByText('Move recorded')).toBeVisible();
+  await page.getByRole('button', { name: 'Save location' }).click();
+  await expect(page.getByText('Location saved')).toBeVisible();
   await expect(
     page.getByRole('tabpanel', { name: 'Details' }).getByText('Kitchen windowsill'),
   ).toBeVisible();

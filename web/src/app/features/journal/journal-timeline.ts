@@ -35,7 +35,8 @@ import {
   editableEntry,
   entryTypeLabel,
   groupByMonth,
-  timeLabel,
+  entryDate,
+  isDateOnly,
   type ActivityEntry,
   type JournalItem,
   type MeasurementEntry,
@@ -296,6 +297,11 @@ export class JournalTimeline implements OnInit, OnDestroy {
 
   /** Detail line: notes and captions only — money never rides on cards, and
    * unknown optionals are absent rather than zero-filled. */
+  /** Repeated care with nothing written about it needs one line, not a card. */
+  protected routine(e: JournalItem): boolean {
+    return e.__typename === 'ActivityEntry' && !e.activity.note;
+  }
+
   protected detail(e: JournalItem): string {
     switch (e.__typename) {
       case 'ActivityEntry':
@@ -349,27 +355,21 @@ export class JournalTimeline implements OnInit, OnDestroy {
     return `/api/media/${e.photo.asset.id}/medium`;
   }
 
-  /** Date rail: big day number, short month, exact UTC time below. */
-  protected dayNumber(iso: string): string {
-    return new Date(iso).toLocaleDateString('en-US', {
-      day: 'numeric',
-      timeZone: 'UTC',
-    });
+  /** Date rail: big day number, short month, and the time when there is one. */
+  protected dayNumber(e: JournalItem): string {
+    return entryDate(e, { day: 'numeric' });
   }
-
-  protected monthShort(iso: string): string {
-    return new Date(iso).toLocaleDateString('en-US', {
-      month: 'short',
-      year: 'numeric',
-      timeZone: 'UTC',
-    });
+  protected monthShort(e: JournalItem): string {
+    return entryDate(e, { month: 'short', year: 'numeric' });
+  }
+  protected timeLabel(e: JournalItem): string | null {
+    return isDateOnly(e) ? null : entryDate(e, { hour: 'numeric', minute: '2-digit' });
   }
 
   protected dateSourceLabel = dateSourceLabel;
   protected editableEntry = editableEntry;
   protected entryTypeLabel = entryTypeLabel;
   protected dayLabel = dayLabel;
-  protected timeLabel = timeLabel;
 
   /** Void/delete open the shared compact confirmation instead of expanding a
    * row. Nothing mutates until the explicit action button is pressed. */

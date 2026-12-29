@@ -1,0 +1,331 @@
+<header class="page-head">
+  <div>
+    <p class="eyebrow">
+      {{ store.watch()?.area ?? 'Your garden' }}
+      @if (season()) {
+        · {{ season() }}
+      }
+    </p>
+    <h1 class="editorial">Garden watch</h1>
+    <p class="caption">Weather, soil and new photos, read together.</p>
+  </div>
+  <button type="button" class="btn btn-primary" (click)="chatOpen.set(true)">
+    <ui-icon name="sparkles" [size]="16" /> Ask your garden
+  </button>
+</header>
+@if (store.error()) {
+  <div class="card" role="alert">
+    {{ store.error() }} <button type="button" class="btn" (click)="store.load()">Retry</button>
+  </div>
+}
+@if (store.watch(); as w) {
+  <div class="sections">
+    <section class="card brief" aria-labelledby="brief-h">
+      @if (w.brief; as b) {
+        <p class="eyebrow">
+          {{ b.day === w.today ? 'Today’s brief' : 'Brief from ' + (b.day | date: 'EEEE, MMM d') }}
+        </p>
+        <h2 id="brief-h" class="editorial">{{ b.headline }}</h2>
+        <p>{{ b.summary }}</p>
+        @if (watered(w); as list) {
+          <p class="caption" role="note">Written before you watered {{ list }}.</p>
+        }
+        @if (b.lookouts.length) {
+          <ol>
+            @for (l of b.lookouts; track $index) {
+              <li [attr.data-tone]="severity[l.severity].tone">
+                <strong>{{ l.title }}</strong
+                ><span class="tone-label">{{ severity[l.severity].label }}</span>
+                <p>{{ l.why }}</p>
+                @if (answered(w, l)) {
+                  <p><strong>Done:</strong> you have watered since this was written.</p>
+                } @else {
+                  <p><strong>Do:</strong> {{ l.action }}</p>
+                }
+                <details class="evidence">
+                  <summary>Based on</summary>
+                  <ul>
+                    @for (e of evidence(l.signalKeys); track $index) {
+                      <li>{{ e }}</li>
+                    }
+                  </ul>
+                </details>
+              </li>
+            }
+          </ol>
+        }
+        @if (b.trends.length) {
+          <h3>Trends</h3>
+          <ul>
+            @for (t of b.trends; track $index) {
+              <li>
+                <p>{{ t.text }}</p>
+              </li>
+            }
+          </ul>
+        }
+      } @else {
+        <p class="eyebrow">AI brief</p>
+        <h2 id="brief-h" class="editorial">Your garden, read as a whole</h2>
+        <p>
+          Each morning your AI connects the weather, soil, photos and care on this page and ranks
+          what matters. It can only cite evidence shown here.
+        </p>
+      }
+      <div class="brief-foot">
+        @if (w.settings.briefUnavailableReason) {
+          <p class="caption">{{ w.settings.briefUnavailableReason }}</p>
+          <a class="btn" routerLink="/settings" fragment="ai">Connect Qwen4 or another model</a>
+        } @else {
+          <button
+            type="button"
+            class="btn"
+            [disabled]="store.asking() || w.briefPending"
+            (click)="store.requestBrief()"
+          >
+            {{
+              w.briefPending
+                ? 'Reading your garden…'
+                : w.brief
+                  ? 'Write a fresh brief'
+                  : 'Write today’s brief'
+            }}
+          </button>
+          @if (!w.settings.dailyBriefActive) {
+            <a routerLink="/settings" fragment="garden-watch">Turn on a brief every morning</a>
+          }
+          @if (w.brief?.model) {
+            <span class="caption"
+              >Written by {{ w.brief!.model }},
+              {{ w.brief!.createdAt | gardenTime: w.timezone }}</span
+            >
+          }
+        }
+      </div>
+      @if (w.briefError) {
+        <p role="alert">{{ w.briefError }}</p>
+      }
+    </section>
+
+    <section class="card" aria-labelledby="sig-h">
+      <div class="section-heading"><h2 id="sig-h">What to look out for</h2></div>
+      @if (measured().length) {
+        <ul class="lookouts">
+          @for (s of measured(); track s.key) {
+            <li [attr.data-tone]="severity[s.severity].tone">
+              <span class="tone-icon"><ui-icon [name]="icon(s.kind)" [size]="18" /></span>
+              <div>
+                <strong>{{ s.title }}</strong
+                ><span class="tone-label">{{ severity[s.severity].label }}</span>
+                <p>{{ s.detail }}</p>
+              </div>
+            </li>
+          }
+        </ul>
+      } @else {
+        <p class="calm">
+          {{ attention().length ? 'Nothing beyond the watering below.' : calmText(w) }}
+        </p>
+        @if (w.weatherState === 'NOT_CONFIGURED' || !w.sensors.length) {
+          <div class="row">
+            @if (w.weatherState === 'NOT_CONFIGURED') {
+              <a class="btn" routerLink="/settings" fragment="garden-location"
+                >Set garden location</a
+              >
+            }
+            @if (!w.sensors.length && !checked(w).weather) {
+              <a class="btn" routerLink="/settings" fragment="soil-sensors">Connect soil sensors</a>
+            }
+          </div>
+        }
+      }
+      @if (photoSignals(); as n) {
+        <p class="caption">
+          <a routerLink="/watch" fragment="photo-findings"
+            >{{ n }} {{ n === 1 ? 'plant has a photo finding' : 'plants have photo findings' }}</a
+          >
+        </p>
+      }
+    </section>
+
+    <section class="card" aria-labelledby="water-h">
+      <div class="section-heading">
+        <h2 id="water-h">Watering outlook</h2>
+        <p class="caption">
+          From soil sensors where you have them, otherwise rain and evaporation.
+        </p>
+      </div>
+      <ul class="outlooks">
+        @for (o of shown(); track o.plantId) {
+          <li>
+            <a [routerLink]="['/plants', o.plantId]"
+              ><strong>{{ o.plantName }}</strong></a
+            >
+            <span class="tone-label" [attr.data-tone]="waterLabels[o.state].tone">{{
+              waterLabels[o.state].label
+            }}</span>
+            <p>{{ o.reason }}</p>
+            @if (store.watered().has(o.plantId)) {
+              <span class="done"><ui-icon name="check" [size]="16" /> Logged</span>
+            } @else if (needs(o)) {
+              <button
+                type="button"
+                class="btn"
+                [disabled]="store.watering() !== null"
+                [attr.aria-label]="'Mark watered: ' + o.plantName"
+                (click)="store.water(o)"
+              >
+                Mark watered
+              </button>
+            }
+          </li>
+        } @empty {
+          <li><p>Add a plant to see its watering outlook.</p></li>
+        }
+      </ul>
+      @if (showAll() || outlooks().length > shown().length) {
+        <button type="button" class="btn" (click)="showAll.set(!showAll())">
+          {{ showAll() ? 'Show fewer' : 'Show all ' + outlooks().length + ' plants' }}
+        </button>
+      }
+    </section>
+
+    <section class="card" aria-labelledby="wx-h">
+      <div class="section-heading">
+        <h2 id="wx-h">Two weeks of weather</h2>
+        @if (w.weatherFetchedAt) {
+          <p class="caption">
+            Updated {{ w.weatherFetchedAt | gardenTime: w.timezone }} ·
+            <a href="https://open-meteo.com/" target="_blank" rel="noopener noreferrer"
+              >Open-Meteo</a
+            >
+          </p>
+        }
+      </div>
+      @if (w.days.length) {
+        @if (w.weatherState === 'STALE') {
+          <p role="status">
+            This forecast is out of date. Canopy will not advise from it until it updates.
+          </p>
+        }
+        <ul
+          #strip
+          class="days"
+          tabindex="0"
+          aria-label="Daily weather, past week and week ahead. Bars show rain."
+        >
+          @for (d of w.days; track d.day) {
+            <li [class.is-today]="d.day === w.today" [class.is-past]="!d.forecast">
+              <span>{{ d.day === w.today ? 'Today' : (d.day | date: 'EEE d') }}</span>
+              <strong class="num"
+                ><span class="visually-only">high </span
+                >{{ temp(d.highC, w.settings.units) }}</strong
+              >
+              <span class="num"
+                ><span class="visually-only">low </span>{{ temp(d.lowC, w.settings.units) }}</span
+              >
+              <span
+                class="bar"
+                aria-hidden="true"
+                [class.is-likely]="d.forecast"
+                [style.height.px]="bar(d)"
+              ></span>
+              <span class="num"
+                ><span class="visually-only">rain </span
+                >{{ rain(d.rainMm, w.settings.units) }}</span
+              >
+            </li>
+          }
+        </ul>
+        <p class="caption">Solid bars are rain that fell; outlined bars are forecast.</p>
+      } @else if (w.weatherState === 'NOT_CONFIGURED') {
+        <p>Set your garden’s location to see frost, heat and rain coming.</p>
+        <a class="btn" routerLink="/settings" fragment="garden-location">Set garden location</a>
+      } @else {
+        <p class="calm">The first forecast is on its way.</p>
+      }
+      @if (w.seasonNote) {
+        <p>{{ w.seasonNote }}</p>
+      }
+    </section>
+
+    @if (trends().length) {
+      <section class="card" aria-labelledby="trend-h">
+        <div class="section-heading">
+          <h2 id="trend-h">Over the past month</h2>
+          <p class="caption">Measured changes, compared with the month before.</p>
+        </div>
+        <ul class="lookouts">
+          @for (s of trends(); track s.key) {
+            <li data-tone="calm">
+              <span class="tone-icon"><ui-icon [name]="icon(s.kind)" [size]="18" /></span>
+              <div>
+                <strong>{{ s.title }}</strong>
+                <p>{{ s.detail }}</p>
+              </div>
+            </li>
+          }
+        </ul>
+      </section>
+    }
+
+    <section aria-labelledby="soil-h">
+      <div class="section-heading">
+        <h2 id="soil-h">Soil moisture</h2>
+        <a routerLink="/settings" fragment="soil-sensors">Manage sensors</a>
+      </div>
+      @if (w.sensors.length) {
+        <div class="sensor-grid">
+          @for (s of w.sensors; track s.id) {
+            <soil-card [sensor]="s" [timezone]="w.timezone" [compact]="narrow()" />
+          }
+        </div>
+      } @else {
+        <div class="card">
+          <p>
+            Connect Ecowitt WH51 or other soil sensors through Home Assistant and watering advice
+            switches from estimates to measurements.
+          </p>
+          <a class="btn" routerLink="/settings" fragment="soil-sensors">Connect soil sensors</a>
+        </div>
+      }
+    </section>
+
+    <section id="photo-findings" aria-labelledby="photo-h">
+      <div class="section-heading">
+        <h2 id="photo-h">From your latest photos</h2>
+        @if (w.settings.photoUnavailableReason) {
+          <a routerLink="/settings" fragment="ai">Connect a model that can see</a>
+        } @else if (!w.settings.photoChecksActive) {
+          <a routerLink="/settings" fragment="garden-watch">Check new photos automatically</a>
+        }
+      </div>
+      @if (findings().length) {
+        <div class="findings">
+          @for (c of findings(); track c.id) {
+            <photo-finding
+              [check]="c"
+              [timezone]="w.timezone"
+              (dismissed)="store.dismiss($event)"
+              (recheck)="store.recheck($event)"
+            />
+          }
+        </div>
+      } @else {
+        <div class="card">
+          <p>
+            {{
+              w.settings.photoChecksActive
+                ? 'New photos are checked as they arrive. Findings show up here.'
+                : 'When this is on, every new photo gets a quick look for pests, stress and change.'
+            }}
+          </p>
+          <a class="btn" routerLink="/rounds">Take photos in rounds</a>
+        </div>
+      }
+    </section>
+  </div>
+} @else if (!store.error()) {
+  <p role="status">Checking on your garden…</p>
+}
+<garden-chat-dialog [open]="chatOpen()" (dismissed)="chatOpen.set(false)" />

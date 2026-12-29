@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
-import { Router } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { SessionDocument, type SessionQuery } from '@canopy/contracts';
 import { SessionService } from '../../core/auth/session';
 import { GraphQLClient } from '../../core/graphql/client';
@@ -7,6 +7,8 @@ import { UiTheme } from '../../ui/theme';
 import { AiStatusPanel } from './ai-status';
 import { AgentConnections } from './agents/agents';
 import { AccountSettings } from './accounts';
+import { SensorSettings } from './sensor-settings';
+import { WatchSettings } from './watch-settings';
 import { GardenSettings } from '../seasons/garden-settings';
 
 type WorkspaceView = SessionQuery['session']['workspace'];
@@ -19,7 +21,15 @@ type WorkspaceView = SessionQuery['session']['workspace'];
  */
 @Component({
   selector: 'settings-page',
-  imports: [GardenSettings, AiStatusPanel, AgentConnections, AccountSettings],
+  imports: [
+    RouterLink,
+    WatchSettings,
+    SensorSettings,
+    GardenSettings,
+    AiStatusPanel,
+    AgentConnections,
+    AccountSettings,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './settings.html',
   styleUrl: './settings.css',
@@ -52,10 +62,6 @@ export class SettingsPage {
   protected isSelected(opt: (typeof this.themeOptions)[number]): boolean {
     if (opt === 'system') return !localStorage.getItem('canopy-theme');
     return this.theme.theme() === opt;
-  }
-
-  protected shortWorkspace(): string {
-    return this.session.info()?.workspaceId.slice(0, 8) ?? '—';
   }
 
   protected expiresLabel(): string {

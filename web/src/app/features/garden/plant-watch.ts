@@ -1,0 +1,251 @@
+import {
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  computed,
+  effect,
+  inject,
+  input,
+  signal,
+  untracked,
+} from '@angular/core';
+import { FormsModule } from '@angular/forms';
+import { PhotoChecksDocument, type WaterNeed } from '@canopy/contracts';
+import { GraphQLClient } from '../../core/graphql/client';
+import { resultData } from '../calendar/calendar-data';
+import { UiIcon } from '../../ui/icon';
+import { GardenChatDialog } from '../assistant/garden-chat';
+import type { ChatPhoto } from '../assistant/garden-conversation';
+import { FreshPhotos } from '../capture/fresh-photos';
+import { GardenTimePipe } from './garden-time';
+import { GardenWatchStore } from './garden-watch.store';
+import { PhotoFinding } from './photo-finding';
+import { SoilCard } from './soil-card';
+import {
+  VERDICT,
+  WATER,
+  needsWaterCare,
+  openFindings,
+  type Outlook,
+  type PhotoCheck,
+} from './watch-data';
+
+/** One plant's watering outlook, its probes and its latest photo check. */
+@Component({
+  selector: 'plant-watch',
+  imports: [FormsModule, GardenChatDialog, GardenTimePipe, PhotoFinding, SoilCard, UiIcon],
+  providers: [GardenWatchStore],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  styleUrls: ['./watch.css', './plant-watch.css'],
+  template: `@if (outlook(); as o) {
+      <section class="card plant-outlook" aria-labelledby="po-h">
+        <div>
+          <h2 id="po-h">
+            Watering
+            <span class="tone-label" [attr.data-tone]="labels[o.state].tone">{{
+              labels[o.state].label
+            }}</span>
+          </h2>
+          <p>{{ o.reason }}</p>
+        </div>
+        @if (needs(o)) {
+          <button
+            type="button"
+            class="btn btn-primary"
+            [disabled]="store.watering() !== null || store.watered().has(o.plantId)"
+            (click)="store.water(o)"
+          >
+            {{
+              store.watered().has(o.plantId)
+                ? 'Logged'
+                : store.watering()
+                  ? 'Saving…'
+                  : 'Mark watered'
+            }}
+          </button>
+        }
+        <button type="button" class="btn" (click)="chatOpen.set(true)">
+          <ui-icon name="sparkles" [size]="16" /> Ask about this plant
+        </button>
+        <details class="needs" (toggle)="open($event, o)">
+          <summary>
+            Water need: {{ o.waterNeed.toLowerCase()
+            }}{{ o.waterNeedChoice ? '' : ' (automatic)' }} · {{ frostLabel(o) }}
+          </summary>
+          <form (ngSubmit)="save(o)">
+            <label for="need-water"
+              >Water need<select
+                id="need-water"
+                class="input"
+                name="need"
+                [(ngModel)]="need"
+                [disabled]="saving()"
+              >
+                <option value="">Automatic, from the plant’s name</option>
+                <option value="LOW">Low: happy to dry out</option>
+                <option value="MEDIUM">Average</option>
+                <option value="HIGH">High: likes steady moisture</option>
+              </select></label
+            >
+            <label for="need-frost"
+              >Frost<select
+                id="need-frost"
+                class="input"
+                name="frost"
+                [(ngModel)]="frost"
+                [disabled]="saving()"
+              >
+                <option value="">Automatic, from the plant’s name</option>
+                <option value="yes">Tender: bring in or cover</option>
+                <option value="no">Hardy: can stay out</option>
+              </select></label
+            >
+            <button type="submit" class="btn" [disabled]="saving()">
+              {{ saving() ? 'Saving…' : 'Save needs' }}
+            </button>
+          </form>
+          @if (problem()) {
+            <p role="alert" class="form-error">{{ problem() }}</p>
+          } @else if (saved()) {
+            <p role="status">Saved. The outlook above now uses it.</p>
+          }
+        </details>
+      </section>
+      <garden-chat-dialog
+        [open]="chatOpen()"
+        [about]="o.plantName"
+        [photo]="photo()"
+        [photoProblem]="store.watch()?.settings?.photoUnavailableReason ?? null"
+        (dismissed)="chatOpen.set(false)"
+      />
+    }
+    @if (sensors().length || checks().length || waiting()) {
+      <div class="plant-evidence">
+        @for (s of sensors(); track s.id) {
+          <soil-card [sensor]="s" [timezone]="zone()" />
+        }
+        @if (waiting()) {
+          <p class="card" role="status">Checking this photo…</p>
+        }
+        @for (c of checks(); track c.id) {
+          <photo-finding
+            [check]="c"
+            [timezone]="zone()"
+            [showPlant]="false"
+            (dismissed)="store.dismiss($event)"
+            (recheck)="store.recheck($event)"
+          />
+        }
+      </div>
+    }
+    @if (earlier().length) {
+      <details class="card story">
+        <summary>Earlier photo checks ({{ earlier().length }})</summary>
+        <ol>
+          @for (c of earlier(); track c.id) {
+            <li>
+              <time class="caption" [attr.datetime]="c.createdAt">{{
+                c.createdAt | gardenTime: zone() : 'date'
+              }}</time>
+              <span class="tone-label" [attr.data-tone]="verdicts[c.verdict!].tone">{{
+                verdicts[c.verdict!].label
+              }}</span>
+              <span>{{ c.headline }}{{ c.dismissed ? ' (handled)' : '' }}</span>
+            </li>
+          }
+        </ol>
+      </details>
+    }`,
+})
+export class PlantWatch {
+  readonly plantId = input.required<string>();
+  readonly photo = input<ChatPhoto | null>(null);
+  protected readonly chatOpen = signal(false);
+  protected readonly store = inject(GardenWatchStore);
+  private readonly gql = inject(GraphQLClient);
+  protected readonly labels = WATER;
+  protected readonly verdicts = VERDICT;
+  private readonly history = signal<PhotoCheck[]>([]);
+  protected readonly saving = signal(false);
+  protected readonly saved = signal(false);
+  protected readonly problem = signal('');
+  protected need: WaterNeed | '' = '';
+  protected frost: '' | 'yes' | 'no' = '';
+  protected readonly needs = needsWaterCare;
+  protected readonly outlook = computed(
+    () => this.store.watch()?.watering.find((o) => o.plantId === this.plantId()) ?? null,
+  );
+  /** Its own probes, or the bed probe its outlook relies on. */
+  protected readonly sensors = computed(() => {
+    const used = this.outlook()?.sensorId;
+    return (this.store.watch()?.sensors ?? []).filter(
+      (s) => s.plantId === this.plantId() || s.id === used,
+    );
+  });
+  protected readonly zone = computed(() => this.store.watch()?.timezone ?? null);
+  protected readonly checks = computed(() =>
+    openFindings(this.store.watch()?.photoChecks ?? [], this.plantId()),
+  );
+  private readonly fresh = inject(FreshPhotos);
+  /** A photo just added here whose check has not been queued yet. */
+  protected readonly waiting = computed(() =>
+    this.store.awaiting().some((p) => p.plantId === this.plantId()),
+  );
+  /** The story behind the open findings, newest first. */
+  protected readonly earlier = computed(() => {
+    const shown = new Set(this.checks().map((c) => c.id));
+    return this.history().filter((c) => c.state === 'READY' && c.verdict && !shown.has(c.id));
+  });
+  constructor() {
+    const abort = new AbortController();
+    inject(DestroyRef).onDestroy(() => abort.abort());
+    effect(() => {
+      this.fresh.photos().length; // read now, and again as soon as a photo arrives
+      untracked(() => void this.store.load());
+    });
+    // A new or handled finding moves the older ones down.
+    const shown = computed(() =>
+      this.checks()
+        .map((c) => c.id + c.state)
+        .join(),
+    );
+    effect(() => {
+      const plantId = this.plantId();
+      shown();
+      untracked(() => void this.loadHistory(plantId, abort.signal));
+    });
+  }
+  private async loadHistory(plantId: string, abort: AbortSignal): Promise<void> {
+    try {
+      const d = resultData(await this.gql.query(PhotoChecksDocument, { plantId }, abort));
+      if (!abort.aborted && plantId === this.plantId()) this.history.set(d.photoChecks ?? []);
+    } catch {
+      // The latest finding still shows; its history is extra.
+    }
+  }
+  protected frostLabel(o: Outlook): string {
+    if (o.frostTender === null) return 'frost: not set';
+    return o.frostTender ? 'frost-tender' : 'frost-hardy';
+  }
+  protected open(e: Event, o: Outlook): void {
+    if (!(e.target as HTMLDetailsElement).open) return;
+    this.need = o.waterNeedChoice ?? '';
+    this.frost = o.frostTenderChoice === null ? '' : o.frostTenderChoice ? 'yes' : 'no';
+    this.saved.set(false);
+    this.problem.set('');
+  }
+  protected async save(o: Outlook): Promise<void> {
+    if (this.saving()) return;
+    this.saving.set(true);
+    this.saved.set(false);
+    const problem = await this.store.savePlant({
+      plantId: o.plantId,
+      waterNeed: this.need || null,
+      frostTender: this.frost === '' ? null : this.frost === 'yes',
+      expectedRevision: o.settingsRevision,
+    });
+    this.problem.set(problem);
+    this.saved.set(!problem);
+    this.saving.set(false);
+  }
+}

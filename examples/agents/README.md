@@ -51,9 +51,13 @@ Native Hermes and Grok Bot account onboarding remains **unverified**: neither cl
 
 Upstream setup references checked November 6, 2026: [Hermes MCP](https://hermes-agent.nousresearch.com/docs/user-guide/features/mcp), [Grok Bot computer and apps](https://docs.x.ai/grok-bot/computer-and-apps), [xAI remote MCP](https://docs.x.ai/developers/tools/remote-mcp). Grok Bot account-wide computers and credentials are shared across its Bots; use separate Canopy connections for independently revocable clients.
 
+## Garden watch
+
+`garden_watch` (scope `care:read`) returns the season, forecast, per-plant watering outlook, soil sensor readings and current warnings in one read. Photo findings and the AI brief are included only with `photos:read`. It covers the whole garden, so plant-restricted connections cannot use it. Findings and briefs are model-written advice; readings and dates are records.
+
 ## Planning future plantings
 
-The finite catalog now has 102 tools. `planning:read` exposes `planting_plans_list`, `planting_plan_get`, `planting_board`, `planting_schedule_get` and `planting_calendar_events`. Use the list/board for intent and progress, a single plan for evidence, and the schedule for precise projected windows/unknown anchors. Queries are paginated; calendar ranges are at most 62 civil days and schedule views at most twelve months. Oversized results fail explicitly instead of truncating facts.
+The finite catalog now has 103 tools. `planning:read` exposes `planting_plans_list`, `planting_plan_get`, `planting_board`, `planting_schedule_get` and `planting_calendar_events`. Use the list/board for intent and progress, a single plan for evidence, and the schedule for precise projected windows/unknown anchors. Queries are paginated; calendar ranges are at most 62 civil days and schedule views at most twelve months. Oversized results fail explicitly instead of truncating facts.
 
 With `planning:write`, an agent can propose plan creation/editing/state/cancellation/restoration, action CRUD/completion/dismissal, schedule confirmation and `planting_add_to_garden`. The owner approves these through existing Settings review; operation identities and current revisions still apply. `planting_guidance_refresh` directly queues bounded, deduplicated source research and never changes chosen dates/actions. Planning scopes require an unrestricted workspace grant because future ideas have no owned-plant IDs.
 

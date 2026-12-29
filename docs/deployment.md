@@ -30,6 +30,7 @@ For private forks, configure GHCR credentials with package-read permission in
 Portainer or run `docker login ghcr.io` before pulling with Compose.
 
 ```sh
+# In the folder holding deploy/compose.yaml and deploy/.env.example:
 cp .env.example .env
 # Fill the passwords and public URL.
 docker compose pull
@@ -41,6 +42,31 @@ For a source build, tag the image named in `.env` first:
 ```sh
 docker build -t ghcr.io/dodgerbluee/canopy:local .
 ```
+
+## Settings
+
+Everything here is optional; the Compose file sets what a normal install needs. AI connections, sensors and garden location are set in the app.
+
+| Variable | Default | Purpose |
+| --- | --- | --- |
+| `DATABASE_URL` | set by Compose | PostgreSQL connection |
+| `CANOPY_PUBLIC_URL` | `http://localhost:7080` | Address people and agents use; `https` turns on secure cookies |
+| `CANOPY_INITIAL_PASSWORD` | empty | Creates the first owner; empty shows the setup screen |
+| `CANOPY_STORAGE_ROOT` | the data volume | Photos, receipts and private keys |
+| `CANOPY_AI_CREDENTIALS_KEY_FILE` | `.private/ai-credentials.key` in storage | Encrypts saved model keys and the Home Assistant token |
+| `CANOPY_QUOTA_BYTES` | 10 GiB | Media storage per garden |
+| `CANOPY_AI_LOCAL_TIMEOUT` | `5m` | Longest one request to a model on your own network may take |
+| `CANOPY_AI_LOCAL_CONTEXT_TOKENS` | `32768` | Context your local model server is set to; evidence is trimmed to fit |
+| `CANOPY_AI_DAILY_RUN_LIMIT` | `30` | Reviews and receipt reads you start, per day |
+| `CANOPY_AI_MONTH_CEILING_MICRO_USD` | `5000000` ($5) | Monthly limit for hosted models, garden watch included |
+| `CANOPY_AI_ATTEMPT_COST_MICRO_USD` | `4000` | Cost assumed per hosted request |
+| `CANOPY_WEATHER_BASE_URL` | Open-Meteo | Forecast service |
+| `CANOPY_MCP_ENABLED` | see [MCP](#mcp-and-operator-tools) | Tools for outside assistants |
+| `CANOPY_MCP_ALLOWED_HOSTS` | local hosts | Host names the MCP address accepts |
+| `CANOPY_SMTP_HOST`, `_PORT`, `_USERNAME`, `_PASSWORD`, `_FROM`, `_TO` | off | Email for reminders |
+| `CANOPY_LOG_LEVEL` | `info` | `debug`, `info`, `warn` or `error` |
+
+A default model can also come from the environment; see [AI connections](ai-and-knowledge.md). To reach Home Assistant or a model on another machine, the Canopy container needs a network route to it. `localhost` inside the container is the container itself, so use the machine's LAN address.
 
 ## Photo processing
 

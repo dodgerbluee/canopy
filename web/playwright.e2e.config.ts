@@ -5,7 +5,7 @@ import { defineConfig, devices } from '@playwright/test';
  * the admin CLI and starts the API; serve-dist proxies /api to it. */
 export default defineConfig({
   testDir: './e2e',
-  testMatch: ['auth.spec.ts', 'collection.spec.ts', 'journal.spec.ts', 'purchases.spec.ts', 'capture.spec.ts', 'today.spec.ts', 'insights.spec.ts'],
+  testMatch: ['auth.spec.ts', 'collection.spec.ts', 'journal.spec.ts', 'purchases.spec.ts', 'care.spec.ts', 'watch.spec.ts', 'capture.spec.ts', 'today.spec.ts', 'insights.spec.ts'],
   outputDir: '.pw-output-e2e',
   fullyParallel: false,
   workers: 1,
@@ -17,6 +17,7 @@ export default defineConfig({
   ],
   globalSetup: './e2e/global-setup.mjs',
   use: {
+    actionTimeout: 15_000,
     baseURL: 'http://127.0.0.1:4300',
     trace: 'off',
     screenshot: 'off',
@@ -69,6 +70,13 @@ export default defineConfig({
       name: 'insights-desktop',
       testMatch: 'insights.spec.ts',
       dependencies: ['today-desktop'],
+      use: { ...devices['Desktop Chrome'], viewport: { width: 1440, height: 1000 } },
+    },
+    {
+      // garden watch adds sensors, a model connection and a photo of its own.
+      name: 'watch-desktop',
+      testMatch: 'watch.spec.ts',
+      dependencies: ['insights-desktop'],
       use: { ...devices['Desktop Chrome'], viewport: { width: 1440, height: 1000 } },
     },
     {

@@ -1,0 +1,273 @@
+# AIW01 garden watch: soil probes, weather outlook, new-photo checks and the
+# evidence-bound AI brief. Everything here advises; nothing records care.
+enum WatchSeverity { ACT WATCH INFO }
+enum WaterNeed { LOW MEDIUM HIGH }
+"WATERED: watered in the last few hours and the probe has yet to follow."
+enum WaterState { WATER WATERED CHECK SOON HOLD_FOR_RAIN TOO_WET OK UNKNOWN }
+"FROZEN: the soil has probably frozen, so a dry reading is not trusted."
+enum SoilState { DRY GOOD WET FROZEN OFFLINE WAITING }
+enum WatchWeatherState { READY STALE WAITING NOT_CONFIGURED }
+enum GardenSeason { WINTER SPRING SUMMER AUTUMN TROPICAL }
+enum MeasurementUnits { METRIC IMPERIAL }
+enum PhotoCheckState { PENDING RUNNING READY FAILED }
+enum PhotoVerdict { HEALTHY WATCH ACT UNCLEAR }
+enum LookoutConfidence { LOW MEDIUM HIGH }
+enum SensorSourceKind { HOME_ASSISTANT ECOWITT }
+
+type WatchSignal {
+ "Stable while the condition lasts. The brief cites these."
+ key: String!
+ kind: String!
+ severity: WatchSeverity!
+ title: String!
+ detail: String!
+ day: LocalDate
+ plantIds: [ID!]!
+ sensorId: ID
+}
+type WateringOutlook {
+ plantId: ID!
+ plantName: String!
+ state: WaterState!
+ reason: String!
+ sensorId: ID
+ nextCheck: LocalDate
+ "What the outlook assumes the plant needs."
+ waterNeed: WaterNeed!
+ "The gardener's choice. Null works it out from the plant's name."
+ waterNeedChoice: WaterNeed
+ "Null when nothing says how the plant takes frost."
+ frostTender: Boolean
+ frostTenderChoice: Boolean
+ "0 before the first saved choice."
+ settingsRevision: Int!
+}
+type WatchDay {
+ day: LocalDate!
+ "False for days already observed."
+ forecast: Boolean!
+ highC: Float
+ lowC: Float
+ rainMm: Float
+ rainChance: Int
+ et0Mm: Float
+ windKmh: Float
+}
+type SoilSensor {
+ id: ID!
+ name: String!
+ source: SensorSourceKind!
+ plantId: ID
+ plantName: String
+ locationId: ID
+ locationName: String
+ "The saved lines. 30 and 65 are automatic and follow the plant's water need."
+ dryBelow: Int!
+ wetAbove: Int!
+ "The lines in use, after the plant's water need."
+ dryLine: Int!
+ wetLine: Int!
+ state: SoilState!
+ moisturePct: Float
+ observedAt: DateTime
+ "Points gained or lost per day since the last wetting."
+ changePerDay: Float
+ daysToDry: Float
+ lastWettedAt: DateTime
+ lowBattery: Boolean!
+ revision: Int!
+}
+type SoilPoint { at: DateTime!, pct: Float! }
+type PhotoLookout { text: String!, confidence: LookoutConfidence! }
+type PhotoCheck {
+ id: ID!
+ plantId: ID!
+ plantName: String!
+ photoId: ID!
+ assetId: ID!
+ state: PhotoCheckState!
+ verdict: PhotoVerdict
+ headline: String
+ observations: [String!]!
+ changes: [String!]!
+ lookouts: [PhotoLookout!]!
+ nextStep: String
+ "True when an earlier photo of the plant was compared."
+ compared: Boolean!
+ dismissed: Boolean!
+ model: String
+ error: String
+ createdAt: DateTime!
+}
+type BriefLookout {
+ title: String!
+ why: String!
+ action: String!
+ severity: WatchSeverity!
+ signalKeys: [String!]!
+ plantIds: [ID!]!
+}
+type BriefTrend { text: String!, signalKeys: [String!]! }
+type GardenBrief {
+ id: ID!
+ day: LocalDate!
+ headline: String!
+ summary: String!
+ lookouts: [BriefLookout!]!
+ trends: [BriefTrend!]!
+ model: String
+ createdAt: DateTime!
+ "Plants with a watering recorded after this brief was asked for."
+ wateredSince: [ID!]!
+}
+type WatchSettings {
+ "Null follows the automatic rule: on when the assigned model runs on your own hardware."
+ photoChecks: Boolean
+ dailyBrief: Boolean
+ photoChecksActive: Boolean!
+ dailyBriefActive: Boolean!
+ "Null when ready; otherwise why the feature cannot run."
+ photoUnavailableReason: String
+ briefUnavailableReason: String
+ photoModelLocal: Boolean!
+ briefModelLocal: Boolean!
+ photoModel: String
+ briefModel: String
+ alerts: Boolean!
+ units: MeasurementUnits!
+ "Warn about frost at or below this low."
+ frostC: Float!
+ heatC: Float!
+ windKmh: Float!
+ revision: Int!
+}
+type GardenWatch {
+ today: LocalDate!
+ "The garden's IANA timezone, for showing times."
+ timezone: String!
+ area: String!
+ season: GardenSeason
+ seasonNote: String
+ weatherState: WatchWeatherState!
+ weatherFetchedAt: DateTime
+ "Rain that reached roots minus evaporation over the past week."
+ waterBalanceMm: Float
+ days: [WatchDay!]!
+ signals: [WatchSignal!]!
+ watering: [WateringOutlook!]!
+ sensors: [SoilSensor!]!
+ brief: GardenBrief
+ briefPending: Boolean!
+ briefError: String
+ photoChecks: [PhotoCheck!]!
+ settings: WatchSettings!
+}
+type SensorSource {
+ kind: SensorSourceKind!
+ "Home Assistant address. Null for a gateway."
+ baseUrl: String
+ hasCredential: Boolean!
+ hasToken: Boolean!
+ "SHA-256 of a certificate the owner chose to trust, for a self-signed address."
+ certificateFingerprint: String
+ enabled: Boolean!
+ lastAttemptAt: DateTime
+ lastSuccessAt: DateTime
+ lastError: String
+ "Gateway channels the owner removed. Uploads skip them."
+ removedChannels: [String!]!
+ revision: Int!
+}
+type SoilSensorCandidate {
+ entityId: String!
+ name: String!
+ moisturePct: Float
+ added: Boolean!
+ "False when the name suggests something other than soil, such as a leak detector."
+ likelySoil: Boolean!
+}
+
+input SaveWatchSettingsInput {
+ photoChecks: Boolean
+ dailyBrief: Boolean
+ alerts: Boolean!
+ units: MeasurementUnits!
+ "Omitted keeps the current line."
+ frostC: Float
+ heatC: Float
+ windKmh: Float
+ expectedRevision: Int!
+}
+input SaveHomeAssistantInput {
+ baseUrl: String!
+ "Omitted keeps the saved token. Write-only."
+ token: String
+ "Trusts exactly this certificate. Omit for a publicly trusted one."
+ certificateFingerprint: String
+ enabled: Boolean!
+ "0 for a first connection."
+ expectedRevision: Int!
+}
+input SaveSoilSensorInput {
+ id: ID!
+ name: String!
+ plantId: ID
+ locationId: ID
+ dryBelow: Int!
+ wetAbove: Int!
+ expectedRevision: Int!
+}
+"Null choices return to automatic."
+input SavePlantWatchInput {
+ plantId: ID!
+ waterNeed: WaterNeed
+ frostTender: Boolean
+ expectedRevision: Int!
+}
+input ChatTurnInput { mine: Boolean!, text: String! }
+
+type WatchPayload { ok: Boolean!, problems: [MutationProblem!]! }
+type WatchSettingsPayload { settings: WatchSettings, problems: [MutationProblem!]! }
+type SoilDiscoveryPayload { sensors: [SoilSensorCandidate!]!, problems: [MutationProblem!]! }
+"The token is shown once. Only its hash is stored."
+type SensorTokenPayload { token: String, problems: [MutationProblem!]! }
+type AIModelsPayload { models: [String!]!, problems: [MutationProblem!]! }
+"url is set for published regional guidance."
+type ChatSource { key: String!, text: String!, url: String }
+type GardenChatPayload {
+ answer: String
+ "Evidence from this garden the answer relied on. Empty means general advice."
+ sources: [ChatSource!]!
+ plantIds: [ID!]!
+ problems: [MutationProblem!]!
+}
+
+extend type Query {
+ gardenWatch: GardenWatch!
+ soilSeries(sensorId: ID!, days: Int! = 7): [SoilPoint!]!
+ "A plant's photo checks, newest first."
+ photoChecks(plantId: ID!): [PhotoCheck!]!
+ sensorSources: [SensorSource!]!
+}
+extend type Mutation {
+ saveWatchSettings(input: SaveWatchSettingsInput!): WatchSettingsPayload!
+ savePlantWatch(input: SavePlantWatchInput!): WatchPayload!
+ "Tests the connection, saves it and returns the soil sensors it offers."
+ saveHomeAssistant(input: SaveHomeAssistantInput!): SoilDiscoveryPayload!
+ discoverSoilSensors: SoilDiscoveryPayload!
+ addSoilSensors(entityIds: [String!]!): WatchPayload!
+ saveSoilSensor(input: SaveSoilSensorInput!): WatchPayload!
+ "Removes the sensor and its stored readings from Canopy only."
+ removeSoilSensor(id: ID!): WatchPayload!
+ "Lets a removed gateway channel return with its next upload."
+ restoreSoilChannel(channel: String!): WatchPayload!
+ removeSensorSource(kind: SensorSourceKind!): WatchPayload!
+ rotateSensorToken(kind: SensorSourceKind!): SensorTokenPayload!
+ requestPhotoCheck(photoId: ID!): WatchPayload!
+ dismissPhotoCheck(id: ID!): WatchPayload!
+ requestGardenBrief: WatchPayload!
+ "Read-only answer from today's evidence and the conversation supplied. photoId asks the photo model about one photo and its plant."
+ chatGarden(question: String!, history: [ChatTurnInput!]! = [], photoId: ID): GardenChatPayload!
+ "Lists the models an endpoint offers, Qwen4 first. Sends no garden data."
+ discoverAIModels(input: SaveAIConnectionInput!): AIModelsPayload!
+}

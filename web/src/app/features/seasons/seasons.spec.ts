@@ -1,7 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
-import { GardenKnowledgeDocument } from '@canopy/contracts';
+import { GardenKnowledgeDocument, GardenWatchDocument } from '@canopy/contracts';
 import { GraphQLClient } from '../../core/graphql/client';
 import { GardenChatDialog } from '../assistant/garden-chat';
 import { SeasonsPage } from './seasons';
@@ -44,6 +44,38 @@ describe('seasonal page and location actions', () => {
     f.detectChanges();
     return f;
   }
+  const askButton = (f: { nativeElement: HTMLElement }) =>
+    [...f.nativeElement.querySelectorAll('button')].find((b) =>
+      b.textContent!.includes('Ask your garden'),
+    )!;
+  const answer = (enabled: boolean, reason: string | null) =>
+    gql.query.mockImplementation(async (doc: unknown) =>
+      ok(
+        doc === GardenWatchDocument
+          ? { gardenWatch: { settings: { briefUnavailableReason: reason } } }
+          : { gardenKnowledge: { ...garden, settings: { ...settings, enabled } } },
+      ),
+    );
+  it('offers chat whenever a model is ready, with regional guidance off', async () => {
+    answer(false, null);
+    expect(askButton(await render()).disabled).toBe(false);
+  });
+  it('explains why chat is off when there is no model', async () => {
+    answer(true, 'Connect a model in Settings to turn this on.');
+    const f = await render();
+    expect(askButton(f).disabled).toBe(true);
+    expect(f.nativeElement.querySelector('#chat-why').textContent).toContain('Connect a model');
+  });
+  it('counts one of something as one', async () => {
+    const c = (await render()).componentInstance;
+    c.garden.set({
+      ...garden,
+      records: [
+        { plantId: 'a', month: 1, waterings: 1, photos: 2, harvests: 0, fertilizations: 0 },
+      ],
+    } as never);
+    expect(c.recordSummary('a')).toBe('1 watering · 2 photos · 0 harvest logs');
+  });
   it('rejects stale previous-year reads', async () => {
     const f = await render(),
       c = f.componentInstance,
@@ -88,11 +120,13 @@ describe('seasonal page and location actions', () => {
     const p = c.ask('First question');
     c.cancelQuestion();
     const q = c.ask('Next question');
-    old.resolve(ok({ askGarden: { answer: 'Old', facts: [], plantIds: [] } }));
+    old.resolve(ok({ chatGarden: { answer: 'Old', sources: [], plantIds: [], problems: [] } }));
     await p;
     expect(c.asking()).toBe(true);
     expect(c.answer()).toBeNull();
-    current.resolve(ok({ askGarden: { answer: 'Current', facts: [], plantIds: [] } }));
+    current.resolve(
+      ok({ chatGarden: { answer: 'Current', sources: [], plantIds: [], problems: [] } }),
+    );
     await q;
     expect(c.answer()?.answer).toBe('Current');
     expect(c.asking()).toBe(false);

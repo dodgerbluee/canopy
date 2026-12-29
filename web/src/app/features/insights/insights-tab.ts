@@ -414,7 +414,9 @@ export class InsightsTab implements OnInit, OnDestroy {
 
   protected usd(micro: string | null | undefined): string {
     if (micro === null || micro === undefined) return 'unknown';
-    return `$${(Number(micro) / 1_000_000).toFixed(6)}`;
+    const dollars = Number(micro) / 1_000_000;
+    // Fractions of a cent still matter for one review; whole amounts read as money.
+    return `$${dollars.toFixed(dollars > 0 && dollars < 0.01 ? 4 : 2)}`;
   }
 
   protected lower(v: string): string {

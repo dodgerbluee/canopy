@@ -176,8 +176,10 @@ describe('TodayPage', () => {
     const titles: string[] = [];
     for (let visit = 0; visit < 3; visit++) {
       const fixture = render({ Plants: plants(rows) });
-      await flush();
-      fixture.detectChanges();
+      await vi.waitFor(() => {
+        fixture.detectChanges();
+        expect(fixture.nativeElement.querySelector('#hero-title')).not.toBeNull();
+      });
       titles.push(fixture.nativeElement.querySelector('#hero-title').textContent.trim());
       fixture.destroy();
     }
@@ -201,10 +203,10 @@ describe('TodayPage', () => {
     fixture.detectChanges();
     await flush();
     fixture.detectChanges();
-    // T34 added the two supplementary reads behind the suggestions slot
+    // T34 added the supplementary read behind the suggestions slot
     expect(calls.map((c) => c.op).sort()).toEqual([
+      'GardenWatch',
       'Plants',
-      'ProviderCapabilities',
       'Session',
       'SuggestionsPage',
       'TodayOverview',
@@ -213,12 +215,12 @@ describe('TodayPage', () => {
     expect(textOf(fixture)).toContain('Daily soak');
   });
 
-  it('zero provider mode explains missing rain configuration and forecast separately', async () => {
+  it('zero provider mode explains missing rain configuration without an empty weather card', async () => {
     const fixture = render({ TodayOverview: overview([occurrence()]) });
     await flush();
     fixture.detectChanges();
     expect(textOf(fixture)).toContain('Set your garden coordinates');
-    expect(textOf(fixture)).toContain('No daily plant-location forecast is available');
+    expect(textOf(fixture)).not.toContain('Current conditions');
     expect(textOf(fixture)).not.toContain('open-meteo');
   });
 
@@ -250,28 +252,48 @@ describe('TodayPage', () => {
     fixture.detectChanges();
     await flush();
     fixture.detectChanges();
-    expect(textOf(fixture)).toContain('Start with a curated collection?');
-    expect(button(fixture.nativeElement, 'Opt in to starter collection')).toBeTruthy();
+    expect(textOf(fixture)).toContain('Add your first plant');
+    expect(button(fixture.nativeElement, 'Try the starter collection')).toBeTruthy();
   });
 
-  it('quick-complete WATER demands a quantity — the log never guesses one', async () => {
+  it('completes watering without an amount, and never invents one', async () => {
+    const calls = stubFetch({ Plants: plants(), TodayOverview: overview([occurrence()]) });
+    const fixture = TestBed.createComponent(TodayPage);
+    fixture.detectChanges();
+    await flush();
+    fixture.detectChanges();
+    button(fixture.nativeElement, 'Complete')!.click();
+    fixture.detectChanges();
+    expect(dialog().textContent).toContain('Quantity (optional)');
+    button(dialog(), 'Confirm')!.click();
+    await flush();
+    const sent = calls.find((c) => c.op === 'CompleteOccurrence')!.vars['input'];
+    expect(sent).toEqual({ occurrenceId: 'oc-1', expectedRevision: 1 });
+  });
+
+  it('refuses an amount that is not a number', async () => {
+    const calls = stubFetch({ Plants: plants(), TodayOverview: overview([occurrence()]) });
+    const fixture = TestBed.createComponent(TodayPage);
+    fixture.detectChanges();
+    await flush();
+    fixture.detectChanges();
+    button(fixture.nativeElement, 'Complete')!.click();
+    fixture.detectChanges();
+    (dialog().querySelector('input[name="quantity"]') as HTMLInputElement).value = 'a lot';
+    button(dialog(), 'Confirm')!.click();
+    await flush();
+    expect(toastText()).toContain('Enter the quantity as a number');
+    expect(calls.some((c) => c.op === 'CompleteOccurrence')).toBe(false);
+  });
+
+  it('offers tomorrow as the snooze date', async () => {
     const fixture = render({ TodayOverview: overview([occurrence()]) });
     await flush();
     fixture.detectChanges();
-
-    button(fixture.nativeElement, 'Complete')!.click();
+    button(fixture.nativeElement, 'Snooze')!.click();
     fixture.detectChanges();
-    button(dialog(), 'Confirm')!.click();
-    await flush();
-    expect(toastText()).toContain('Enter a decimal quantity');
-
-    const qty = dialog().querySelector('input[name="quantity"]') as HTMLInputElement;
-    const unit = dialog().querySelector('select[name="unit"]') as HTMLSelectElement;
-    qty.value = '500';
-    unit.value = 'ML';
-    button(dialog(), 'Confirm')!.click();
-    await flush();
-    expect(toastText()).toContain('Completed — logged to the journey.');
+    const until = dialog().querySelector('input[name="until"]') as HTMLInputElement;
+    expect(until.value > localToday()).toBe(true);
   });
 
   it('complete sends the frozen input shape and re-reads the whole composition', async () => {
@@ -406,7 +428,7 @@ describe('TodayPage', () => {
     await flush();
     fixture.detectChanges();
     expect(toastText()).toContain('Snoozed to 2099-01-05');
-    expect(textOf(fixture)).toContain('Snoozed to 2099-01-05 · originally');
+    expect(textOf(fixture)).toContain('Snoozed to Jan 5, 2099 · originally');
   });
 
   it('shows the server error without claiming a connection failure or an empty garden', async () => {
@@ -428,7 +450,7 @@ describe('TodayPage', () => {
     fixture.detectChanges();
     expect(textOf(fixture)).toContain('The care data could not be read.');
     expect(textOf(fixture)).not.toContain('Could not reach the server');
-    expect(button(fixture.nativeElement, 'Opt in to starter collection')).toBeFalsy();
+    expect(button(fixture.nativeElement, 'Try the starter collection')).toBeFalsy();
   });
 
   it('load failure is an error state, not a fake empty day', async () => {
@@ -449,8 +471,8 @@ describe('TodayPage', () => {
     await flush();
     fixture.detectChanges();
     expect(textOf(fixture)).toContain('Today failed to load');
-    expect(textOf(fixture)).not.toContain('Start with a curated collection?');
-    expect(button(fixture.nativeElement, 'Opt in to starter collection')).toBeFalsy();
+    expect(textOf(fixture)).not.toContain('Add your first plant');
+    expect(button(fixture.nativeElement, 'Try the starter collection')).toBeFalsy();
   });
 
   it('401 marks the session expired instead of rendering an empty day', async () => {
@@ -463,53 +485,40 @@ describe('TodayPage', () => {
     expect(textOf(fixture)).not.toContain('Nothing due today');
   });
 
-  it('the suggestions slot states it is empty — no invented activity', async () => {
-    const fixture = render({ TodayOverview: overview([occurrence()]) });
+  it('empty sections take no space, and a quiet day is one line', async () => {
+    const fixture = render({});
     await flush();
     fixture.detectChanges();
-    expect(textOf(fixture)).toContain('Nothing to suggest yet');
+    expect(textOf(fixture)).toContain('Nothing due today');
+    for (const gone of [
+      'Suggestions',
+      'Recent journey',
+      'Current conditions',
+      'Upcoming plantings',
+    ])
+      expect(textOf(fixture), gone).not.toContain(gone);
   });
 
-  it('T34: open suggestions render as cards with the engine state in the header', async () => {
+  it('puts the collection after the day, without repeating the hero plant', async () => {
+    const fixture = render({
+      Plants: plants([coverPlant('fig', 'Alma Fig'), coverPlant('lime', 'Lime', 'CITRUS')]),
+      TodayOverview: overview([occurrence()], [activityEntry]),
+    });
+    await flush();
+    fixture.detectChanges();
+    const heads = [...fixture.nativeElement.querySelectorAll('h2')].map((h: Element) =>
+      h.textContent!.trim(),
+    );
+    expect(heads.indexOf('Care due')).toBeLessThan(heads.indexOf('Recent journey'));
+    expect(heads.indexOf('Recent journey')).toBeLessThan(heads.indexOf('Alma Fig'));
+    const cards = fixture.nativeElement.querySelector('.plant-grid').textContent;
+    expect(cards).toContain('Lime');
+    expect(cards).not.toContain('Alma Fig');
+  });
+
+  it('T34: open suggestions render as cards with their count in the header', async () => {
     const fixture = render({
       TodayOverview: overview([occurrence()]),
-      ProviderCapabilities: {
-        providerCapabilities: {
-          text: {
-            available: true,
-            model: 'stub-1',
-            externalData: true,
-            unavailableReason: null,
-          },
-          vision: {
-            available: false,
-            model: null,
-            externalData: false,
-            unavailableReason: 'none',
-          },
-          identification: {
-            available: false,
-            model: null,
-            externalData: false,
-            unavailableReason: 'none',
-          },
-          receiptExtraction: {
-            available: true,
-            model: null,
-            externalData: false,
-            unavailableReason: null,
-          },
-          budget: {
-            dailyRunsUsed: 1,
-            dailyRunLimit: 5,
-            concurrentRunLimit: 1,
-            monthUtc: '2026-11',
-            monthCeilingMicroUsd: '10000000',
-            monthReservedMicroUsd: '0',
-            monthSpentMicroUsd: '0',
-          },
-        },
-      },
       SuggestionsPage: {
         suggestions: {
           items: [

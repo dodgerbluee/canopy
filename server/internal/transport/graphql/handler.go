@@ -29,6 +29,9 @@ type Handler struct {
 	schema *ast.Schema
 	limits Limits
 	log    *slog.Logger
+	// SlowTimeout bounds one synchronous model call, which on home hardware
+	// can take minutes. Zero allows 155 seconds.
+	SlowTimeout time.Duration
 
 	// Maintenance, when set and true, refuses mutations with 503 while
 	// the stack is quiesced for a backup (T38.a). Reads stay open.
@@ -134,10 +137,10 @@ func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		for _, selection := range set {
 			switch node := selection.(type) {
 			case *ast.Field:
-				if node.Name == "testAIConnection" {
+				if node.Name == "testAIConnection" || node.Name == "discoverAIModels" {
 					connectionTests++
 				}
-				if node.Name == "askGarden" || node.Name == "askPlantingPlanner" {
+				if node.Name == "askGarden" || node.Name == "chatGarden" || node.Name == "askPlantingPlanner" {
 					questions++
 				}
 				countQuestions(node.SelectionSet)
@@ -167,12 +170,13 @@ func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		h.writeErrors(w, http.StatusOK, e)
 		return
 	}
-	if questions == 1 {
-		if err := http.NewResponseController(w).SetWriteDeadline(time.Now().Add(160 * time.Second)); err != nil && !errors.Is(err, http.ErrNotSupported) {
+	if questions+connectionTests == 1 {
+		slow := max(h.SlowTimeout, 155*time.Second)
+		if err := http.NewResponseController(w).SetWriteDeadline(time.Now().Add(slow + 5*time.Second)); err != nil && !errors.Is(err, http.ErrNotSupported) {
 			h.writeErrors(w, http.StatusOK, gqlerror.Errorf("Could not prepare the garden answer response."))
 			return
 		}
-		ctx, cancel := context.WithTimeout(r.Context(), 155*time.Second)
+		ctx, cancel := context.WithTimeout(r.Context(), slow)
 		defer cancel()
 		r = r.WithContext(ctx)
 	}
@@ -199,7 +203,7 @@ func containsAdminField(set ast.SelectionSet) bool {
 		switch n := selection.(type) {
 		case *ast.Field:
 			switch n.Name {
-			case "aiConnections", "saveAIConnection", "saveAIFeatureBindings", "deleteAIConnection", "testAIConnection", "agentSettings", "saveAgentGrant", "rotateAgentCredential", "revokeAgentGrant", "decideAgentAction":
+			case "aiConnections", "saveAIConnection", "saveAIFeatureBindings", "deleteAIConnection", "testAIConnection", "discoverAIModels", "sensorSources", "saveHomeAssistant", "discoverSoilSensors", "addSoilSensors", "saveSoilSensor", "removeSoilSensor", "removeSensorSource", "rotateSensorToken", "saveWatchSettings", "agentSettings", "saveAgentGrant", "rotateAgentCredential", "revokeAgentGrant", "decideAgentAction":
 				return true
 			}
 			if containsAdminField(n.SelectionSet) {

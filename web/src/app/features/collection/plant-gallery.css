@@ -62,13 +62,6 @@
   color: white;
   cursor: pointer;
   letter-spacing: 2px;
-  opacity: 0;
-  pointer-events: none;
-}
-.gallery-tile:hover .gallery-options,
-.gallery-tile:focus-within .gallery-options {
-  opacity: 1;
-  pointer-events: auto;
 }
 .gallery-cover,
 .gallery-selected {

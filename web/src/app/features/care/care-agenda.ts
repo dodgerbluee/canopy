@@ -36,6 +36,7 @@ import {
   offsetDate,
   unitsFor,
   type AgendaItem,
+  ruleLabel,
 } from './care-view';
 
 /**
@@ -53,6 +54,7 @@ import {
   styleUrl: './care-agenda.css',
 })
 export class CareAgendaPage implements OnInit, OnDestroy {
+  protected readonly ruleLabel = ruleLabel;
   private readonly gql = inject(GraphQLClient);
   private readonly toasts = inject(UiToasts);
   private readonly abort = new AbortController();
@@ -143,7 +145,7 @@ export class CareAgendaPage implements OnInit, OnDestroy {
 
   protected entryDescription(): string {
     const o = this.activeItem();
-    const what = o ? `${o.ruleKey} · ${this.plantName(o.plantId)}` : 'this task';
+    const what = o ? `${ruleLabel(o.ruleKey)} · ${this.plantName(o.plantId)}` : 'this task';
     switch (this.mode()) {
       case 'snooze':
         return `Move ${what} to a later date — the original date stays on the card.`;

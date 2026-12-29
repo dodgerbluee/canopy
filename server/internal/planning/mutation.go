@@ -82,7 +82,9 @@ func (s *Service) mutate(ctx context.Context, a Actor, op string, cmid *string, 
 			return zero, nil, e
 		}
 		// Reuse after TTL replaces only expired rows, under the same advisory lock.
-		if err = q.InsertPlanningMutationReceipt(ctx, dbgen.InsertPlanningMutationReceiptParams{ID: s.IDs.New(), WorkspaceID: a.WorkspaceID, Operation: op, IdempotencyKey: key, RequestHash: hash, Result: data, ExpiresAt: pgtype.Timestamptz{Time: s.Clock.Now().Add(30 * 24 * time.Hour), Valid: true}}); err != nil {
+		// Expiry is judged by the database's now(), so it is set in real time
+		// rather than by the planning clock.
+		if err = q.InsertPlanningMutationReceipt(ctx, dbgen.InsertPlanningMutationReceiptParams{ID: s.IDs.New(), WorkspaceID: a.WorkspaceID, Operation: op, IdempotencyKey: key, RequestHash: hash, Result: data, ExpiresAt: pgtype.Timestamptz{Time: time.Now().Add(30 * 24 * time.Hour), Valid: true}}); err != nil {
 			return zero, nil, err
 		}
 	}

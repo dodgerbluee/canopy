@@ -1,5 +1,5 @@
-import { expect, test, type Page } from "@playwright/test";
-import { resolve } from "node:path";
+import { expect, test, type Page } from '@playwright/test';
+import { resolve } from 'node:path';
 
 /** T34 acceptance journey: the insights tab against a real worker and a
  * stub AI provider (web/e2e/stub-provider.mjs) that speaks the real wire
@@ -12,46 +12,34 @@ import { resolve } from "node:path";
  * Runs last among seeding specs (today.spec asserts an empty suggestions
  * slot) — see playwright.e2e.config.ts. */
 
-const PASSPHRASE = process.env.E2E_PASSPHRASE ?? "e2e-dev-passphrase";
+const PASSPHRASE = process.env.E2E_PASSPHRASE ?? 'e2e-dev-passphrase';
 
 const iso = (d: Date) => d.toISOString().slice(0, 10);
 const TODAY = new Date();
-const TODAY_WD = [
-  "SUNDAY",
-  "MONDAY",
-  "TUESDAY",
-  "WEDNESDAY",
-  "THURSDAY",
-  "FRIDAY",
-  "SATURDAY",
-][TODAY.getUTCDay()];
+const TODAY_WD = ['SUNDAY', 'MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY', 'FRIDAY', 'SATURDAY'][
+  TODAY.getUTCDay()
+];
 
 async function signIn(page: Page): Promise<void> {
-  await page.goto("/");
-  await page.getByLabel("Password").fill(PASSPHRASE);
-  await page.getByRole("button", { name: "Sign in" }).click();
-  await expect(
-    page.getByRole("heading", { level: 1, name: "Your garden, at a glance." }),
-  ).toBeVisible();
+  await page.goto('/');
+  await page.getByLabel('Password').fill(PASSPHRASE);
+  await page.getByRole('button', { name: 'Sign in' }).click();
+  await expect(page.getByRole('heading', { level: 1, name: 'Your garden today' })).toBeVisible();
 }
 
 async function startReview(page: Page): Promise<void> {
+  await page.getByRole('button', { name: 'Review this plant’s history', exact: true }).click();
   await page
-    .getByRole("button", { name: "Review this plant’s history", exact: true })
-    .click();
-  await page
-    .getByRole("dialog", { name: "Review this plant’s history", exact: true })
-    .getByRole("button", { name: "Start review", exact: true })
+    .getByRole('dialog', { name: 'Review this plant’s history', exact: true })
+    .getByRole('button', { name: 'Start review', exact: true })
     .click();
 }
 
 async function rerunReview(page: Page): Promise<void> {
+  await page.getByRole('button', { name: 'Run again', exact: true }).click();
   await page
-    .getByRole("button", { name: "Run again (billed again)", exact: true })
-    .click();
-  await page
-    .getByRole("dialog", { name: "Review history again", exact: true })
-    .getByRole("button", { name: "Run again (billed again)", exact: true })
+    .getByRole('dialog', { name: 'Review history again', exact: true })
+    .getByRole('button', { name: 'Run again', exact: true })
     .click();
 }
 
@@ -60,13 +48,12 @@ async function rerunReview(page: Page): Promise<void> {
 async function seedProfile(page: Page): Promise<void> {
   await page.evaluate(
     async ([weekday, reviewedOn]) => {
-      const csrf = (await (await fetch("/api/auth/session")).json())
-        .csrfToken as string;
+      const csrf = (await (await fetch('/api/auth/session')).json()).csrfToken as string;
       const gql = async (query: string, variables: unknown) => {
-        const res = await fetch("/api/graphql", {
-          method: "POST",
-          credentials: "same-origin",
-          headers: { "Content-Type": "application/json", "X-CSRF-Token": csrf },
+        const res = await fetch('/api/graphql', {
+          method: 'POST',
+          credentials: 'same-origin',
+          headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': csrf },
           body: JSON.stringify({ query, variables }),
         });
         const json = (await res.json()) as {
@@ -85,18 +72,17 @@ async function seedProfile(page: Page): Promise<void> {
         }`,
         {
           input: {
-            kind: "OWNER_NOTE",
-            title: "E2E insights notes",
-            citation: "E2E Insights Note, 2026",
-            summary: "Journey-local guidance for the insights run.",
+            kind: 'OWNER_NOTE',
+            title: 'E2E insights notes',
+            citation: 'E2E Insights Note, 2026',
+            summary: 'Journey-local guidance for the insights run.',
             retrievedOn: reviewedOn,
           },
         },
       );
       if (src.createSource.problems.length)
         throw new Error(JSON.stringify(src.createSource.problems));
-      const sourceVersionId = src.createSource.source.currentVersion
-        .id as string;
+      const sourceVersionId = src.createSource.source.currentVersion.id as string;
 
       const draft = await gql(
         `mutation ($input: CreateCareProfileDraftInput!) {
@@ -107,16 +93,16 @@ async function seedProfile(page: Page): Promise<void> {
         }`,
         {
           input: {
-            category: "OTHER",
-            species: "E2E Insights Monstera",
-            environment: { situations: ["INDOOR"], hemispheres: ["NORTHERN"] },
+            category: 'OTHER',
+            species: 'E2E Insights Monstera',
+            environment: { situations: ['INDOOR'], hemispheres: ['NORTHERN'] },
             rules: [
               {
-                ruleKey: "water",
-                kind: "ACTION",
-                activityKind: "WATER",
+                ruleKey: 'water',
+                kind: 'ACTION',
+                activityKind: 'WATER',
                 recurrence: { weeklyDays: { weekdays: [weekday] } },
-                guidanceText: "Soak and drain when the top 3 cm are dry.",
+                guidanceText: 'Soak and drain when the top 3 cm are dry.',
                 sourceVersionIds: [sourceVersionId],
               },
             ],
@@ -141,7 +127,7 @@ async function seedProfile(page: Page): Promise<void> {
           input: {
             profileId: profile.id,
             expectedRevision: profile.revision,
-            reviewerLabel: "E2E Reviewer",
+            reviewerLabel: 'E2E Reviewer',
             reviewedOn,
           },
         },
@@ -154,10 +140,10 @@ async function seedProfile(page: Page): Promise<void> {
 }
 
 async function openInsights(page: Page): Promise<void> {
-  await page.getByRole("tab", { name: "Insights" }).click();
+  await page.getByRole('tab', { name: 'Insights' }).click();
 }
 
-test("insights journey: honest engines, cancel, rerun, findings, accept/dismiss, budget", async ({
+test('insights journey: honest engines, cancel, rerun, findings, accept/dismiss, budget', async ({
   page,
   context,
 }) => {
@@ -167,160 +153,133 @@ test("insights journey: honest engines, cancel, rerun, findings, accept/dismiss,
 
   // ── plant + one quick-logged WATER activity (the run's evidence) + a plan
   //    (accept needs a plan to host the task) ─────────────────────────────
-  await page.goto("/plants/new");
-  await page
-    .getByLabel("Name", { exact: true })
-    .fill("Insights journey monstera");
-  await page.getByRole("button", { name: "Add plant" }).click();
+  await page.goto('/plants/new');
+  await page.getByLabel('Name', { exact: true }).fill('Insights journey monstera');
+  await page.getByRole('button', { name: 'Add plant' }).click();
   await expect(page).toHaveURL(/\/plants\/[0-9a-f-]{36}$/);
   const detailUrl = page.url();
 
-  await page.getByRole("button", { name: "Quick log", exact: true }).click();
-  await page.getByLabel("What happened").selectOption({ value: "WATER" });
-  await page.getByLabel("Quantity").fill("500");
-  await page.getByLabel("Unit").selectOption({ value: "ML" });
-  await page.getByRole("button", { name: "Log it" }).click();
-  await expect(page.getByText("Logged")).toBeVisible();
+  await page.getByRole('button', { name: 'Quick log', exact: true }).click();
+  await page.getByLabel('What happened').selectOption({ value: 'WATER' });
+  await page.getByLabel('Quantity').fill('500');
+  await page.getByLabel('Unit').selectOption({ value: 'ML' });
+  await page.getByRole('button', { name: 'Log it' }).click();
+  await expect(page.getByText('Logged')).toBeVisible();
 
-  await page.getByRole("tab", { name: "Care" }).click();
-  await page.getByRole("link", { name: "Create care plan" }).click();
+  await page.getByRole('tab', { name: 'Care' }).click();
+  await page.getByRole('link', { name: 'Create care plan' }).click();
   await expect(page).toHaveURL(/\/care\/plan\/[0-9a-f-]{36}$/);
   const profileValue = await page
-    .locator("#pe-profile option", { hasText: "E2E Insights Monstera · v1" })
-    .getAttribute("value");
-  await page.selectOption("#pe-profile", profileValue!);
-  await page.getByRole("button", { name: "Create plan" }).click();
-  await expect(
-    page.getByText("Plan created — the agenda fills from today."),
-  ).toBeVisible();
+    .locator('#pe-profile option', { hasText: 'E2E Insights Monstera · v1' })
+    .getAttribute('value');
+  await page.selectOption('#pe-profile', profileValue!);
+  await page.getByRole('button', { name: 'Create plan' }).click();
+  await expect(page.getByText('Plan created — the agenda fills from today.')).toBeVisible();
 
   // ── insights tab: engine state stated honestly, including what is off ──
   await page.goto(detailUrl);
   await openInsights(page);
-  await expect(page.getByText("available · e2e-stub")).toBeVisible();
-  await expect(
-    page.getByText("No vision provider is configured"),
-  ).toBeVisible();
-  await expect(
-    page.getByText("No identification provider is configured"),
-  ).toBeVisible();
+  await expect(page.getByText('available · e2e-stub')).toBeVisible();
+  await expect(page.getByText('No vision provider is configured')).toBeVisible();
+  await expect(page.getByText('No identification provider is configured')).toBeVisible();
 
   // ── run 1: cancel mid-run (the stub sleeps 4s; the first poll catches
   //    it Running) ─────────────────────────────────────────────────────────
   await startReview(page);
-  await expect(page.getByText("Queued — waiting for a worker")).toBeVisible();
-  await expect(page.getByText("Running", { exact: true })).toBeVisible({
+  await expect(page.getByText('Queued — waiting for a worker')).toBeVisible();
+  await expect(page.getByText('Running', { exact: true })).toBeVisible({
     timeout: 10_000,
   });
-  await page.getByRole("button", { name: "Cancel" }).click();
-  await expect(page.getByText("Cancelled", { exact: true })).toBeVisible();
+  await page.getByRole('button', { name: 'Cancel' }).click();
+  await expect(page.getByText('Cancelled', { exact: true })).toBeVisible();
 
   // ── same inputs again: the server hands back the existing run instead of
   //    double-billing; the explicit rerun is the owner's call ─────────────
   await startReview(page);
-  await expect(
-    page.getByText("already exists; force a rerun to re-bill"),
-  ).toBeVisible();
+  await expect(page.getByText('already exists; force a rerun to re-bill')).toBeVisible();
   await rerunReview(page);
-  await expect(page.getByText("Queued — waiting for a worker")).toBeVisible();
-  await expect(page.getByText("Done", { exact: true })).toBeVisible({
+  await expect(page.getByText('Queued — waiting for a worker')).toBeVisible();
+  await expect(page.getByText('Done', { exact: true })).toBeVisible({
     timeout: 20_000,
   });
 
   // ── findings: observations with evidence trails, an unsupported claim
   //    called out, a qualified hypothesis, citations, missing facts ───────
   await expect(
-    page.getByText("Recent care activity is on schedule.", { exact: true }),
+    page.getByText('Recent care activity is on schedule.', { exact: true }).first(),
   ).toBeVisible();
-  await expect(page.getByText("evidence: activity").first()).toBeVisible();
+  await expect(page.getByText('evidence: activity').first()).toBeVisible();
   await expect(
-    page.getByText("no evidence referenced — treat as unsupported", {
+    page.getByText('no evidence referenced — treat as unsupported', {
       exact: true,
     }),
   ).toBeVisible();
+  await expect(page.getByText('medium confidence', { exact: true })).toBeVisible();
   await expect(
-    page.getByText("medium confidence", { exact: true }),
+    page.getByText('Irregular light may correlate with leaf condition.').first(),
   ).toBeVisible();
+  await expect(page.getByText('E2E care notes').first()).toBeVisible();
   await expect(
     page
-      .getByText("Irregular light may correlate with leaf condition.")
-      .first(),
-  ).toBeVisible();
-  await expect(page.getByText("E2E care notes").first()).toBeVisible();
-  await expect(
-    page
-      .getByRole("region", { name: "History review" })
-      .getByText("No humidity readings are recorded.")
+      .getByRole('region', { name: 'History review' })
+      .getByText('No humidity readings are recorded.')
       .first(),
   ).toBeVisible();
 
   // ── suggestions projected from the run's follow-up checks ──────────────
   await expect(
-    page.getByRole("heading", { name: "Check the leaf tips again in 7 days." }),
+    page.getByRole('heading', { name: 'Check the leaf tips again in 7 days.' }),
   ).toBeVisible();
   await expect(
-    page.getByRole("heading", {
-      name: "Photograph the whole plant in 14 days.",
+    page.getByRole('heading', {
+      name: 'Photograph the whole plant in 14 days.',
     }),
   ).toBeVisible();
 
   // ── keyboard review trail (T34 verify): Tab-only reach of every control;
   //    screenshots land in .artifacts/agents/T34/keyboard for owner review ─
-  const kbDir = resolve(__dirname, "../../.artifacts/agents/UI02/keyboard");
+  const kbDir = resolve(__dirname, '../../.artifacts/agents/UI02/keyboard');
   const stops: string[] = [];
-  await page.getByRole("tab", { name: "Insights" }).focus();
+  await page.getByRole('tab', { name: 'Insights' }).focus();
   for (let i = 0; i < 16; i++) {
-    await page.keyboard.press("Tab");
+    await page.keyboard.press('Tab');
     stops.push(
       await page.evaluate(() => {
         const el = document.activeElement as HTMLElement | null;
-        if (!el) return "(none)";
-        const label =
-          el.getAttribute("aria-label") ?? el.textContent?.trim() ?? "";
+        if (!el) return '(none)';
+        const label = el.getAttribute('aria-label') ?? el.textContent?.trim() ?? '';
         return `${el.tagName.toLowerCase()} ${label.slice(0, 60)} :: ${el.outerHTML.slice(0, 90)}`;
       }),
     );
     await page.screenshot({
-      path: resolve(kbDir, `focus-${String(i + 1).padStart(2, "0")}.png`),
+      path: resolve(kbDir, `focus-${String(i + 1).padStart(2, '0')}.png`),
     });
   }
-  const trail = stops.join("\n");
-  for (const control of [
-    "Review this plant’s history",
-    "Run again (billed again)",
-    "Accept proposal",
-    "Dismiss",
-  ])
-    expect(
-      trail,
-      `no Tab stop landed on ${control} — trail:\n${trail}`,
-    ).toContain(control);
+  const trail = stops.join('\n');
+  for (const control of ['Review this plant’s history', 'Run again', 'Add to care', 'Dismiss'])
+    expect(trail, `no Tab stop landed on ${control} — trail:\n${trail}`).toContain(control);
 
   // Due-date entry lives in its own modal; keyboard activation and Tab
   // must reach it without submitting the proposal.
   const acceptTrigger = page
-    .locator("article.card", {
-      hasText: "Check the leaf tips again in 7 days.",
+    .locator('article.suggestion', {
+      hasText: 'Check the leaf tips again in 7 days.',
     })
-    .getByRole("button", { name: "Accept proposal", exact: true });
+    .getByRole('button', { name: 'Add to care', exact: true });
   await acceptTrigger.focus();
-  await page.keyboard.press("Enter");
-  const acceptDialog = page.getByRole("dialog", {
-    name: "Accept proposal",
+  await page.keyboard.press('Enter');
+  const acceptDialog = page.getByRole('dialog', {
+    name: 'Add to care',
     exact: true,
   });
   await expect(acceptDialog).toBeVisible();
   const modalStops: string[] = [];
   for (let i = 0; i < 6; i++) {
-    await page.keyboard.press("Tab");
-    modalStops.push(
-      await page.evaluate(() => document.activeElement?.outerHTML ?? ""),
-    );
+    await page.keyboard.press('Tab');
+    modalStops.push(await page.evaluate(() => document.activeElement?.outerHTML ?? ''));
   }
-  expect(modalStops.join("\n")).toContain('type="date"');
-  await acceptDialog
-    .getByRole("button", { name: "Cancel", exact: true })
-    .click();
+  expect(modalStops.join('\n')).toContain('type="date"');
+  await acceptDialog.getByRole('button', { name: 'Cancel', exact: true }).click();
   await expect(acceptDialog).toHaveCount(0);
 
   // a second page holds the same suggestion list: the duplicate-accept
@@ -329,57 +288,55 @@ test("insights journey: honest engines, cancel, rerun, findings, accept/dismiss,
   await page2.goto(detailUrl);
   await openInsights(page2);
   await expect(
-    page2.getByRole("heading", {
-      name: "Check the leaf tips again in 7 days.",
+    page2.getByRole('heading', {
+      name: 'Check the leaf tips again in 7 days.',
     }),
   ).toBeVisible();
 
   // ── accept: exactly one check task, due today, on the plant's plan ─────
   await page
-    .locator("article.card", {
-      hasText: "Check the leaf tips again in 7 days.",
+    .locator('article.suggestion', {
+      hasText: 'Check the leaf tips again in 7 days.',
     })
-    .getByRole("button", { name: "Accept proposal" })
+    .getByRole('button', { name: 'Add to care' })
     .click();
   await page
-    .getByRole("dialog", { name: "Accept proposal", exact: true })
-    .getByRole("button", { name: "Accept proposal", exact: true })
+    .getByRole('dialog', { name: 'Add to care', exact: true })
+    .getByRole('button', { name: 'Add check', exact: true })
     .click();
-  await expect(page.getByText("Task added to care — due")).toBeVisible();
+  await expect(page.getByText('Task added to care — due')).toBeVisible();
 
   // ── duplicate accept from the stale page: refused, task named ──────────
   await page2
-    .locator("article.card", {
-      hasText: "Check the leaf tips again in 7 days.",
+    .locator('article.suggestion', {
+      hasText: 'Check the leaf tips again in 7 days.',
     })
-    .getByRole("button", { name: "Accept proposal" })
+    .getByRole('button', { name: 'Add to care' })
     .click();
   await page2
-    .getByRole("dialog", { name: "Accept proposal", exact: true })
-    .getByRole("button", { name: "Accept proposal", exact: true })
+    .getByRole('dialog', { name: 'Add to care', exact: true })
+    .getByRole('button', { name: 'Add check', exact: true })
     .click();
   await expect(
-    page2.getByText("suggestion already accepted; its task already exists."),
+    page2.getByText('suggestion already accepted; its task already exists.').first(),
   ).toBeVisible();
   await page2.close();
 
   // ── dismiss is final and the list re-reads ─────────────────────────────
   await page
-    .locator("article.card", {
-      hasText: "Photograph the whole plant in 14 days.",
+    .locator('article.suggestion', {
+      hasText: 'Photograph the whole plant in 14 days.',
     })
-    .getByRole("button", { name: "Dismiss" })
+    .getByRole('button', { name: 'Dismiss' })
     .click();
   await page
-    .getByRole("dialog", { name: "Dismiss suggestion", exact: true })
-    .getByRole("button", { name: "Dismiss", exact: true })
+    .getByRole('dialog', { name: 'Dismiss suggestion', exact: true })
+    .getByRole('button', { name: 'Dismiss', exact: true })
     .click();
+  await expect(page.getByText('Suggestion dismissed — dismissal is final.')).toBeVisible();
   await expect(
-    page.getByText("Suggestion dismissed — dismissal is final."),
-  ).toBeVisible();
-  await expect(
-    page.getByRole("heading", {
-      name: "Photograph the whole plant in 14 days.",
+    page.getByRole('heading', {
+      name: 'Photograph the whole plant in 14 days.',
     }),
   ).toHaveCount(0);
 
@@ -388,7 +345,7 @@ test("insights journey: honest engines, cancel, rerun, findings, accept/dismiss,
   //    capture journey's receipt extraction consumed a run too, so the
   //    remaining count is discovered by clicking, not hardcoded.
   let refusedByBudget = false;
-  const done = page.getByText("Done", { exact: true });
+  const done = page.getByText('Done', { exact: true });
   for (let i = 0; i < 6 && !refusedByBudget; i++) {
     await rerunReview(page);
     let billed = true;
@@ -403,11 +360,9 @@ test("insights journey: honest engines, cancel, rerun, findings, accept/dismiss,
       await expect(done).toBeVisible({ timeout: 30_000 });
     } else {
       await page
-        .getByRole("dialog", { name: "Review history again", exact: true })
-        .getByText(
-          /Daily analysis limit reached \(\d+ of \d+ runs used today\)/,
-        )
-        .waitFor({ state: "visible", timeout: 3_000 });
+        .getByRole('dialog', { name: 'Review history again', exact: true })
+        .getByText(/Daily analysis limit reached \(\d+ of \d+ runs used today\)/)
+        .waitFor({ state: 'visible', timeout: 3_000 });
       refusedByBudget = true;
     }
   }

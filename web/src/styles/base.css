@@ -50,12 +50,14 @@ img {
   max-width: 100%;
 }
 
+/* Page titles share the editorial face; sections and controls use the UI face. */
 h1 {
+  font-family: var(--font-editorial);
   font-size: var(--fs-h1);
   line-height: var(--lh-h1);
-  font-weight: 700;
+  font-weight: 400;
   margin: 0 0 var(--sp-4);
-  letter-spacing: -0.02em;
+  letter-spacing: -0.01em;
 }
 h2 {
   font-size: var(--fs-h2);
@@ -96,7 +98,7 @@ p {
   font-family: var(--font-mono);
   font-size: var(--fs-small);
 }
-/* Editorial face is reserved for photographic/display headings, never controls. */
+/* Editorial face is for page titles and display headings, never controls. */
 .editorial {
   font-family: var(--font-editorial);
   font-weight: 400;
@@ -142,6 +144,9 @@ a {
     background var(--dur-control) var(--ease-out),
     border-color var(--dur-control) var(--ease-out),
     transform var(--dur-control) var(--ease-out);
+}
+a.btn {
+  text-decoration: none;
 }
 .btn:hover {
   background: var(--surface-raised);

@@ -6,7 +6,8 @@ describe('complete plant selection', () => {
     const query = vi
       .fn()
       .mockResolvedValueOnce({
-        kind: 'ok', errors: [],
+        kind: 'ok',
+        errors: [],
         data: {
           plants: {
             items: [{ id: 'one', name: 'Current' }],
@@ -15,7 +16,8 @@ describe('complete plant selection', () => {
         },
       })
       .mockResolvedValueOnce({
-        kind: 'ok', errors: [],
+        kind: 'ok',
+        errors: [],
         data: {
           plants: {
             items: [{ id: 'old', name: 'Archived' }],
@@ -31,12 +33,11 @@ describe('complete plant selection', () => {
     expect(query.mock.calls[1][2]).toBe(signal);
   });
   it('refuses a repeating cursor instead of looping or presenting a partial list', async () => {
-    const query = vi
-      .fn()
-      .mockResolvedValue({
-        kind: 'ok', errors: [],
-        data: { plants: { items: [], pageInfo: { hasNextPage: true, endCursor: 'same' } } },
-      });
+    const query = vi.fn().mockResolvedValue({
+      kind: 'ok',
+      errors: [],
+      data: { plants: { items: [], pageInfo: { hasNextPage: true, endCursor: 'same' } } },
+    });
     await expect(
       loadGardenPlants({ query } as unknown as GraphQLClient, new AbortController().signal),
     ).rejects.toThrow('fully loaded');

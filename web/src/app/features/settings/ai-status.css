@@ -195,3 +195,25 @@
 .connection h4 {
   overflow-wrap: anywhere;
 }
+
+.find-models,
+.model-choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.model-choices .btn {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+.model-choices .btn[aria-pressed='true'] {
+  border-color: var(--accent);
+}
+.find-error {
+  flex: 1 1 220px;
+  align-self: center;
+  margin: 0;
+}
+.field-hint code {
+  overflow-wrap: anywhere;
+}

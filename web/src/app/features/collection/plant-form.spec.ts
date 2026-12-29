@@ -3,6 +3,7 @@ import { ActivatedRoute, Router } from '@angular/router';
 import { of } from 'rxjs';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { SessionService } from '../../core/auth/session';
+import { PhotoHandoff } from '../capture/photo-handoff';
 import { PlantForm } from './plant-form';
 
 function stubFetch(handlers: Record<string, unknown>) {
@@ -187,6 +188,126 @@ describe('PlantForm', () => {
     fixture.detectChanges();
     expect(root.textContent).toContain('positive whole number');
     expect(calls.some((c) => c.op === 'CreatePlant')).toBe(false);
+  });
+
+  const createHandlers = (over: Record<string, unknown> = {}) => ({
+    Locations: { locations: [{ id: 'l1', name: 'South yard', parent: null }] },
+    Tags: { tags: { items: [], pageInfo: { endCursor: null, hasNextPage: false } } },
+    CreatePlant: { createPlant: { plant: { id: 'new-1', revision: 1 }, problems: [] } },
+    ...over,
+  });
+  const choose = (root: HTMLElement, id: string, value: string) => {
+    const el = root.querySelector(`#${id}`) as HTMLSelectElement;
+    el.value = value;
+    el.dispatchEvent(new Event('change', { bubbles: true }));
+  };
+
+  it('create: asks for name, place and photo first and folds the rest', async () => {
+    stubFetch(createHandlers());
+    const fixture = render('create');
+    await flush();
+    fixture.detectChanges();
+    const more = panel().querySelector<HTMLDetailsElement>('.more-details')!;
+    expect(more.open).toBe(false);
+    for (const id of ['f-name', 'f-loc', 'f-place', 'f-photo'])
+      expect(more.querySelector('#' + id), id).toBeNull();
+    for (const id of ['f-cult', 'f-count', 'f-pot', 'f-seller', 'f-newtag'])
+      expect(more.querySelector('#' + id), id).toBeTruthy();
+  });
+
+  it('create: opens the folded section when a field inside it is wrong', async () => {
+    const calls = stubFetch(createHandlers());
+    const fixture = render('create');
+    await flush();
+    fixture.detectChanges();
+    setInput(panel(), 'f-name', 'Fig');
+    setInput(panel(), 'f-pot', 'big');
+    panel().querySelector('form')!.dispatchEvent(new Event('submit'));
+    await flush();
+    fixture.detectChanges();
+    expect(panel().querySelector<HTMLDetailsElement>('.more-details')!.open).toBe(true);
+    expect(panel().querySelector('#e-pot')?.textContent).toContain('positive number');
+    expect(calls.some((c) => c.op === 'CreatePlant')).toBe(false);
+  });
+
+  it('create: shows a server problem even when its field has no error line', async () => {
+    stubFetch(
+      createHandlers({
+        CreatePlant: {
+          createPlant: {
+            plant: null,
+            problems: [
+              { code: 'VALIDATION', field: 'input.cultivar', message: 'Cultivar is too long.' },
+            ],
+          },
+        },
+      }),
+    );
+    const fixture = render('create');
+    await flush();
+    fixture.detectChanges();
+    setInput(panel(), 'f-name', 'Fig');
+    panel().querySelector('form')!.dispatchEvent(new Event('submit'));
+    await flush();
+    await flush();
+    fixture.detectChanges();
+    expect(panel().querySelector('[role="alert"]')?.textContent).toContain('Cultivar is too long.');
+  });
+
+  it('create: makes a new place on the way, and insists it has a name', async () => {
+    const calls = stubFetch(
+      createHandlers({
+        CreateLocation: { createLocation: { location: { id: 'l2' }, problems: [] } },
+      }),
+    );
+    const fixture = render('create');
+    await flush();
+    fixture.detectChanges();
+    setInput(panel(), 'f-name', 'Fig');
+    choose(panel(), 'f-loc', 'new');
+    fixture.detectChanges();
+    const submit = async () => {
+      panel().querySelector('form')!.dispatchEvent(new Event('submit'));
+      for (let i = 0; i < 4; i++) await flush();
+      fixture.detectChanges();
+    };
+    await submit();
+    expect(panel().textContent).toContain('Name the new place');
+    expect(calls.some((c) => c.op === 'CreateLocation')).toBe(false);
+    setInput(panel(), 'f-newloc', 'Patio');
+    choose(panel(), 'f-place', 'GROUND');
+    await submit();
+    expect(calls.find((c) => c.op === 'CreateLocation')!.vars['input']).toMatchObject({
+      name: 'Patio',
+      situation: 'OUTDOOR',
+    });
+    const sent = calls.find((c) => c.op === 'CreatePlant')!.vars['input'] as Record<
+      string,
+      unknown
+    >;
+    expect(sent['initialContext']).toMatchObject({ locationId: 'l2', placement: 'GROUND' });
+  });
+
+  it('create: hands chosen photos to the new plant once', async () => {
+    stubFetch(createHandlers());
+    const fixture = render('create');
+    await flush();
+    fixture.detectChanges();
+    setInput(panel(), 'f-name', 'Fig');
+    const file = new File(['x'], 'fig.jpg', { type: 'image/jpeg' });
+    const picker = panel().querySelector('#f-photo') as HTMLInputElement;
+    Object.defineProperty(picker, 'files', { value: [file] });
+    picker.dispatchEvent(new Event('change'));
+    fixture.detectChanges();
+    expect(panel().textContent).toContain('1 photo ready');
+    panel().querySelector('form')!.dispatchEvent(new Event('submit'));
+    await flush();
+    await flush();
+    expect(navigate).toHaveBeenCalledWith(['/plants', 'new-1']); // no second dialog
+    const handoff = TestBed.inject(PhotoHandoff);
+    expect(handoff.take('someone-else')).toEqual([]);
+    expect(handoff.take('new-1')).toEqual([file]);
+    expect(handoff.take('new-1')).toEqual([]);
   });
 
   it('create: server VALIDATION on input.name lands on the name field', async () => {

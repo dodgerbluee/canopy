@@ -29,8 +29,23 @@ docker run -d --rm --name "$STUB_NAME" -p "${STUB_PORT}:8098" \
   -v "$PWD":/w -w /w -e STUB_PORT=8098 -e STUB_DELAY_MS="${STUB_DELAY_MS:-4000}" \
   node:24 node web/e2e/stub-provider.mjs >/dev/null
 
-docker run --rm -v "$PWD":/w -w /w \
-  -e E2E_AI_BASE_URL -e E2E_AI_DAILY_RUN_LIMIT \
+# AIW01: a simulated Home Assistant and model. The API (container) and the
+# worker (host) share one saved address, so it must resolve from both.
+HOME_PORT=${HOME_PORT:-8096}
+HOME_NAME=canopy-e2e-home
+if [ "$(uname)" = Darwin ]; then
+  HOME_IP=$(ipconfig getifaddr en0 || ipconfig getifaddr en1 || echo 127.0.0.1)
+else
+  HOME_IP=$(docker network inspect bridge -f '{{(index .IPAM.Config 0).Gateway}}')
+fi
+export E2E_HOME_URL="http://${HOME_IP}:${HOME_PORT}"
+docker rm -f "$HOME_NAME" 2>/dev/null >/dev/null
+docker run -d --rm --name "$HOME_NAME" -p "${HOME_PORT}:8096" \
+  -v "$PWD":/w -w /w -e PORT=8096 \
+  node:24 node scripts/demo/fake-home.mjs >/dev/null
+
+docker run --rm -v "$PWD":/w -w /w --add-host=host.docker.internal:host-gateway \
+  -e E2E_HOME_URL -e E2E_AI_BASE_URL -e E2E_AI_DAILY_RUN_LIMIT \
   "${PW_IMAGE:?PW_IMAGE must be set}" \
   sh -c "cd /w/web && npx ng build --configuration development && npx playwright test --config playwright.e2e.config.ts ${E2E_ARGS:-}" &
 pw=$!
@@ -56,5 +71,6 @@ fi
 wait "$pw"; rc=$?
 [ -n "$worker" ] && kill "$worker" 2>/dev/null
 docker logs "$STUB_NAME" > .artifacts/e2e/stub.log 2>&1
+docker stop "$HOME_NAME" 2>/dev/null >/dev/null
 docker stop "$STUB_NAME" 2>/dev/null >/dev/null
 exit "$rc"

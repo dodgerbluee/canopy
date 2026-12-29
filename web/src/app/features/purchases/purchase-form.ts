@@ -1,3 +1,4 @@
+import { requestId } from '../../core/request-id';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -6,16 +7,16 @@ import {
   inject,
   signal,
   viewChild,
-} from "@angular/core";
+} from '@angular/core';
 import {
   FormArray,
   FormControl,
   FormGroup,
   NonNullableFormBuilder,
   ReactiveFormsModule,
-} from "@angular/forms";
-import { toSignal } from "@angular/core/rxjs-interop";
-import { ActivatedRoute, Router } from "@angular/router";
+} from '@angular/forms';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { ActivatedRoute, Router } from '@angular/router';
 import {
   AttachReceiptDocument,
   CreatePurchaseDocument,
@@ -29,34 +30,22 @@ import {
   type PurchaseFieldsFragment,
   type PurchaseLineInput,
   type UpdatePurchaseMutation,
-} from "@canopy/contracts";
-import { GraphQLClient } from "../../core/graphql/client";
-import {
-  ReceiptUpload,
-  type ReceiptDraft,
-  type StagedReceipt,
-} from "../capture/receipt-upload";
-import type { MediaProblem } from "../capture/upload";
-import { UiEntryDialog } from "../../ui/entry-dialog";
-import { UiStatus } from "../../ui/status";
-import { UiToasts } from "../../ui/toast";
+} from '@canopy/contracts';
+import { GraphQLClient } from '../../core/graphql/client';
+import { ReceiptUpload, type ReceiptDraft, type StagedReceipt } from '../capture/receipt-upload';
+import type { MediaProblem } from '../capture/upload';
+import { UiEntryDialog } from '../../ui/entry-dialog';
+import { UiStatus } from '../../ui/status';
+import { UiToasts } from '../../ui/toast';
 import {
   blankToNull,
   conflictNote,
   generalProblems,
   problemMap,
   type PayloadProblem,
-} from "../collection/shared";
-import {
-  addMinor,
-  cmpMinor,
-  fmtDiff,
-  fmtMinor,
-  parseAmount,
-  subMinor,
-  toInput,
-} from "./money";
-import { reviewReceiptAmounts } from "./receipt-review";
+} from '../collection/shared';
+import { addMinor, cmpMinor, fmtDiff, fmtMinor, parseAmount, subMinor, toInput } from './money';
+import { reviewReceiptAmounts } from './receipt-review';
 
 type ParseRes = { minor: string; error?: string };
 
@@ -97,7 +86,7 @@ const MAX_ALLOCS = 25; // server validateShape cap per line
 /** The honest state of a saved purchase whose staged receipt did not attach:
  * the record exists, the image is still pending, and the next save retries it. */
 const RECEIPT_ATTACH_NOTE =
-  "Purchase saved, but receipt could not be attached. Save changes to retry.";
+  'Purchase saved, but receipt could not be attached. Save changes to retry.';
 
 /**
  * Purchase editor (T12): header (seller/date/currency/amounts) plus a
@@ -119,7 +108,7 @@ const RECEIPT_ATTACH_NOTE =
  * as a second inline panel.
  */
 @Component({
-  selector: "purchase-form",
+  selector: 'purchase-form',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [ReactiveFormsModule, ReceiptUpload, UiEntryDialog, UiStatus],
   template: `
@@ -150,8 +139,7 @@ const RECEIPT_ATTACH_NOTE =
         @if (voided()) {
           <section class="form-section" role="status">
             <p style="margin:0">
-              This purchase is voided — it is kept for the record and can no
-              longer be edited.
+              This purchase is voided — it is kept for the record and can no longer be edited.
             </p>
           </section>
         }
@@ -199,13 +187,11 @@ const RECEIPT_ATTACH_NOTE =
               <ul class="receipt-list">
                 @for (r of receipts(); track r.id) {
                   <li class="caption">
-                    {{ r.asset.displayName ?? "Receipt image" }} —
+                    {{ r.asset.displayName ?? 'Receipt image' }} —
                     {{ r.asset.state }}
-                    @if (r.asset.state === "READY") {
+                    @if (r.asset.state === 'READY') {
                       ·
-                      <a [href]="'/api/media/' + r.asset.id + '/original'"
-                        >View original</a
-                      >
+                      <a [href]="'/api/media/' + r.asset.id + '/original'">View original</a>
                     }
                   </li>
                 }
@@ -214,9 +200,7 @@ const RECEIPT_ATTACH_NOTE =
             @if (stagedReceipts().length) {
               <ul class="receipt-list">
                 @for (s of stagedReceipts(); track s.assetId) {
-                  <li class="caption">
-                    {{ s.filename }} — attaches when you save the purchase
-                  </li>
+                  <li class="caption">{{ s.filename }} — attaches when you save the purchase</li>
                 }
               </ul>
             }
@@ -225,14 +209,12 @@ const RECEIPT_ATTACH_NOTE =
           <section class="form-section" aria-labelledby="pf-h">
             <h2 id="pf-h">Purchase details</h2>
             <p class="field-hint">
-              Or enter the receipt by hand — every field stays editable after
-              you apply extracted details.
+              Or enter the receipt by hand — every field stays editable after you apply extracted
+              details.
             </p>
             <div class="form-grid receipt-grid">
               <div>
-                <label class="field-label" for="pf-seller"
-                  >Seller (optional)</label
-                >
+                <label class="field-label" for="pf-seller">Seller (optional)</label>
                 <input
                   id="pf-seller"
                   class="input"
@@ -242,15 +224,8 @@ const RECEIPT_ATTACH_NOTE =
                 />
               </div>
               <div>
-                <label class="field-label" for="pf-date"
-                  >Purchased on (optional)</label
-                >
-                <input
-                  id="pf-date"
-                  class="input"
-                  type="date"
-                  formControlName="headDate"
-                />
+                <label class="field-label" for="pf-date">Purchased on (optional)</label>
+                <input id="pf-date" class="input" type="date" formControlName="headDate" />
               </div>
               <div>
                 <label class="field-label" for="pf-cur">Currency</label>
@@ -284,9 +259,7 @@ const RECEIPT_ATTACH_NOTE =
                 />
               </div>
               <div>
-                <label class="field-label" for="pf-ship"
-                  >Shipping (optional)</label
-                >
+                <label class="field-label" for="pf-ship">Shipping (optional)</label>
                 <input
                   id="pf-ship"
                   class="input"
@@ -298,27 +271,18 @@ const RECEIPT_ATTACH_NOTE =
             </div>
           </section>
 
-          <div
-            class="line-items"
-            formArrayName="lines"
-            role="group"
-            aria-label="Line items"
-          >
+          <div class="line-items" formArrayName="lines" role="group" aria-label="Line items">
             @for (ln of lines.controls; track ln; let li = $index) {
               <section class="form-section line-card" [formGroup]="ln">
                 <div class="row spread line-head">
                   <h2 style="margin:0">Line {{ li + 1 }}</h2>
                   @if (lines.length > 1) {
-                    <button type="button" class="btn" (click)="removeLine(li)">
-                      Remove line
-                    </button>
+                    <button type="button" class="btn" (click)="removeLine(li)">Remove line</button>
                   }
                 </div>
                 <div class="form-grid line-grid">
                   <div class="line-desc">
-                    <label class="field-label" [for]="'l' + li + '-d'"
-                      >Description</label
-                    >
+                    <label class="field-label" [for]="'l' + li + '-d'">Description</label>
                     <input
                       [id]="'l' + li + '-d'"
                       class="input"
@@ -327,9 +291,7 @@ const RECEIPT_ATTACH_NOTE =
                     />
                   </div>
                   <div>
-                    <label class="field-label" [for]="'l' + li + '-q'"
-                      >Quantity</label
-                    >
+                    <label class="field-label" [for]="'l' + li + '-q'">Quantity</label>
                     <input
                       [id]="'l' + li + '-q'"
                       class="input"
@@ -338,9 +300,7 @@ const RECEIPT_ATTACH_NOTE =
                     />
                   </div>
                   <div>
-                    <label class="field-label" [for]="'l' + li + '-t'"
-                      >Line total</label
-                    >
+                    <label class="field-label" [for]="'l' + li + '-t'">Line total</label>
                     <input
                       [id]="'l' + li + '-t'"
                       class="input"
@@ -351,22 +311,14 @@ const RECEIPT_ATTACH_NOTE =
                   </div>
                 </div>
 
-                @for (
-                  al of ln.controls.allocs.controls;
-                  track al;
-                  let ai = $index
-                ) {
+                @for (al of ln.controls.allocs.controls; track al; let ai = $index) {
                   <div
                     class="alloc-row"
                     [class.alloc-row--overhead]="hasOverhead()"
                     [formGroup]="al"
                   >
                     <div class="alloc-plant">
-                      <label
-                        class="field-label"
-                        [for]="'l' + li + '-a' + ai + '-p'"
-                        >Plant</label
-                      >
+                      <label class="field-label" [for]="'l' + li + '-a' + ai + '-p'">Plant</label>
                       <select
                         [id]="'l' + li + '-a' + ai + '-p'"
                         class="input"
@@ -379,17 +331,13 @@ const RECEIPT_ATTACH_NOTE =
                       </select>
                       @if (linkedName(al); as name) {
                         <p class="field-hint" style="margin:4px 0 0">
-                          Recorded price of {{ name }} — removing it reverts
-                          that plant to cost unknown.
+                          Recorded price of {{ name }} — removing it reverts that plant to cost
+                          unknown.
                         </p>
                       }
                     </div>
                     <div class="alloc-amt">
-                      <label
-                        class="field-label"
-                        [for]="'l' + li + '-a' + ai + '-l'"
-                        >Item</label
-                      >
+                      <label class="field-label" [for]="'l' + li + '-a' + ai + '-l'">Item</label>
                       <input
                         [id]="'l' + li + '-a' + ai + '-l'"
                         class="input"
@@ -400,11 +348,7 @@ const RECEIPT_ATTACH_NOTE =
                     </div>
                     @if (hasOverhead()) {
                       <div class="alloc-amt">
-                        <label
-                          class="field-label"
-                          [for]="'l' + li + '-a' + ai + '-t'"
-                          >Tax</label
-                        >
+                        <label class="field-label" [for]="'l' + li + '-a' + ai + '-t'">Tax</label>
                         <input
                           [id]="'l' + li + '-a' + ai + '-t'"
                           class="input"
@@ -414,9 +358,7 @@ const RECEIPT_ATTACH_NOTE =
                         />
                       </div>
                       <div class="alloc-amt">
-                        <label
-                          class="field-label"
-                          [for]="'l' + li + '-a' + ai + '-s'"
+                        <label class="field-label" [for]="'l' + li + '-a' + ai + '-s'"
                           >Shipping</label
                         >
                         <input
@@ -429,20 +371,14 @@ const RECEIPT_ATTACH_NOTE =
                       </div>
                     }
                     @if (ln.controls.allocs.length > 1) {
-                      <button
-                        type="button"
-                        class="btn"
-                        (click)="ln.controls.allocs.removeAt(ai)"
-                      >
+                      <button type="button" class="btn" (click)="ln.controls.allocs.removeAt(ai)">
                         Remove
                       </button>
                     }
                   </div>
                 }
                 @if (ln.controls.allocs.length < MAX_ALLOCS) {
-                  <button type="button" class="btn" (click)="addAlloc(ln)">
-                    Add allocation
-                  </button>
+                  <button type="button" class="btn" (click)="addAlloc(ln)">Add allocation</button>
                 }
               </section>
             }
@@ -450,18 +386,14 @@ const RECEIPT_ATTACH_NOTE =
 
           @if (lines.length < MAX_LINES) {
             <div class="form-actions">
-              <button type="button" class="btn" (click)="addLine()">
-                Add line
-              </button>
+              <button type="button" class="btn" (click)="addLine()">Add line</button>
             </div>
           }
 
           <section class="recon" aria-live="polite" aria-label="Reconciliation">
             @if (recon(); as r) {
               @if (r.ok && r.input) {
-                <p class="recon-ok">
-                  Balanced: {{ fmt(r.input.totalMinor, r.input.currency) }}
-                </p>
+                <p class="recon-ok">Balanced: {{ fmt(r.input.totalMinor, r.input.currency) }}</p>
               } @else if (attempted()) {
                 <ul class="recon-notes">
                   @for (n of r.notes; track $index) {
@@ -480,9 +412,7 @@ const RECEIPT_ATTACH_NOTE =
                 />
                 <label class="field-label" for="pf-unlink" style="margin:0">
                   Confirm: remove the recorded price for {{ unlinkNames() }} —
-                  {{ unlinkNames() }} revert{{
-                    pendingUnlinks().length === 1 ? "s" : ""
-                  }}
+                  {{ unlinkNames() }} revert{{ pendingUnlinks().length === 1 ? 's' : '' }}
                   to cost unknown.
                 </label>
               </div>
@@ -496,24 +426,13 @@ const RECEIPT_ATTACH_NOTE =
 
           @if (!voided()) {
             <div class="form-actions">
-              <button type="button" class="btn" (click)="entry.requestClose()">
-                Cancel
-              </button>
+              <button type="button" class="btn" (click)="entry.requestClose()">Cancel</button>
               <button
                 type="submit"
                 class="btn btn-primary"
-                [disabled]="
-                  submitting() ||
-                  (pendingUnlinks().length > 0 && !unlinkConfirmed())
-                "
+                [disabled]="submitting() || (pendingUnlinks().length > 0 && !unlinkConfirmed())"
               >
-                {{
-                  submitting()
-                    ? "Saving…"
-                    : editId()
-                      ? "Save changes"
-                      : "Add purchase"
-                }}
+                {{ submitting() ? 'Saving…' : editId() ? 'Save changes' : 'Add purchase' }}
               </button>
             </div>
           }
@@ -543,42 +462,38 @@ const RECEIPT_ATTACH_NOTE =
         <div class="entry-form">
           <div class="form-section">
             <p class="field-hint">
-              Review every value, then apply what is right. Applying fills the
-              purchase form — it never saves the purchase.
+              Review every value, then apply what is right. Applying fills the purchase form — it
+              never saves the purchase.
             </p>
             @if (reviewError(); as msg) {
               <p class="field-error" role="alert">{{ msg }}</p>
             }
             @switch (amounts.state) {
-              @case ("balanced") {
+              @case ('balanced') {
                 <p>
                   <ui-status kind="ok" label="Read amounts balance" />
                 </p>
                 <p class="field-hint">
-                  The read item amounts and any read tax/shipping add up to the
-                  receipt total. Review the date, names and currency before
-                  applying.
+                  The read item amounts and any read tax/shipping add up to the receipt total.
+                  Review the date, names and currency before applying.
                 </p>
               }
-              @case ("mismatch") {
+              @case ('mismatch') {
                 <p>
                   <ui-status kind="warn" label="Amounts need checking" />
                 </p>
                 <p class="field-hint">
-                  The read amounts ({{
-                    fmt(amounts.readMinor, receiptCurrency(d))
-                  }}) do not yet add up to the receipt total ({{
-                    fmt(d.totalMinor!, receiptCurrency(d))
-                  }}).
+                  The read amounts ({{ fmt(amounts.readMinor, receiptCurrency(d)) }}) do not yet add
+                  up to the receipt total ({{ fmt(d.totalMinor!, receiptCurrency(d)) }}).
                 </p>
               }
-              @case ("incomplete") {
+              @case ('incomplete') {
                 <p>
                   <ui-status kind="warn" label="Amounts incomplete" />
                 </p>
                 <p class="field-hint">
-                  Some amounts were not read, so they could not be checked
-                  against the total. Check the receipt.
+                  Some amounts were not read, so they could not be checked against the total. Check
+                  the receipt.
                 </p>
               }
             }
@@ -587,12 +502,12 @@ const RECEIPT_ATTACH_NOTE =
             <h3>Extracted values</h3>
             <dl class="ocr-grid">
               <dt>Seller</dt>
-              <dd>{{ d.seller ?? "— not read" }}</dd>
+              <dd>{{ d.seller ?? '— not read' }}</dd>
               <dt>Purchased on</dt>
-              <dd>{{ d.purchasedOn ?? "— not read" }}</dd>
+              <dd>{{ d.purchasedOn ?? '— not read' }}</dd>
               <dt>Currency</dt>
               <dd>
-                {{ d.currency ?? "Not identified" }}
+                {{ d.currency ?? 'Not identified' }}
                 @if (!d.currency) {
                   <p class="field-hint">
                     Currency was not identified. Amounts are shown in
@@ -602,26 +517,16 @@ const RECEIPT_ATTACH_NOTE =
               </dd>
               <dt>Total paid</dt>
               <dd>
-                {{
-                  d.totalMinor != null
-                    ? fmt(d.totalMinor, receiptCurrency(d))
-                    : "— not read"
-                }}
+                {{ d.totalMinor != null ? fmt(d.totalMinor, receiptCurrency(d)) : '— not read' }}
               </dd>
               <dt>Tax</dt>
               <dd>
-                {{
-                  d.taxMinor != null
-                    ? fmt(d.taxMinor, receiptCurrency(d))
-                    : "— not read"
-                }}
+                {{ d.taxMinor != null ? fmt(d.taxMinor, receiptCurrency(d)) : '— not read' }}
               </dd>
               <dt>Shipping</dt>
               <dd>
                 {{
-                  d.shippingMinor != null
-                    ? fmt(d.shippingMinor, receiptCurrency(d))
-                    : "— not read"
+                  d.shippingMinor != null ? fmt(d.shippingMinor, receiptCurrency(d)) : '— not read'
                 }}
               </dd>
             </dl>
@@ -633,7 +538,7 @@ const RECEIPT_ATTACH_NOTE =
                     {{
                       ln.amountMinor != null
                         ? fmt(ln.amountMinor, receiptCurrency(d))
-                        : "amount not legible"
+                        : 'amount not legible'
                     }}
                   </li>
                 }
@@ -647,22 +552,13 @@ const RECEIPT_ATTACH_NOTE =
           <div class="form-section">
             <h3>How this was read</h3>
             <p class="field-hint">
-              Engine: {{ d.provider ?? "local"
-              }}{{ d.model ? " · " + d.model : "" }}
+              Engine: {{ d.provider ?? 'local' }}{{ d.model ? ' · ' + d.model : '' }}
             </p>
           </div>
           <div class="form-actions">
-            <button type="button" class="btn" (click)="closeReview()">
-              Cancel
-            </button>
-            <button type="button" class="btn" (click)="discardDraft()">
-              Discard draft
-            </button>
-            <button
-              type="button"
-              class="btn btn-primary"
-              (click)="applyDraft()"
-            >
+            <button type="button" class="btn" (click)="closeReview()">Cancel</button>
+            <button type="button" class="btn" (click)="discardDraft()">Discard draft</button>
+            <button type="button" class="btn btn-primary" (click)="applyDraft()">
               Apply extracted details
             </button>
           </div>
@@ -770,10 +666,9 @@ const RECEIPT_ATTACH_NOTE =
       /* per-allocation tax/shipping only appear when the receipt carries
          overhead at all — the header amounts auto-split across allocations */
       .alloc-row--overhead {
-        grid-template-columns: minmax(0, 1fr) repeat(
-            3,
-            minmax(64px, 88px)
-          ) auto;
+        grid-template-columns:
+          minmax(0, 1fr) repeat(3, minmax(64px, 88px))
+          auto;
       }
       /* numeric columns must be able to shrink instead of overflowing */
       .alloc-row > *,
@@ -902,7 +797,7 @@ export class PurchaseForm implements OnDestroy {
 
   protected readonly editId = signal<string | null>(null);
   protected readonly plants = signal<PlantOption[]>([]);
-  protected readonly receipts = signal<PurchaseFieldsFragment["receipts"]>([]);
+  protected readonly receipts = signal<PurchaseFieldsFragment['receipts']>([]);
   protected readonly revision = signal<number | null>(null);
   protected readonly voided = signal(false);
   protected readonly loadError = signal<string | null>(null);
@@ -944,19 +839,19 @@ export class PurchaseForm implements OnDestroy {
    * a completed save calls markPristine() so the success navigation is never
    * blocked by the entry guard. The shell wraps every state, so it always
    * renders; optional only to keep the lookup defensive. */
-  private readonly entry = viewChild<UiEntryDialog>("entry");
+  private readonly entry = viewChild<UiEntryDialog>('entry');
 
   /** The nested review modal. It holds no inputs of its own — the only
    * controls are Discard/Apply — so closing it never needs a discard prompt
    * beyond the one this component drives explicitly. */
-  private readonly reviewEntry = viewChild<UiEntryDialog>("reviewEntry");
+  private readonly reviewEntry = viewChild<UiEntryDialog>('reviewEntry');
 
-  protected readonly headSeller = this.fb.control("");
-  protected readonly headDate = this.fb.control("");
-  protected readonly currency = this.fb.control("USD");
-  protected readonly total = this.fb.control("");
-  protected readonly tax = this.fb.control("");
-  protected readonly shipping = this.fb.control("");
+  protected readonly headSeller = this.fb.control('');
+  protected readonly headDate = this.fb.control('');
+  protected readonly currency = this.fb.control('USD');
+  protected readonly total = this.fb.control('');
+  protected readonly tax = this.fb.control('');
+  protected readonly shipping = this.fb.control('');
   protected readonly lines = this.fb.array<LineG>([]);
 
   protected readonly form = this.fb.group({
@@ -990,16 +885,16 @@ export class PurchaseForm implements OnDestroy {
   /** re-entrancy guard for cascade-driven setValue calls. */
   private syncing = false;
   /** which amount the owner last typed — decides overhead edit direction. */
-  private lastAmountTouched: "total" | "overhead" | "lines" | null = null;
+  private lastAmountTouched: 'total' | 'overhead' | 'lines' | null = null;
 
   /** per-allocation tax/shipping inputs only earn their space when the
    * receipt actually carries overhead. */
   protected readonly hasOverhead = computed(() => {
     this.draft();
-    const cur = (this.currency.value || "USD").trim().toUpperCase();
-    const t = parseAmount(this.tax.value ?? "", cur, { required: false });
-    const s = parseAmount(this.shipping.value ?? "", cur, { required: false });
-    return (!t.error && t.minor !== "0") || (!s.error && s.minor !== "0");
+    const cur = (this.currency.value || 'USD').trim().toUpperCase();
+    const t = parseAmount(this.tax.value ?? '', cur, { required: false });
+    const s = parseAmount(this.shipping.value ?? '', cur, { required: false });
+    return (!t.error && t.minor !== '0') || (!s.error && s.minor !== '0');
   });
 
   constructor() {
@@ -1007,7 +902,7 @@ export class PurchaseForm implements OnDestroy {
     this.total.valueChanges.subscribe(() => this.onTotalEdit());
     this.tax.valueChanges.subscribe(() => this.onOverheadEdit());
     this.shipping.valueChanges.subscribe(() => this.onOverheadEdit());
-    const id = this.route.snapshot.paramMap.get("id");
+    const id = this.route.snapshot.paramMap.get('id');
     void this.loadPlants();
     if (id) {
       this.editId.set(id);
@@ -1022,7 +917,7 @@ export class PurchaseForm implements OnDestroy {
   /** Modal dismissed (Cancel, X, Escape, backdrop) — the ledger is the safe
    * parent for both create and edit routes. */
   protected dismiss(): void {
-    void this.router.navigate(["/purchases"]);
+    void this.router.navigate(['/purchases']);
   }
 
   protected fmt(minor: string, currency: string): string {
@@ -1037,19 +932,19 @@ export class PurchaseForm implements OnDestroy {
    * read a currency, amounts are shown in the currency selected for this
    * purchase — the draft is never rewritten with an inferred currency. */
   protected receiptCurrency(d: ReceiptDraft): string {
-    return (d.currency || this.currency.value || "USD").trim().toUpperCase();
+    return (d.currency || this.currency.value || 'USD').trim().toUpperCase();
   }
 
   protected normalizeCurrency(): void {
-    this.currency.setValue((this.currency.value || "").trim().toUpperCase());
+    this.currency.setValue((this.currency.value || '').trim().toUpperCase());
   }
 
   protected addLine(): void {
     const ln = this.fb.group({
-      id: this.fb.control(""),
-      description: this.fb.control(""),
-      quantity: this.fb.control("1"),
-      total: this.fb.control(""),
+      id: this.fb.control(''),
+      description: this.fb.control(''),
+      quantity: this.fb.control('1'),
+      total: this.fb.control(''),
       allocs: this.fb.array<AllocG>([this.newAlloc()]),
     });
     this.lines.push(ln);
@@ -1068,11 +963,11 @@ export class PurchaseForm implements OnDestroy {
 
   private newAlloc(): AllocG {
     return this.fb.group({
-      id: this.fb.control(""),
-      plantId: this.fb.control(""),
-      line: this.fb.control(""),
-      tax: this.fb.control(""),
-      ship: this.fb.control(""),
+      id: this.fb.control(''),
+      plantId: this.fb.control(''),
+      line: this.fb.control(''),
+      tax: this.fb.control(''),
+      ship: this.fb.control(''),
     });
   }
 
@@ -1093,7 +988,7 @@ export class PurchaseForm implements OnDestroy {
    * (total − tax − shipping) down onto it and its sole allocation. */
   private onTotalEdit(): void {
     if (this.hydrating || this.syncing) return;
-    this.lastAmountTouched = "total";
+    this.lastAmountTouched = 'total';
     if (this.lines.length !== 1) return;
     const net = this.netOfTotal();
     if (net === null) return;
@@ -1110,9 +1005,9 @@ export class PurchaseForm implements OnDestroy {
   private onOverheadEdit(): void {
     if (this.hydrating || this.syncing) return;
     const prev = this.lastAmountTouched;
-    this.lastAmountTouched = "overhead";
+    this.lastAmountTouched = 'overhead';
     this.syncing = true;
-    if (prev === "total" && this.lines.length === 1) {
+    if (prev === 'total' && this.lines.length === 1) {
       const net = this.netOfTotal();
       if (net !== null) this.setLineAndSoleAlloc(this.lines.at(0)!, net);
     } else {
@@ -1126,10 +1021,10 @@ export class PurchaseForm implements OnDestroy {
    * receipt total re-derives from the lines. */
   private onLineTotalEdit(ln: LineG): void {
     if (this.hydrating || this.syncing) return;
-    this.lastAmountTouched = "lines";
+    this.lastAmountTouched = 'lines';
     this.syncing = true;
     if (ln.controls.allocs.length === 1) {
-      const v = ln.controls.total.value ?? "";
+      const v = ln.controls.total.value ?? '';
       ln.controls.allocs.at(0)!.controls.line.setValue(v);
     }
     this.pushUpTotal();
@@ -1142,10 +1037,10 @@ export class PurchaseForm implements OnDestroy {
    * the reconciliation notes guide the split. */
   private onAllocItemEdit(ln: LineG, al: AllocG): void {
     if (this.hydrating || this.syncing) return;
-    this.lastAmountTouched = "lines";
+    this.lastAmountTouched = 'lines';
     this.syncing = true;
     if (ln.controls.allocs.length === 1) {
-      ln.controls.total.setValue(al.controls.line.value ?? "");
+      ln.controls.total.setValue(al.controls.line.value ?? '');
     }
     this.pushUpTotal();
     this.syncing = false;
@@ -1154,33 +1049,33 @@ export class PurchaseForm implements OnDestroy {
   // ── cascade helpers (exact minor units, never touch invalid inputs) ─────
 
   private currencyCode(): string {
-    return (this.currency.value || "USD").trim().toUpperCase();
+    return (this.currency.value || 'USD').trim().toUpperCase();
   }
 
   /** total − tax − shipping, or null when any amount is invalid/negative. */
   private netOfTotal(): string | null {
     const cur = this.currencyCode();
-    const t = parseAmount(this.total.value ?? "", cur, { required: true });
-    const tax = parseAmount(this.tax.value ?? "", cur, { required: false });
-    const ship = parseAmount(this.shipping.value ?? "", cur, {
+    const t = parseAmount(this.total.value ?? '', cur, { required: true });
+    const tax = parseAmount(this.tax.value ?? '', cur, { required: false });
+    const ship = parseAmount(this.shipping.value ?? '', cur, {
       required: false,
     });
     if (t.error || tax.error || ship.error) return null;
     const net = subMinor(t.minor, addMinor(tax.minor, ship.minor));
-    return net.startsWith("-") ? null : net;
+    return net.startsWith('-') ? null : net;
   }
 
   /** receipt total = Σ line totals + tax + shipping, when every part parses. */
   private pushUpTotal(): void {
     const cur = this.currencyCode();
-    const tax = parseAmount(this.tax.value ?? "", cur, { required: false });
-    const ship = parseAmount(this.shipping.value ?? "", cur, {
+    const tax = parseAmount(this.tax.value ?? '', cur, { required: false });
+    const ship = parseAmount(this.shipping.value ?? '', cur, {
       required: false,
     });
     if (tax.error || ship.error) return;
     let sum = addMinor(tax.minor, ship.minor);
     for (const ln of this.lines.controls) {
-      const l = parseAmount(ln.controls.total.value ?? "", cur, {
+      const l = parseAmount(ln.controls.total.value ?? '', cur, {
         required: true,
       });
       if (l.error) return;
@@ -1195,8 +1090,7 @@ export class PurchaseForm implements OnDestroy {
     const cur = this.currencyCode();
     const v = toInput(minor, cur);
     ln.controls.total.setValue(v);
-    if (ln.controls.allocs.length === 1)
-      ln.controls.allocs.at(0)!.controls.line.setValue(v);
+    if (ln.controls.allocs.length === 1) ln.controls.allocs.at(0)!.controls.line.setValue(v);
   }
 
   /** split header tax/shipping across every allocation proportionally to
@@ -1204,38 +1098,36 @@ export class PurchaseForm implements OnDestroy {
    * remainder — the sums land exactly on the header amounts. */
   private distributeOverhead(): void {
     const cur = this.currencyCode();
-    const allocs = this.lines.controls.flatMap(
-      (ln) => ln.controls.allocs.controls,
-    );
+    const allocs = this.lines.controls.flatMap((ln) => ln.controls.allocs.controls);
     if (!allocs.length) return;
-    const tax = parseAmount(this.tax.value ?? "", cur, { required: false });
-    const ship = parseAmount(this.shipping.value ?? "", cur, {
+    const tax = parseAmount(this.tax.value ?? '', cur, { required: false });
+    const ship = parseAmount(this.shipping.value ?? '', cur, {
       required: false,
     });
-    if (!tax.error) this.spreadOverhead(tax.minor, allocs, "tax", cur);
-    if (!ship.error) this.spreadOverhead(ship.minor, allocs, "ship", cur);
+    if (!tax.error) this.spreadOverhead(tax.minor, allocs, 'tax', cur);
+    if (!ship.error) this.spreadOverhead(ship.minor, allocs, 'ship', cur);
   }
 
   private spreadOverhead(
     totalMinor: string,
     allocs: AllocG[],
-    key: "tax" | "ship",
+    key: 'tax' | 'ship',
     cur: string,
   ): void {
     const weights = allocs.map((al) => {
-      const p = parseAmount(al.controls.line.value ?? "", cur, {
+      const p = parseAmount(al.controls.line.value ?? '', cur, {
         required: false,
       });
-      return p.error ? "0" : p.minor;
+      return p.error ? '0' : p.minor;
     });
-    let weightSum = "0";
+    let weightSum = '0';
     for (const w of weights) weightSum = addMinor(weightSum, w);
-    if (weightSum === "0") {
-      weights.fill("1");
+    if (weightSum === '0') {
+      weights.fill('1');
       weightSum = String(allocs.length);
     }
     const shares: string[] = [];
-    let assigned = "0";
+    let assigned = '0';
     for (let i = 0; i < allocs.length; i++) {
       // floor(total * weight / weightSum) in exact BigInt arithmetic
       const w = BigInt(weights[i]);
@@ -1247,7 +1139,7 @@ export class PurchaseForm implements OnDestroy {
     }
     // largest remainder gets the leftover cents so the split is exact
     let leftover = subMinor(totalMinor, assigned);
-    if (leftover !== "0") {
+    if (leftover !== '0') {
       const order = shares
         .map((s, i) => ({
           i,
@@ -1255,14 +1147,12 @@ export class PurchaseForm implements OnDestroy {
         }))
         .sort((a, b) => (a.frac < b.frac ? 1 : a.frac > b.frac ? -1 : 0));
       for (const { i } of order) {
-        if (leftover === "0") break;
-        shares[i] = addMinor(shares[i], "1");
-        leftover = subMinor(leftover, "1");
+        if (leftover === '0') break;
+        shares[i] = addMinor(shares[i], '1');
+        leftover = subMinor(leftover, '1');
       }
     }
-    allocs.forEach((al, i) =>
-      al.controls[key].setValue(toInput(shares[i], cur)),
-    );
+    allocs.forEach((al, i) => al.controls[key].setValue(toInput(shares[i], cur)));
   }
 
   // ── loading ─────────────────────────────────────────────────────────────
@@ -1272,12 +1162,12 @@ export class PurchaseForm implements OnDestroy {
       PlantsDocument,
       {
         first: 100,
-        filter: { status: ["ACTIVE", "DEAD", "ARCHIVED"] },
-        order: "NAME_ASC",
+        filter: { status: ['ACTIVE', 'DEAD', 'ARCHIVED'] },
+        order: 'NAME_ASC',
       },
       this.abort.signal,
     );
-    if (res.kind !== "ok" || !res.data) return;
+    if (res.kind !== 'ok' || !res.data) return;
     this.plants.set(
       res.data.plants.items.map((p: PlantFieldsFragment) => ({
         id: p.id,
@@ -1307,13 +1197,8 @@ export class PurchaseForm implements OnDestroy {
   protected async refreshReceipts(): Promise<void> {
     const id = this.editId();
     if (!id) return;
-    const res = await this.gql.query(
-      PurchaseDetailDocument,
-      { id },
-      this.abort.signal,
-    );
-    if (res.kind === "ok" && res.data?.purchase)
-      this.receipts.set(res.data.purchase.receipts);
+    const res = await this.gql.query(PurchaseDetailDocument, { id }, this.abort.signal);
+    if (res.kind === 'ok' && res.data?.purchase) this.receipts.set(res.data.purchase.receipts);
   }
 
   /** A READY receipt the slot finished uploading. The editor owns the list,
@@ -1361,9 +1246,7 @@ export class PurchaseForm implements OnDestroy {
     this.ocrDraft.set(null);
     this.reviewEntry()?.markPristine();
     this.reviewing.set(false);
-    this.toasts.ok(
-      "Extraction draft discarded — the purchase form is unchanged.",
-    );
+    this.toasts.ok('Extraction draft discarded — the purchase form is unchanged.');
   }
 
   /** Hydrate the reviewed draft into the form — exact minor-unit values, no
@@ -1392,19 +1275,14 @@ export class PurchaseForm implements OnDestroy {
       this.reviewError.set(m);
       return;
     }
-    const draftCur = (d.currency ?? "").trim().toUpperCase();
-    const ownerCur = (this.currency.value || "").trim().toUpperCase();
-    if (
-      draftCur !== "" &&
-      this.currency.dirty &&
-      ownerCur !== "" &&
-      ownerCur !== draftCur
-    ) {
+    const draftCur = (d.currency ?? '').trim().toUpperCase();
+    const ownerCur = (this.currency.value || '').trim().toUpperCase();
+    if (draftCur !== '' && this.currency.dirty && ownerCur !== '' && ownerCur !== draftCur) {
       const m = `This receipt reads as ${draftCur}, but you have ${ownerCur} in the form. Amounts are never converted — change the currency yourself, then apply again.`;
       this.reviewError.set(m);
       return;
     }
-    const cur = draftCur || ownerCur || "USD";
+    const cur = draftCur || ownerCur || 'USD';
 
     // Only the untouched initial line may be replaced by extracted lines. A
     // plant chosen for the initial allocation, or an extra allocation added by
@@ -1413,18 +1291,18 @@ export class PurchaseForm implements OnDestroy {
     const initialAllocs = initial?.controls.allocs.controls ?? [];
     const blankInitial =
       this.lines.length === 1 &&
-      (initial!.controls.description.value ?? "").trim() === "" &&
-      (initial!.controls.total.value ?? "").trim() === "" &&
+      (initial!.controls.description.value ?? '').trim() === '' &&
+      (initial!.controls.total.value ?? '').trim() === '' &&
       !initial!.controls.id.value &&
       initialAllocs.length === 1 &&
       initialAllocs.every(
         (al) =>
           !al.controls.id.value &&
-          (al.controls.plantId.value ?? "") === "" &&
-          (al.controls.line.value ?? "").trim() === "" &&
-          (al.controls.tax.value ?? "").trim() === "" &&
-          (al.controls.ship.value ?? "").trim() === "" &&
-          (initial!.controls.quantity.value ?? "").trim() === "1",
+          (al.controls.plantId.value ?? '') === '' &&
+          (al.controls.line.value ?? '').trim() === '' &&
+          (al.controls.tax.value ?? '').trim() === '' &&
+          (al.controls.ship.value ?? '').trim() === '' &&
+          (initial!.controls.quantity.value ?? '').trim() === '1',
       );
 
     // Header writes respect the owner: a control they have typed into keeps
@@ -1446,33 +1324,29 @@ export class PurchaseForm implements OnDestroy {
         this.total.setValue(toInput(d.totalMinor, cur), { emitEvent: false });
       if (d.taxMinor != null && !this.tax.dirty) {
         const v = toInput(d.taxMinor, cur);
-        if ((this.tax.value ?? "") !== v) overheadUpdated = true;
+        if ((this.tax.value ?? '') !== v) overheadUpdated = true;
         this.tax.setValue(v, { emitEvent: false });
       }
       if (d.shippingMinor != null && !this.shipping.dirty) {
         const v = toInput(d.shippingMinor, cur);
-        if ((this.shipping.value ?? "") !== v) overheadUpdated = true;
+        if ((this.shipping.value ?? '') !== v) overheadUpdated = true;
         this.shipping.setValue(v, { emitEvent: false });
       }
       if (d.lines.length > 0 && blankInitial) {
         this.lines.clear({ emitEvent: false });
         for (const ln of d.lines) {
           const g = this.fb.group({
-            id: this.fb.control(""),
-            description: this.fb.control(ln.description ?? ""),
-            quantity: this.fb.control("1"),
-            total: this.fb.control(
-              ln.amountMinor != null ? toInput(ln.amountMinor, cur) : "",
-            ),
+            id: this.fb.control(''),
+            description: this.fb.control(ln.description ?? ''),
+            quantity: this.fb.control('1'),
+            total: this.fb.control(ln.amountMinor != null ? toInput(ln.amountMinor, cur) : ''),
             allocs: this.fb.array<AllocG>([
               this.fb.group({
-                id: this.fb.control(""),
-                plantId: this.fb.control(""),
-                line: this.fb.control(
-                  ln.amountMinor != null ? toInput(ln.amountMinor, cur) : "",
-                ),
-                tax: this.fb.control(""),
-                ship: this.fb.control(""),
+                id: this.fb.control(''),
+                plantId: this.fb.control(''),
+                line: this.fb.control(ln.amountMinor != null ? toInput(ln.amountMinor, cur) : ''),
+                tax: this.fb.control(''),
+                ship: this.fb.control(''),
               }),
             ]),
           });
@@ -1501,22 +1375,14 @@ export class PurchaseForm implements OnDestroy {
     // stays a deliberate act — applying never submits.
     this.form.markAsDirty();
     this.entry()?.markDirty();
-    this.toasts.ok(
-      "Extracted values applied — check them against the receipt, then save.",
-    );
+    this.toasts.ok('Extracted values applied — check them against the receipt, then save.');
   }
 
   private async loadPurchase(id: string): Promise<void> {
-    const res = await this.gql.query(
-      PurchaseDetailDocument,
-      { id },
-      this.abort.signal,
-    );
-    if (res.kind !== "ok") {
+    const res = await this.gql.query(PurchaseDetailDocument, { id }, this.abort.signal);
+    if (res.kind !== 'ok') {
       this.loadError.set(
-        res.kind === "auth"
-          ? "Session expired — sign in again."
-          : "Could not reach the server.",
+        res.kind === 'auth' ? 'Session expired — sign in again.' : 'Could not reach the server.',
       );
       return;
     }
@@ -1526,7 +1392,7 @@ export class PurchaseForm implements OnDestroy {
     }
     const p = res.data?.purchase;
     if (!p) {
-      this.loadError.set("This purchase is not in your workspace.");
+      this.loadError.set('This purchase is not in your workspace.');
       return;
     }
     this.revision.set(p.revision);
@@ -1536,8 +1402,8 @@ export class PurchaseForm implements OnDestroy {
     const cur = p.currency;
     this.form.patchValue(
       {
-        headSeller: p.seller ?? "",
-        headDate: p.purchasedOn ?? "",
+        headSeller: p.seller ?? '',
+        headDate: p.purchasedOn ?? '',
         currency: cur,
         total: toInput(p.totalMinor, cur),
         tax: toInput(p.taxMinor, cur),
@@ -1557,7 +1423,7 @@ export class PurchaseForm implements OnDestroy {
           l.allocations.map((a) =>
             this.fb.group({
               id: this.fb.control(a.id),
-              plantId: this.fb.control(a.plantId ?? ""),
+              plantId: this.fb.control(a.plantId ?? ''),
               line: this.fb.control(toInput(a.lineMinor, cur)),
               tax: this.fb.control(toInput(a.taxMinor, cur)),
               ship: this.fb.control(toInput(a.shippingMinor, cur)),
@@ -1580,8 +1446,7 @@ export class PurchaseForm implements OnDestroy {
   private readonly linkedMap = computed(() => {
     const m = new Map<string, { acqId: string; plantName: string }>();
     for (const p of this.plants()) {
-      if (p.linkedAllocId && p.acqId)
-        m.set(p.linkedAllocId, { acqId: p.acqId, plantName: p.name });
+      if (p.linkedAllocId && p.acqId) m.set(p.linkedAllocId, { acqId: p.acqId, plantName: p.name });
     }
     return m;
   });
@@ -1612,9 +1477,7 @@ export class PurchaseForm implements OnDestroy {
         const retained = this.lines.controls.some(
           (ln) =>
             ln.controls.id.value === l.id &&
-            ln.controls.allocs.controls.some(
-              (al) => al.controls.id.value === a.id,
-            ),
+            ln.controls.allocs.controls.some((al) => al.controls.id.value === a.id),
         );
         if (!retained) out.push(link);
       }
@@ -1624,26 +1487,24 @@ export class PurchaseForm implements OnDestroy {
 
   protected unlinkNames(): string {
     const names = this.pendingUnlinks().map((u) => u.plantName);
-    return names.length === 1 ? names[0] : names.join(" and ");
+    return names.length === 1 ? names[0] : names.join(' and ');
   }
 
   // ── reconciliation preview (exact, mirrors the server invariants) ──────
 
   protected readonly recon = computed<ReconResult>(() => {
     this.draft();
-    const cur = (this.currency.value || "USD").trim().toUpperCase();
+    const cur = (this.currency.value || 'USD').trim().toUpperCase();
     const notes: string[] = [];
-    const p = (v: string, required: boolean): ParseRes =>
-      parseAmount(v, cur, { required });
+    const p = (v: string, required: boolean): ParseRes => parseAmount(v, cur, { required });
 
-    const total = p(this.total.value ?? "", true);
-    const tax = p(this.tax.value ?? "", false);
-    const ship = p(this.shipping.value ?? "", false);
+    const total = p(this.total.value ?? '', true);
+    const tax = p(this.tax.value ?? '', false);
+    const ship = p(this.shipping.value ?? '', false);
     if (total.error) notes.push(`Total: ${total.error}`);
     if (tax.error) notes.push(`Tax: ${tax.error}`);
     if (ship.error) notes.push(`Shipping: ${ship.error}`);
-    if (!/^[A-Z]{3}$/.test(cur))
-      notes.push("Currency: enter a three-letter code (e.g. USD).");
+    if (!/^[A-Z]{3}$/.test(cur)) notes.push('Currency: enter a three-letter code (e.g. USD).');
 
     interface LineP {
       name: string;
@@ -1660,33 +1521,25 @@ export class PurchaseForm implements OnDestroy {
     }
     const parsed: LineP[] = [];
     for (const ln of this.lines.controls) {
-      const name = (ln.controls.description.value ?? "").trim();
-      const quantity = (ln.controls.quantity.value ?? "").trim();
-      const ltotal = p(ln.controls.total.value ?? "", true);
+      const name = (ln.controls.description.value ?? '').trim();
+      const quantity = (ln.controls.quantity.value ?? '').trim();
+      const ltotal = p(ln.controls.total.value ?? '', true);
       const label = name || `line ${parsed.length + 1}`;
-      if (name === "")
-        notes.push(`Line ${parsed.length + 1}: enter a description.`);
+      if (name === '') notes.push(`Line ${parsed.length + 1}: enter a description.`);
       if (!/^\d+(\.\d+)?$/.test(quantity))
-        notes.push(
-          `Line ${parsed.length + 1}: quantity must be a positive number.`,
-        );
+        notes.push(`Line ${parsed.length + 1}: quantity must be a positive number.`);
       if (ltotal.error) notes.push(`Line "${label}": ${ltotal.error}`);
       const allocs = ln.controls.allocs.controls.map((al) => ({
-        plantId: al.controls.plantId.value || "",
+        plantId: al.controls.plantId.value || '',
         id: al.controls.id.value || null,
-        line: p(al.controls.line.value ?? "", true),
-        tax: p(al.controls.tax.value ?? "", false),
-        ship: p(al.controls.ship.value ?? "", false),
+        line: p(al.controls.line.value ?? '', true),
+        tax: p(al.controls.tax.value ?? '', false),
+        ship: p(al.controls.ship.value ?? '', false),
       }));
       for (const a of allocs) {
-        if (a.line.error)
-          notes.push(
-            `Line "${label}": allocation item amount — ${a.line.error}`,
-          );
-        if (a.tax.error)
-          notes.push(`Line "${label}": allocation tax — ${a.tax.error}`);
-        if (a.ship.error)
-          notes.push(`Line "${label}": allocation shipping — ${a.ship.error}`);
+        if (a.line.error) notes.push(`Line "${label}": allocation item amount — ${a.line.error}`);
+        if (a.tax.error) notes.push(`Line "${label}": allocation tax — ${a.tax.error}`);
+        if (a.ship.error) notes.push(`Line "${label}": allocation shipping — ${a.ship.error}`);
       }
       parsed.push({
         name,
@@ -1696,7 +1549,7 @@ export class PurchaseForm implements OnDestroy {
         allocs,
       });
     }
-    if (parsed.length === 0) notes.push("Add at least one line.");
+    if (parsed.length === 0) notes.push('Add at least one line.');
 
     if (notes.length > 0) return { ok: false, notes, input: null };
 
@@ -1707,12 +1560,12 @@ export class PurchaseForm implements OnDestroy {
       );
     }
     const net = subMinor(total.minor, addMinor(tax.minor, ship.minor));
-    let lineSum = "0";
-    let taxSum = "0";
-    let shipSum = "0";
+    let lineSum = '0';
+    let taxSum = '0';
+    let shipSum = '0';
     for (const l of parsed) {
       lineSum = addMinor(lineSum, l.total.minor);
-      let lsum = "0";
+      let lsum = '0';
       for (const a of l.allocs) {
         lsum = addMinor(lsum, a.line.minor);
         taxSum = addMinor(taxSum, a.tax.minor);
@@ -1754,8 +1607,8 @@ export class PurchaseForm implements OnDestroy {
         shippingMinor: a.ship.minor,
       })),
     }));
-    const seller = blankToNull(this.headSeller.value ?? "");
-    const purchasedOn = blankToNull(this.headDate.value ?? "");
+    const seller = blankToNull(this.headSeller.value ?? '');
+    const purchasedOn = blankToNull(this.headDate.value ?? '');
     const input: CreatePurchaseInput = {
       currency: cur,
       ...(seller !== null ? { seller } : {}),
@@ -1776,7 +1629,7 @@ export class PurchaseForm implements OnDestroy {
   private createKeyFor(input: CreatePurchaseInput): string {
     const payload = JSON.stringify(input);
     if (!this.createKey || this.createKey.payload !== payload)
-      this.createKey = { payload, key: crypto.randomUUID() };
+      this.createKey = { payload, key: requestId() };
     return this.createKey.key;
   }
 
@@ -1795,9 +1648,8 @@ export class PurchaseForm implements OnDestroy {
           input: { purchaseId, assetId: s.assetId },
           clientMutationId: `purchase-receipt-${purchaseId}-${s.assetId}`,
         });
-        if (res.kind !== "ok") return { attached, note: RECEIPT_ATTACH_NOTE };
-        if (res.errors.length > 0)
-          return { attached, note: RECEIPT_ATTACH_NOTE };
+        if (res.kind !== 'ok') return { attached, note: RECEIPT_ATTACH_NOTE };
+        if (res.errors.length > 0) return { attached, note: RECEIPT_ATTACH_NOTE };
         const payload = res.data?.attachReceipt;
         const problems = (payload?.problems ?? []) as MediaProblem[];
         if (!payload?.receipt || problems.length > 0)
@@ -1838,9 +1690,7 @@ export class PurchaseForm implements OnDestroy {
         for (let j = 0; j < ln.controls.allocs.length; j++) {
           const savedAlloc = saved.allocations[j];
           if (!savedAlloc) continue;
-          ln.controls.allocs
-            .at(j)!
-            .controls.id.setValue(savedAlloc.id, { emitEvent: false });
+          ln.controls.allocs.at(j)!.controls.id.setValue(savedAlloc.id, { emitEvent: false });
         }
       }
       this.form.updateValueAndValidity({ emitEvent: true, onlySelf: false });
@@ -1873,11 +1723,9 @@ export class PurchaseForm implements OnDestroy {
             id,
             expectedRevision: this.revision() ?? 1,
             ...r.input,
-            ...(unlinks.length > 0
-              ? { unlinkAcquisitionIds: unlinks.map((u) => u.acqId) }
-              : {}),
+            ...(unlinks.length > 0 ? { unlinkAcquisitionIds: unlinks.map((u) => u.acqId) } : {}),
           },
-          clientMutationId: `${crypto.randomUUID()}:upd`,
+          clientMutationId: `${requestId()}:upd`,
         });
       } else {
         res = await this.gql.mutate(CreatePurchaseDocument, {
@@ -1885,21 +1733,18 @@ export class PurchaseForm implements OnDestroy {
           clientMutationId: `${this.createKeyFor(r.input)}:create`,
         });
       }
-      if (res.kind === "auth") {
-        this.toasts.error("Session expired — sign in again.");
+      if (res.kind === 'auth') {
+        this.toasts.error('Session expired — sign in again.');
         return;
       }
-      if (res.kind !== "ok") {
-        this.toasts.error("Could not reach the server. Nothing was saved.");
+      if (res.kind !== 'ok') {
+        this.toasts.error('Could not reach the server. Nothing was saved.');
         return;
       }
       if (res.errors.length > 0) {
         // A GraphQL-level error is not a saved purchase, whatever the
         // transport looked like.
-        this.general.update((cur) => [
-          ...cur,
-          ...res.errors.map((e) => e.message),
-        ]);
+        this.general.update((cur) => [...cur, ...res.errors.map((e) => e.message)]);
         return;
       }
       const payload = id
@@ -1907,21 +1752,15 @@ export class PurchaseForm implements OnDestroy {
         : (res.data as CreatePurchaseMutation | null)?.createPurchase;
       const problems = (payload?.problems ?? []) as PayloadProblem[];
       if (problems.length > 0) {
-        const cnote = conflictNote(problems, "This purchase");
+        const cnote = conflictNote(problems, 'This purchase');
         if (cnote) {
           // Draft preserved: the form is never patched on a conflict.
           this.conflict.set(cnote);
           return;
         }
-        const msgs = [
-          ...Object.values(problemMap(problems)),
-          ...generalProblems(problems),
-        ];
+        const msgs = [...Object.values(problemMap(problems)), ...generalProblems(problems)];
         const shown = msgs.length > 0 ? msgs : [problems[0].message];
-        this.general.update((cur) => [
-          ...cur,
-          ...shown.filter((m) => !cur.includes(m)),
-        ]);
+        this.general.update((cur) => [...cur, ...shown.filter((m) => !cur.includes(m))]);
         return;
       }
       // Real success needs the purchase itself — a payload with neither a
@@ -1930,7 +1769,7 @@ export class PurchaseForm implements OnDestroy {
       if (!saved) {
         this.general.update((cur) => [
           ...cur,
-          "The server did not return the saved purchase, so it may not have been recorded. Check the ledger before saving again.",
+          'The server did not return the saved purchase, so it may not have been recorded. Check the ledger before saving again.',
         ]);
         return;
       }
@@ -1940,40 +1779,33 @@ export class PurchaseForm implements OnDestroy {
       if (this.stagedReceipts().length > 0) {
         const att = await this.attachStaged(saved.id);
         if (att.attached.length > 0)
-          this.stagedReceipts.update((cur) =>
-            cur.filter((s) => !att.attached.includes(s.assetId)),
-          );
+          this.stagedReceipts.update((cur) => cur.filter((s) => !att.attached.includes(s.assetId)));
         attachNote = att.note;
       }
       if (attachNote) {
         // The purchase is saved; the receipt is not attached. Stay in the
         // editor with the staged image still pending — no success toast, no
         // navigation, and the form stays dirty so the retry path is real.
-        this.general.update((cur) => [
-          ...cur,
-          ...(cur.includes(attachNote) ? [] : [attachNote]),
-        ]);
+        this.general.update((cur) => [...cur, ...(cur.includes(attachNote) ? [] : [attachNote])]);
         return;
       }
       this.toasts.ok(
-        id
-          ? "Purchase updated."
-          : "Purchase added — one expense, split exactly as allocated.",
+        id ? 'Purchase updated.' : 'Purchase added — one expense, split exactly as allocated.',
       );
       // Save approval first: the entry guard must not prompt on the success
       // navigation, and the form is now the saved state.
       this.form.markAsPristine();
       this.entry()?.markPristine();
       await this.refreshReceipts();
-      await this.router.navigate(["/purchases"]);
+      await this.router.navigate(['/purchases']);
     } catch {
       // An unexpected exception says nothing about the server's side, so the
       // message stays honest about what is and is not known.
       this.general.update((cur) => [
         ...cur,
         this.editId()
-          ? "The save could not be completed — the purchase may already be saved. Check the ledger, then try again."
-          : "The save could not be completed. Nothing was created.",
+          ? 'The save could not be completed — the purchase may already be saved. Check the ledger, then try again.'
+          : 'The save could not be completed. Nothing was created.',
       ]);
     } finally {
       this.submitting.set(false);

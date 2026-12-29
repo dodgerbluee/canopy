@@ -150,7 +150,7 @@ describe('CareTab', () => {
     expect(text).toContain('Enabled');
     expect(text).toContain('Europe/Berlin');
     expect(text).toContain('08:30');
-    expect(text).toContain('rev 3');
+    expect(text).not.toContain('rev 3');
     expect(text).toContain('Every 7 days (from plan start)');
     expect(text).toContain('Orchard Press, 2023');
     expect(text).toContain('Today');

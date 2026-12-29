@@ -9,7 +9,7 @@ import (
 	"errors"
 	"github.com/jackc/pgx/v5/pgtype"
 	"github.com/jackc/pgx/v5/pgxpool"
-	"time"
+	"sync"
 )
 
 // ConnectionRouter resolves a workspace's explicit selection for every attempt.
@@ -23,10 +23,12 @@ type ConnectionRouter struct {
 	SB          processor.Sandbox
 	OCRLangs    string
 	OCRMaxPages int
+	// noJSONMode remembers servers that refused response_format.
+	noJSONMode sync.Map
 }
 
-func WithConnections(m *aiconnection.Manager, fallback Port, pool *pgxpool.Pool, store platformmedia.Store, sb processor.Sandbox, langs string, pages int) Port {
-	return &ConnectionRouter{m, fallback, dbgen.New(pool), store, sb, langs, pages}
+func WithConnections(m *aiconnection.Manager, fallback Port, pool *pgxpool.Pool, store platformmedia.Store, sb processor.Sandbox, langs string, pages int) *ConnectionRouter {
+	return &ConnectionRouter{Manager: m, Fallback: fallback, Q: dbgen.New(pool), Store: store, SB: sb, OCRLangs: langs, OCRMaxPages: pages}
 }
 func featureFor(c Capability) string {
 	switch c {
@@ -90,7 +92,7 @@ func (r *ConnectionRouter) Analyze(ctx context.Context, in AnalyzeInput) (Analyz
 	if in.Capability != CapTextAnalyzer && !c.SupportsVision {
 		return AnalyzeOutput{}, &ProviderError{Class: ClassUnavailable}
 	}
-	v, err := NewVisionAnalyzer(c.Origin(), c.APIKey, c.Model, 150*time.Second, 1<<20, 15<<20)
+	v, err := NewVisionAnalyzer(c.Origin(), c.APIKey, c.Model, r.Manager.Timeout(c), 1<<20, 15<<20)
 	if err != nil {
 		return AnalyzeOutput{}, err
 	}

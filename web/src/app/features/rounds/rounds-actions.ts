@@ -11,6 +11,7 @@ import {
 import { SessionService } from '../../core/auth/session';
 import { GraphQLClient, type GqlResult } from '../../core/graphql/client';
 import { browserTimezone, localDateInput } from '../journal/journal-view';
+import { FreshPhotos } from '../capture/fresh-photos';
 import { Uploader, type MediaProblem } from '../capture/upload';
 
 /** Where a job stands. 'saving' covers every in-flight stage; there is no
@@ -138,6 +139,7 @@ function mutationFailure(res: GqlResult<object>): string {
 export class RoundActions {
   private readonly gql = inject(GraphQLClient);
   private readonly uploader = inject(Uploader);
+  private readonly freshPhotos = inject(FreshPhotos);
   private readonly session = inject(SessionService);
   private readonly destroyRef = inject(DestroyRef);
 
@@ -494,6 +496,7 @@ export class RoundActions {
         return this.fail(job, problem ?? 'The server refused to attach this photo.');
       }
       const photo = payload!.photo!;
+      this.freshPhotos.note(String(core.attachInput.plantId), photoId);
       this.patch(job, {
         state: 'saved',
         error: '',

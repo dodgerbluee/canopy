@@ -71,21 +71,38 @@ export function isCheck(o: AgendaItem): boolean {
   return o.kind === 'CHECK';
 }
 
+/** Rule keys are identifiers ("water-daily"); people read "Water daily". */
+export function ruleLabel(key: string): string {
+  const words = key.replace(/[-_]+/g, ' ').trim();
+  return words ? words[0].toUpperCase() + words.slice(1) : 'Care';
+}
+
 export function kindLabel(o: AgendaItem): string {
   if (o.kind === 'CHECK') return 'check';
   return (o.activityKind ?? 'action').toLowerCase();
 }
 
+/** A calendar day as people write it; the year only when it is not this one. */
+export function careDay(iso: string, now = new Date()): string {
+  const day = new Date(`${iso}T00:00:00Z`);
+  if (Number.isNaN(day.getTime())) return iso;
+  return day.toLocaleDateString('en-US', {
+    month: 'short',
+    day: 'numeric',
+    year: day.getUTCFullYear() === now.getFullYear() ? undefined : 'numeric',
+    timeZone: 'UTC',
+  });
+}
+
 /** Due/snoozed/original dates stay legible: snooze moves the effective
  * date but the original never disappears. */
 export function dueNote(o: AgendaItem): string {
-  if (o.snoozedUntil) {
-    return `Snoozed to ${o.currentDueDate} · originally ${o.originalDueDate}`;
-  }
-  if (o.currentDueDate !== o.originalDueDate) {
-    return `Due ${o.currentDueDate} · originally ${o.originalDueDate}`;
-  }
-  return `Due ${o.currentDueDate}`;
+  const due = careDay(o.currentDueDate);
+  const original = careDay(o.originalDueDate);
+  if (o.snoozedUntil) return `Snoozed to ${due} · originally ${original}`;
+  return o.currentDueDate === o.originalDueDate
+    ? `Due ${due}`
+    : `Due ${due} · originally ${original}`;
 }
 
 /** Missing context is stated, never guessed around: the rule abstained

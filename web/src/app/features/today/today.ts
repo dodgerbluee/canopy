@@ -1,3 +1,4 @@
+import { requestId } from '../../core/request-id';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -13,12 +14,10 @@ import {
   CompleteOccurrenceDocument,
   CreatePlantDocument,
   PlantsDocument,
-  ProviderCapabilitiesDocument,
   SnoozeOccurrenceDocument,
   SuggestionsPageDocument,
   TodayOverviewDocument,
   type PlantFieldsFragment,
-  type ProviderCapabilitiesQuery,
   type SuggestionFieldsFragment,
   type TodayOverviewQuery,
 } from '@canopy/contracts';
@@ -33,6 +32,7 @@ import { UiStatus } from '../../ui/status';
 import { UiToasts } from '../../ui/toast';
 import { STARTER_PLANTS, starterKey } from '../collection/starter';
 import { conflictNote, type PayloadProblem } from '../collection/shared';
+import { GardenWatchPanel } from '../garden/watch-panel';
 import { UpcomingPlantings } from '../planning/upcoming-plantings';
 import { HeroRotation } from './hero-rotation';
 import { RainPanel } from './rain-panel';
@@ -45,6 +45,8 @@ import {
   kindLabel,
   localToday,
   missingFactsOf,
+  offsetDate,
+  ruleLabel,
   unitsFor,
   type AgendaItem,
 } from '../care/care-view';
@@ -66,10 +68,9 @@ function cardUrl(p: PlantFieldsFragment): string {
  * Today dashboard (T28, UI01.b composition): one bounded todayOverview read
  * plus the existing Plants read. Everything on the page is a record that
  * already exists — the hero is a plant with an uploaded cover, the metric
- * strip counts loaded rows (and says so when pagination continues), and the
- * suggestions slot (T34) shows the workspace's open PROPOSED suggestions
- * with the engine state behind them. Nothing is
- * invented: no stock imagery, no lifetime totals, no weather claims.
+ * strip counts loaded rows (and says so when pagination continues), and open
+ * PROPOSED suggestions (T34) appear when there are any. Empty sections take no
+ * space. Nothing is invented: no stock imagery, no lifetime totals, no weather claims.
  * Quick actions go through the frozen occurrence mutations; the whole
  * composition is re-read after every mutation so agenda and journal stay
  * coherent without local patching.
@@ -89,6 +90,7 @@ function cardUrl(p: PlantFieldsFragment): string {
     InsightSuggestionCard,
     UpcomingPlantings,
     RainPanel,
+    GardenWatchPanel,
   ],
   templateUrl: './today.html',
   styleUrl: './today.css',
@@ -113,7 +115,6 @@ export class TodayPage implements OnDestroy {
   protected readonly openSuggestions = signal<SuggestionFieldsFragment[]>([]);
   protected readonly moreSuggestions = signal(false);
   protected readonly sugNote = signal('');
-  protected readonly caps = signal<ProviderCapabilitiesQuery['providerCapabilities'] | null>(null);
   protected readonly opting = signal(false);
   protected readonly busy = signal(false);
   protected readonly activeId = signal<string | null>(null);
@@ -134,6 +135,12 @@ export class TodayPage implements OnDestroy {
   protected readonly missingFactsOf = missingFactsOf;
   protected readonly factLabel = factLabel;
   protected readonly unitsFor = unitsFor;
+  protected readonly ruleLabel = ruleLabel;
+  protected readonly tomorrow = offsetDate(this.today, 1);
+  /** Few people measure water. An unmeasured watering is logged without an amount. */
+  protected quantityOptional(o: DueItem): boolean {
+    return o.activityKind === 'WATER';
+  }
 
   constructor() {
     void this.load();
@@ -185,9 +192,10 @@ export class TodayPage implements OnDestroy {
     return p.name;
   }
 
-  /** up to three cards, preferring plants that actually have covers */
+  /** up to three cards besides the hero, preferring plants that have covers */
   protected readonly featured = computed(() =>
-    [...this.plants()]
+    this.plants()
+      .filter((p) => p.id !== this.hero()?.id)
       .sort((a, b) => Number(b.coverPhoto != null) - Number(a.coverPhoto != null))
       .slice(0, 3),
   );
@@ -282,8 +290,7 @@ export class TodayPage implements OnDestroy {
       this.plantsTruncated.set(plants.data.plants.pageInfo.hasNextPage);
       this.chooseHero(rows);
     }
-    // T34 reads are supplementary: a failed suggestions or capabilities read
-    // leaves the day intact and the slot says what it cannot see.
+    // Supplementary: a failed suggestions read leaves the day intact.
     void this.reloadSuggestions();
     this.loading.set(false);
   }
@@ -319,7 +326,7 @@ export class TodayPage implements OnDestroy {
     return first ? `${first} (server GraphQL error)` : 'Could not reach the server.';
   }
 
-  /** Re-reads open suggestions plus engine state; used on load and after
+  /** Re-reads open suggestions; used on load and after
    * any accept/dismiss so the slot never shows stale rows. */
   protected onSuggestionChanged(msg: string): void {
     // a refused action's explanation lives here, not on the stale card:
@@ -328,19 +335,15 @@ export class TodayPage implements OnDestroy {
     void this.reloadSuggestions();
   }
   protected async reloadSuggestions(): Promise<void> {
-    const [sugg, caps] = await Promise.all([
-      this.gql.query(
-        SuggestionsPageDocument,
-        { first: 5, filter: { status: ['PROPOSED'] } },
-        this.abort.signal,
-      ),
-      this.gql.query(ProviderCapabilitiesDocument, undefined, this.abort.signal),
-    ]);
+    const sugg = await this.gql.query(
+      SuggestionsPageDocument,
+      { first: 5, filter: { status: ['PROPOSED'] } },
+      this.abort.signal,
+    );
     if (sugg.kind === 'ok' && sugg.data) {
       this.openSuggestions.set(sugg.data.suggestions.items);
       this.moreSuggestions.set(sugg.data.suggestions.pageInfo.hasNextPage);
     }
-    if (caps.kind === 'ok' && caps.data) this.caps.set(caps.data.providerCapabilities);
   }
 
   protected startComplete(o: DueItem): void {
@@ -366,7 +369,7 @@ export class TodayPage implements OnDestroy {
 
   protected entryDescription(): string {
     const o = this.activeItem();
-    const what = o ? `${o.ruleKey} · ${this.plantName(o.plantId)}` : 'this task';
+    const what = o ? `${ruleLabel(o.ruleKey)} · ${this.plantName(o.plantId)}` : 'this task';
     return this.mode() === 'snooze'
       ? `Move ${what} to a later date — the original date stays on the card.`
       : `Log ${what} in the plan’s own words.`;
@@ -401,18 +404,20 @@ export class TodayPage implements OnDestroy {
     const units = unitsFor(o.activityKind);
     if (units.length) {
       const qty = String(data['quantity'] ?? '').trim();
-      if (!/^\d+(\.\d+)?$/.test(qty)) {
-        this.toasts.error('Enter a decimal quantity — the log never guesses one.');
-        return;
+      if (qty || !this.quantityOptional(o)) {
+        if (!/^\d+(\.\d+)?$/.test(qty)) {
+          this.toasts.error('Enter the quantity as a number, like 2.5.');
+          return;
+        }
+        input['quantity'] = qty;
+        input['unit'] = data['unit'];
       }
-      input['quantity'] = qty;
-      input['unit'] = data['unit'];
     }
     this.busy.set(true);
     try {
       const res = await this.gql.mutate(CompleteOccurrenceDocument, {
         input,
-        clientMutationId: `${crypto.randomUUID()}:complete-occurrence`,
+        clientMutationId: `${requestId()}:complete-occurrence`,
       } as never);
       this.afterOp(
         o,
@@ -440,7 +445,7 @@ export class TodayPage implements OnDestroy {
           expectedRevision: this.revs.get(o.id) ?? 1,
           until,
         },
-        clientMutationId: `${crypto.randomUUID()}:snooze-occurrence`,
+        clientMutationId: `${requestId()}:snooze-occurrence`,
       });
       this.afterOp(
         o,

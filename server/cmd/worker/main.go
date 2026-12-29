@@ -14,6 +14,7 @@ import (
 	"canopy/server/internal/care"
 	"canopy/server/internal/care/weather"
 	"canopy/server/internal/email"
+	"canopy/server/internal/garden"
 	"canopy/server/internal/insights"
 	"canopy/server/internal/journal"
 	"canopy/server/internal/knowledge"
@@ -106,8 +107,9 @@ func main() {
 		log.Error("AI credential storage unavailable")
 		os.Exit(1)
 	}
+	aiConnections.LocalTimeout, aiConnections.LocalContext = cfg.AILocalTimeout, int(cfg.AILocalContext)
 	knowledgeSvc := knowledge.New(pool)
-	knowledgeSvc.Fetch = knowledge.NewFetcher(mediaSB)
+	knowledgeSvc.Fetch = knowledge.NewFetcher(mediaRunner)
 	if cfg.KnowledgeBaseURL != "" {
 		knowledgeSvc.Model = knowledge.NewModel(cfg.KnowledgeBaseURL, cfg.KnowledgeAPIKey, cfg.KnowledgeModel, cfg.KnowledgeReasoningEffort)
 	} else if cfg.VisionBaseURL != "" {
@@ -131,7 +133,7 @@ func main() {
 		MonthCeilingMicroUSD: cfg.AIMonthCeilingMicro,
 		AttemptCostMicroUSD:  cfg.AIAttemptCostMicro,
 	}
-	provider, err := insights.BuildRouter(pool, store, mediaSB, insights.RouterConfig{
+	provider, err := insights.BuildRouter(pool, store, mediaRunner, insights.RouterConfig{
 		AIBaseURL: cfg.AIBaseURL, AIAPIKey: cfg.AIAPIKey, AIModel: cfg.AIModel,
 		AITimeout: cfg.AITimeout, AIMaxResponseBytes: cfg.AIMaxResponseBytes,
 		VisionBaseURL: cfg.VisionBaseURL, VisionAPIKey: cfg.VisionAPIKey,
@@ -151,7 +153,7 @@ func main() {
 	insightsSvc.SchemaVersion = cfg.AIResultSchemaVer
 	// A vision attempt may legitimately outlast a text attempt (local
 	// inference); the per-attempt bound must cover the slowest port.
-	insightsSvc.AttemptTimeout = max(cfg.AITimeout, cfg.VisionTimeout)
+	insightsSvc.AttemptTimeout = max(cfg.AITimeout, cfg.VisionTimeout, cfg.AILocalTimeout)
 	insightsSvc.MaxResultBytes = cfg.AIMaxResponseBytes
 	river.AddWorker(workers, &insights.RunWorker{Svc: insightsSvc})
 	river.AddWorker(workers, &insights.SuggestionExpiryWorker{Svc: insightsSvc})
@@ -163,6 +165,17 @@ func main() {
 	river.AddWorker(workers, &care.WeatherFetchWorker{Svc: careSvc, Log: log})
 	river.AddWorker(workers, &journal.RainCheckWorker{Svc: journal.New(pool), Weather: careSvc.Weather, Log: log})
 
+	// garden watch (AIW01): soil and weather sensing, then photo checks and
+	// the daily brief. Without a model only the sensing half does anything.
+	gardenSvc := garden.New(pool, log, aiConnections.Vault, careSvc.Weather, connectionProvider, garden.Limits{
+		AttemptCostMicroUSD: cfg.AIAttemptCostMicro, MonthCeilingMicroUSD: cfg.AIMonthCeilingMicro,
+		CallTimeout: max(cfg.AILocalTimeout, 150*time.Second),
+	})
+	gardenSvc.Guidance = knowledge.SeasonalGuides(knowledgeSvc)
+	river.AddWorker(workers, &garden.SenseWorker{Svc: gardenSvc})
+	river.AddWorker(workers, &garden.ForecastWorker{Svc: gardenSvc})
+	river.AddWorker(workers, &garden.ThinkWorker{Svc: gardenSvc})
+
 	// email delivery (T27): daily digest intents over SMTP with bounded
 	// retry; empty CANOPY_SMTP_HOST means the deployment opted out and
 	// EMAIL intents stay pending (in-app notification unaffected)
@@ -171,6 +184,7 @@ func main() {
 		journal.RainCheckPeriodicJob(),
 		insights.SuggestionExpiryPeriodicJob(),
 	}
+	periodics = append(periodics, garden.PeriodicJobs()...)
 	if cfg.SMTPHost != "" {
 		careSvc.Email = &email.SMTPSender{
 			Host: cfg.SMTPHost, Port: int(cfg.SMTPPort), Username: cfg.SMTPUser,

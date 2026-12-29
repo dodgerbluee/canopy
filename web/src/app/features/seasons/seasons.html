@@ -13,13 +13,19 @@
       /><button
         type="button"
         class="btn btn-primary"
-        [disabled]="!garden()?.settings?.enabled"
+        [disabled]="!!chatUnavailable()"
+        [attr.aria-describedby]="chatUnavailable() ? 'chat-why' : null"
         (click)="chatOpen.set(true)"
       >
         <ui-icon name="sparkles" [size]="17" />Ask your garden
       </button>
     </div>
   </div>
+  @if (chatUnavailable(); as why) {
+    <p id="chat-why" class="chat-why caption">
+      {{ why }} <a routerLink="/settings" fragment="ai">AI settings</a>
+    </p>
+  }
 
   @if (error()) {
     <div class="seasons-error" role="alert">
@@ -53,9 +59,10 @@
         </button>
       </div>
       <p>
-        <strong>{{ g.plants.length }}</strong> plants<span>·</span
-        ><strong>{{ ready() }}</strong> with guidance<span>·</span>{{ activityCount() }} recorded
-        moments
+        <strong>{{ g.plants.length }}</strong> {{ g.plants.length === 1 ? 'plant' : 'plants'
+        }}<span>·</span><strong>{{ ready() }}</strong> with guidance<span>·</span
+        >{{ activityCount() }} recorded
+        {{ activityCount() === 1 ? 'moment' : 'moments' }}
       </p>
       <button
         type="button"
@@ -292,9 +299,4 @@
     </div>
   }
 </ui-entry-dialog>
-<garden-chat-dialog
-  #chatDialog
-  [open]="chatOpen()"
-  [year]="year()"
-  (dismissed)="chatOpen.set(false)"
-/>
+<garden-chat-dialog #chatDialog [open]="chatOpen()" (dismissed)="chatOpen.set(false)" />

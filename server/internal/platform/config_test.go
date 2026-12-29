@@ -181,7 +181,7 @@ func TestAIConfigDefaults(t *testing.T) {
 	if c.AIMonthCeilingMicro != 5_000_000 {
 		t.Fatalf("default month ceiling: %d", c.AIMonthCeilingMicro)
 	}
-	if c.AIDailyRunLimit != 10 || c.AIAttemptCostMicro != 4000 {
+	if c.AIDailyRunLimit != 30 || c.AIAttemptCostMicro != 4000 {
 		t.Fatalf("limits: daily=%d attempt=%d", c.AIDailyRunLimit, c.AIAttemptCostMicro)
 	}
 }

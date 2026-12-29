@@ -205,11 +205,17 @@
       </div>
       <ul class="journey-list">
         @for (e of g.items; track e.id) {
-          <li class="card card-raised journey-entry" [class.is-tombstoned]="!!e.tombstonedAt">
+          <li
+            class="card card-raised journey-entry"
+            [class.is-tombstoned]="!!e.tombstonedAt"
+            [class.is-routine]="routine(e)"
+          >
             <div class="entry-date num">
-              <strong>{{ dayNumber(e.occurredAt) }}</strong>
-              <span>{{ monthShort(e.occurredAt) }}</span>
-              <span>{{ timeLabel(e.occurredAt) }} UTC</span>
+              <strong>{{ dayNumber(e) }}</strong>
+              <span>{{ monthShort(e) }}</span>
+              @if (timeLabel(e); as time) {
+                <span>{{ time }}</span>
+              }
             </div>
             <div class="entry-body">
               <div class="entry-head">
@@ -221,7 +227,9 @@
               </div>
               <div class="entry-meta">
                 @if (e.__typename === 'ActivityEntry') {
-                  <span class="badge">{{ e.activity.kind.toLowerCase() }}</span>
+                  @if (e.activity.kind !== 'WATER') {
+                    <span class="badge">{{ e.activity.kind.toLowerCase() }}</span>
+                  }
                   @if (e.activity.quantity !== null && e.activity.unit !== null) {
                     <span class="badge num"
                       >{{ e.activity.quantity }} {{ e.activity.unit.toLowerCase() }}</span

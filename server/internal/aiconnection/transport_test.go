@@ -14,6 +14,7 @@ import (
 	"strings"
 	"sync"
 	"testing"
+	"time"
 )
 
 type roundtrip func(*http.Request) (*http.Response, error)
@@ -35,7 +36,7 @@ func TestProviderProtocols(t *testing.T) {
 				var reply string
 				switch protocol {
 				case OpenAI:
-					if r.URL.Path != "/v1/chat/completions" || r.Header.Get("Authorization") != "Bearer fixture-secret" || body["max_tokens"] != nil || body["temperature"] != nil || body["max_completion_tokens"] != float64(512) {
+					if r.URL.Path != "/v1/chat/completions" || r.Header.Get("Authorization") != "Bearer fixture-secret" || body["max_tokens"] != nil || body["temperature"] != nil || body["max_completion_tokens"] != float64(4000) {
 						t.Fatal("OpenAI request shape")
 					}
 					reply = `{"choices":[{"message":{"content":"{\"status\":\"ok\"}"}}]}`
@@ -59,6 +60,62 @@ func TestProviderProtocols(t *testing.T) {
 		})
 	}
 }
+
+// Replies recorded from the shapes local Qwen servers produce.
+func TestProbeUnderstandsLocalModels(t *testing.T) {
+	reply := func(content, finish string) string {
+		raw, _ := json.Marshal(map[string]any{"choices": []any{map[string]any{"message": map[string]string{"content": content}, "finish_reason": finish}}})
+		return string(raw)
+	}
+	for _, c := range []struct {
+		name, body string
+		vision, ok bool
+		says       string
+	}{
+		{"thinking", reply("<think>The user wants {\"status\":...}</think>\n{\"status\":\"ok\"}", "stop"), false, true, "valid test response"},
+		{"fenced", reply("```json\n{\"status\":\"ok\"}\n```", "stop"), false, true, "valid test response"},
+		{"sees", reply(`{"status":"ok","color":"dark red"}`, "stop"), true, true, "read a test image"},
+		{"blind", reply(`{"status":"ok","color":"blue"}`, "stop"), true, true, "could not name the colour"},
+		{"all thinking", reply("", "length"), false, false, "whole reply on thinking"},
+	} {
+		m := &Manager{Transport: roundtrip(func(*http.Request) (*http.Response, error) {
+			return &http.Response{StatusCode: 200, Header: http.Header{}, Body: io.NopCloser(strings.NewReader(c.body))}, nil
+		})}
+		ok, msg := m.Probe(context.Background(), Config{Protocol: OpenAI, Endpoint: "http://127.0.0.1:1", Model: "qwen4", DeploymentLocal: true, SupportsVision: true}, c.vision)
+		if ok != c.ok || !strings.Contains(msg, c.says) {
+			t.Errorf("%s: %v %q", c.name, ok, msg)
+		}
+	}
+	// LM Studio answers 400 to json_object; the test must try without it.
+	tries := 0
+	m := &Manager{Transport: roundtrip(func(r *http.Request) (*http.Response, error) {
+		tries++
+		raw, _ := io.ReadAll(r.Body)
+		if strings.Contains(string(raw), "response_format") {
+			return &http.Response{StatusCode: 400, Header: http.Header{}, Body: io.NopCloser(strings.NewReader("{}"))}, nil
+		}
+		return &http.Response{StatusCode: 200, Header: http.Header{}, Body: io.NopCloser(strings.NewReader(reply(`{"status":"ok"}`, "stop")))}, nil
+	})}
+	if ok, msg := m.Probe(context.Background(), Config{Protocol: OpenAI, Endpoint: "http://127.0.0.1:1", Model: "qwen4", DeploymentLocal: true}, false); !ok || tries != 2 {
+		t.Fatal(ok, msg, tries)
+	}
+}
+
+func TestLocalModelsGetMoreTimeAndLessRoom(t *testing.T) {
+	m := &Manager{LocalTimeout: 7 * time.Minute, LocalContext: 16384}
+	home, hosted := Config{DeploymentLocal: true}, Config{}
+	if m.Timeout(home) != 7*time.Minute || m.Timeout(hosted) != hostedTimeout {
+		t.Fatal(m.Timeout(home), m.Timeout(hosted))
+	}
+	reply, prompt := m.Room(home, 2)
+	if reply != 5461 || prompt < 15_000 || prompt > 25_000 {
+		t.Fatalf("reply %d prompt %d", reply, prompt)
+	}
+	if _, big := m.Room(hosted, 0); big < 200_000 {
+		t.Fatal(big)
+	}
+}
+
 func TestAPIBasePaths(t *testing.T) {
 	for _, tc := range []struct{ base, want string }{{"https://x", "https://x/v1/messages"}, {"https://x/v1", "https://x/v1/messages"}, {"https://x/proxy/v1/", "https://x/proxy/v1/messages"}} {
 		if got := apiPath(tc.base, "/v1/messages", "/messages"); got != tc.want {
@@ -104,13 +161,13 @@ func TestLocalAddressPolicyAndEndpointValidation(t *testing.T) {
 			t.Fatal("accepted", endpoint)
 		}
 	}
-	_, data, _ := strings.Cut(testImage, ",")
+	_, data, _ := strings.Cut(testImage(), ",")
 	b, err := base64.StdEncoding.DecodeString(data)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err = png.Decode(strings.NewReader(string(b))); err != nil {
-		t.Fatal("sample image invalid", err)
+	if img, err := png.Decode(strings.NewReader(string(b))); err != nil || img.Bounds().Dx() < 64 {
+		t.Fatal("sample image invalid or too small for a vision model", err)
 	}
 }
 func TestVaultConcurrentPersistenceAndIdentity(t *testing.T) {

@@ -13,6 +13,7 @@ import (
 	"image/jpeg"
 	_ "image/png"
 	"io"
+	"strings"
 	"time"
 )
 
@@ -33,6 +34,30 @@ func (a *API) custom(ctx context.Context, p agentaccess.Principal, t catalog.Too
 			value[key] = out[key]
 		}
 		return value, nil, "", nil
+	case "@watch":
+		// Whole-garden data, so plant-restricted connections never reach it (Allowed).
+		fields := "today area season seasonNote weatherState weatherFetchedAt waterBalanceMm days{day forecast highC lowC rainMm rainChance et0Mm windKmh} signals{key kind severity title detail day plantIds sensorId} watering{plantId plantName state reason sensorId nextCheck} sensors{id name plantId plantName locationId locationName dryBelow wetAbove state moisturePct observedAt changePerDay daysToDry lastWettedAt lowBattery} brief{day headline summary lookouts{title why action severity signalKeys plantIds} trends{text signalKeys} model createdAt}"
+		if p.Grant.Has("photos:read") {
+			fields += " photoChecks{id plantId plantName photoId state verdict headline observations changes lookouts{text confidence} nextStep compared dismissed model createdAt}"
+		}
+		out, err := a.Engine.Execute(ctx, principal, "query{gardenWatch{"+fields+"}}", nil)
+		if err != nil {
+			return nil, nil, "", err
+		}
+		watch, _ := out["gardenWatch"].(map[string]any)
+		if watch != nil && !p.Grant.Has("photos:read") {
+			// Warnings and the brief can quote what a model saw in a photo.
+			kept := []any{}
+			signals, _ := watch["signals"].([]any)
+			for _, row := range signals {
+				if m, _ := row.(map[string]any); !strings.HasPrefix(str(m["kind"]), "PHOTO") {
+					kept = append(kept, row)
+				}
+			}
+			watch["signals"] = kept
+			delete(watch, "brief")
+		}
+		return watch, nil, "", nil
 	case "@photos":
 		first := args["first"]
 		if first == nil {

@@ -29,6 +29,11 @@
   gap: var(--sp-6);
   min-width: 0;
 }
+.collection-block {
+  display: grid;
+  gap: var(--sp-6);
+  margin-top: var(--sp-6);
+}
 .aside-col {
   display: grid;
   gap: var(--sp-4);
@@ -199,13 +204,6 @@
   text-transform: uppercase;
   letter-spacing: 0.08em;
   color: var(--text-muted);
-}
-.no-due {
-  margin: 0 0 var(--sp-1);
-  font-size: var(--fs-body);
-  line-height: var(--lh-body);
-  color: var(--text-primary);
-  font-weight: 650;
 }
 .due-item {
   display: grid;

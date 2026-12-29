@@ -41,7 +41,11 @@ func (q *Queries) GetCurrentContext(ctx context.Context, plantID pgtype.UUID) (P
 
 const insertPlantContext = `-- name: InsertPlantContext :one
 INSERT INTO plant_contexts (id, workspace_id, plant_id, effective_from, location_id, placement, pot_volume_liters, medium_note, light_note)
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
+VALUES ($1, $2, $3,
+  CASE WHEN $4::timestamptz <= clock_timestamp() + interval '1 minute'
+    THEN LEAST($4::timestamptz, clock_timestamp())
+    ELSE $4::timestamptz END,
+  $5, $6, $7, $8, $9)
 RETURNING id, workspace_id, plant_id, effective_from, location_id, placement, pot_volume_liters, medium_note, light_note, created_at
 `
 
@@ -57,6 +61,9 @@ type InsertPlantContextParams struct {
 	LightNote       pgtype.Text
 }
 
+// The caller's "now" comes from the application's clock, and readers compare
+// with the database's. A context up to a minute ahead is clock difference,
+// so it starts now; otherwise it would be missing until the database caught up.
 func (q *Queries) InsertPlantContext(ctx context.Context, arg InsertPlantContextParams) (PlantContext, error) {
 	row := q.db.QueryRow(ctx, insertPlantContext,
 		arg.ID,

@@ -44,7 +44,12 @@ docker run -d --rm --name "$HOME_NAME" -p "${HOME_PORT}:8096" \
   -v "$PWD":/w -w /w -e PORT=8096 \
   node:24 node scripts/demo/fake-home.mjs >/dev/null
 
-docker run --rm -v "$PWD":/w -w /w --add-host=host.docker.internal:host-gateway \
+# On Linux, files written by a root container are unreadable to the host
+# worker, so run as the host user. Docker Desktop maps ownership itself.
+as_user=()
+[ "$(uname)" = Darwin ] || as_user=(--user "$(id -u):$(id -g)" -e HOME=/tmp)
+
+docker run --rm ${as_user[@]+"${as_user[@]}"} -v "$PWD":/w -w /w --add-host=host.docker.internal:host-gateway \
   -e E2E_HOME_URL -e E2E_AI_BASE_URL -e E2E_AI_DAILY_RUN_LIMIT \
   "${PW_IMAGE:?PW_IMAGE must be set}" \
   sh -c "cd /w/web && npx ng build --configuration development && npx playwright test --config playwright.e2e.config.ts ${E2E_ARGS:-}" &

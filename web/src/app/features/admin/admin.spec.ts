@@ -22,11 +22,14 @@ const PROVIDER = {
 
 describe('admin', () => {
   const request = vi.fn();
+  afterEach(() => vi.unstubAllGlobals());
   beforeEach(() => {
     request.mockReset();
     vi.stubGlobal('matchMedia', () => ({
       matches: false,
       addEventListener: () => {},
+      removeEventListener: () => {},
+      removeListener: () => {},
       addListener: () => {},
     }));
     TestBed.configureTestingModule({

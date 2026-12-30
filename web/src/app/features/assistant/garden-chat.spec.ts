@@ -13,12 +13,23 @@ const reply = (answer: string | null, problems: unknown[] = []) => ({
 describe('garden chat', () => {
   let mutate: ReturnType<typeof vi.fn>;
   beforeEach(() => {
+    // a wide screen, whatever an earlier spec in this worker left behind
+    vi.stubGlobal('matchMedia', () => ({
+      matches: true,
+      addEventListener: () => {},
+      removeEventListener: () => {},
+      addListener: () => {},
+      removeListener: () => {},
+    }));
     mutate = vi.fn();
     TestBed.configureTestingModule({
       providers: [provideRouter([]), { provide: GraphQLClient, useValue: { mutate } }],
     });
   });
-  afterEach(() => TestBed.resetTestingModule());
+  afterEach(() => {
+    TestBed.resetTestingModule();
+    vi.unstubAllGlobals();
+  });
   const create = () => TestBed.createComponent(GardenChatDialog).componentInstance;
 
   it('sends the conversation so follow-ups make sense', async () => {

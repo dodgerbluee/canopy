@@ -8,8 +8,10 @@
   "background_color": "#f7f5ef",
   "theme_color": "#34573b",
   "icons": [
-    { "src": "/icons/canopy.492b070d30ce.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" },
-    { "src": "/icons/canopy-180.dcd868d450d2.png", "sizes": "180x180", "type": "image/png" }
+    { "src": "/icons/canopy-192.20f435948471.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/icons/canopy-512.37aa74555274.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/icons/canopy-192-maskable.bc934d58a2c1.png", "sizes": "192x192", "type": "image/png", "purpose": "maskable" },
+    { "src": "/icons/canopy-512-maskable.f103dd6f4dbf.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
   ],
   "shortcuts": [
     { "name": "Garden rounds", "url": "/rounds" },

@@ -134,8 +134,11 @@ func fakeHA(t *testing.T, state *atomic.Value) *httptest.Server {
 		attr := func(name, class, unit string) map[string]string {
 			return map[string]string{"friendly_name": name, "device_class": class, "unit_of_measurement": unit}
 		}
+		// Home Assistant caches each state's JSON until the value changes, so a
+		// steady probe that reports every minute still shows an old time.
+		steady := now.Add(-9 * time.Hour).Format(time.RFC3339Nano)
 		_ = json.NewEncoder(w).Encode([]map[string]any{
-			{"entity_id": "sensor.gw2000_soil_moisture_1", "state": state.Load(), "last_updated": now.Format(time.RFC3339Nano), "attributes": attr("Tomato bed WH51", "moisture", "%")},
+			{"entity_id": "sensor.gw2000_soil_moisture_1", "state": state.Load(), "last_changed": steady, "last_updated": steady, "last_reported": steady, "attributes": attr("Tomato bed WH51", "moisture", "%")},
 			{"entity_id": "sensor.gw2000_soil_battery_1", "state": "90", "last_updated": now.Format(time.RFC3339Nano), "attributes": attr("Soil battery 1", "battery", "%")},
 			{"entity_id": "sensor.living_room_humidity", "state": "44", "last_updated": now.Format(time.RFC3339Nano), "attributes": attr("Living room", "humidity", "%")},
 			{"entity_id": "binary_sensor.leak", "state": "off", "last_updated": now.Format(time.RFC3339Nano), "attributes": attr("Leak", "moisture", "")},
@@ -179,7 +182,7 @@ func TestHomeAssistantSoilJourney(t *testing.T) {
 	}
 	plant := addPlant(t, m, "Cherokee Purple")
 	sensor := m.must(t, "gardenWatch", watchQuery, nil)["sensors"].([]any)[0].(map[string]any)
-	if sensor["moisturePct"] != 19.5 {
+	if sensor["moisturePct"] != 19.5 || sensor["state"] == "OFFLINE" {
 		t.Fatalf("live value: %v", sensor)
 	}
 	if d, ok := sensor["changePerDay"].(float64); !ok || d > -5 {

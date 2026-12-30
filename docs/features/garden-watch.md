@@ -119,7 +119,7 @@ automation:
 | Home Assistant can't be reached | Use its LAN address. Inside a container, `localhost` and sometimes `homeassistant.local` don't resolve to it. |
 | The token was refused | Create a new long-lived token; the old one was deleted or cut short. |
 | No probes found | In Home Assistant the sensor needs the *moisture* device class or a soil-moisture name, and `%`. |
-| A probe went quiet | Check its battery and distance to the gateway. Its last value is not used for advice after 3 hours. |
+| A probe says *Not reporting* | Canopy has had no value for 3 hours. Open the sensor in Home Assistant: if it says *unavailable*, check its battery and distance to the gateway. Its last value is not used for advice. |
 | No forecast | Add coordinates in Garden location. The first one is fetched as soon as you save, usually within seconds. |
 | No brief | Settings → Garden watch says why under *Morning brief*. |
 

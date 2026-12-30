@@ -45,12 +45,11 @@ type haClient struct{ transport http.RoundTripper }
 type haHome struct{ base, token, pin string }
 
 type haState struct {
-	EntityID     string `json:"entity_id"`
-	State        string `json:"state"`
-	LastUpdated  string `json:"last_updated"`
-	LastReported string `json:"last_reported"`
-	LastChanged  string `json:"last_changed"`
-	Attributes   struct {
+	EntityID    string `json:"entity_id"`
+	State       string `json:"state"`
+	LastUpdated string `json:"last_updated"`
+	LastChanged string `json:"last_changed"`
+	Attributes  struct {
 		Name        string `json:"friendly_name"`
 		DeviceClass string `json:"device_class"`
 		Unit        string `json:"unit_of_measurement"`
@@ -259,17 +258,11 @@ func (s *Service) syncHA(ctx context.Context, src dbgen.SensorSource) error {
 		if !ok || v == nil {
 			continue // unavailable or unknown is never stored as a value
 		}
-		at, reported := haTime(st.LastReported)
-		if !reported {
-			// Older releases omit last_reported and leave last_updated behind
-			// while a steady value repeats. The entity is available, so the
-			// value is current as of this poll.
-			at = now
-		}
-		if at.After(now) {
-			at = now
-		}
-		if err := s.Q.AddSoilReading(ctx, dbgen.AddSoilReadingParams{SensorID: r.ID, ObservedAt: stamp(at), MoisturePct: *numeric(v, 2)}); err != nil {
+		// A value here is current as of this poll. None of the entity's times
+		// can say so: Home Assistant caches this reply until the value changes,
+		// last_reported included, so a steady probe looks hours old. A probe
+		// that Ecowitt stops hearing turns "unavailable" instead.
+		if err := s.Q.AddSoilReading(ctx, dbgen.AddSoilReadingParams{SensorID: r.ID, ObservedAt: stamp(now), MoisturePct: *numeric(v, 2)}); err != nil {
 			return err
 		}
 	}

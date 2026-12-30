@@ -1,6 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { AccountsClient } from '../../core/auth/accounts';
 import { MEMBER, OWNER, signInAs } from '../../core/auth/testing';
 import { SessionService } from '../../core/auth/session';
@@ -17,11 +17,14 @@ const invite = {
 
 describe('people and account settings', () => {
   const request = vi.fn();
+  afterEach(() => vi.unstubAllGlobals());
   beforeEach(() => {
     request.mockReset();
     vi.stubGlobal('matchMedia', () => ({
       matches: false,
       addEventListener: () => {},
+      removeEventListener: () => {},
+      removeListener: () => {},
       addListener: () => {},
     }));
     TestBed.configureTestingModule({

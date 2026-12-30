@@ -27,6 +27,8 @@ describe('SettingsPage', () => {
     vi.stubGlobal('matchMedia', () => ({
       matches: false,
       addEventListener: () => {},
+      removeEventListener: () => {},
+      removeListener: () => {},
       addListener: () => {},
     }));
     vi.stubGlobal(

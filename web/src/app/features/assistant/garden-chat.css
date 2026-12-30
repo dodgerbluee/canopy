@@ -1,0 +1,31 @@
+/* Beside the page: above its content, below dialogs (CDK overlays sit at 1000). */
+.chat-panel {
+  position: fixed;
+  inset: 0 0 0 auto;
+  z-index: 895;
+  display: flex;
+  flex-direction: column;
+  width: var(--chat-width);
+  padding-right: env(safe-area-inset-right);
+  border-left: 1px solid var(--border-decorative);
+  background: var(--surface-base);
+  box-shadow: var(--shadow);
+  color: var(--text-primary);
+}
+.chat-panel .dialog-header {
+  gap: var(--sp-1);
+}
+/* The question stays at the foot of the panel while the answers scroll. */
+.chat-panel .garden-chat {
+  display: flex;
+  flex-direction: column;
+  min-height: 100%;
+}
+.chat-panel form {
+  position: sticky;
+  bottom: calc(var(--sp-6) * -1);
+  margin: auto calc(var(--sp-6) * -1) calc(var(--sp-6) * -1);
+  padding: var(--sp-4) var(--sp-6);
+  border-top: 1px solid var(--border-decorative);
+  background: var(--surface-base);
+}

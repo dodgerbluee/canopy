@@ -1,4 +1,5 @@
 import { requestId } from '../../core/request-id';
+import { unanswered } from '../../core/graphql/unanswered';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -214,6 +215,11 @@ export class PurchasesPage implements OnDestroy {
     }
     if (res.kind !== 'ok') {
       this.voidError.set('Could not reach the server. Nothing changed.');
+      return;
+    }
+    const silent = unanswered(res, 'voidPurchase');
+    if (silent) {
+      this.voidError.set(silent);
       return;
     }
     const problems = (res.data?.voidPurchase?.problems ?? []) as PayloadProblem[];

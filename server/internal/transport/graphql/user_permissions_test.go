@@ -16,6 +16,7 @@ func TestMemberCredentialFieldsCannotUseAliasesOrFragments(t *testing.T) {
 		`query { hidden: aiConnections { connections { id } } }`,
 		`query { ...Access } fragment Access on Query { agentSettings { enabled } }`,
 		`query { ... on Query { agentSettings { endpoint } } }`,
+		`mutation { updateWorkspace(input: {expectedRevision: 1, displayName: "Mine"}) { problems { message } } }`,
 	} {
 		data, _ := json.Marshal(map[string]string{"query": query})
 		r := httptest.NewRequest("POST", "/api/graphql", bytes.NewReader(data))

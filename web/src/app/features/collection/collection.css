@@ -1,21 +1,5 @@
 /* Photo-led collection, one quiet filter trigger, and a trailing add tile. */
 
-.page-head {
-  display: flex;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: var(--sp-4);
-  flex-wrap: wrap;
-  margin-bottom: var(--sp-6);
-}
-.page-head h1 {
-  margin: var(--sp-1) 0;
-}
-.page-head p {
-  margin: 0;
-  max-width: 46ch;
-}
-
 .filter-badge {
   display: inline-flex;
   align-items: center;
@@ -59,42 +43,6 @@
   margin: 0;
 }
 
-/* ---------- Add Plant tile: same cell as a plant card, quieter surface ---------- */
-.add-plant-card {
-  display: grid;
-  place-content: center;
-  justify-items: center;
-  gap: var(--sp-3);
-  width: 100%;
-  height: 100%;
-  min-height: 280px;
-  padding: var(--sp-4);
-  border: 2px dashed var(--border);
-  border-radius: var(--radius-card);
-  background: transparent;
-  color: var(--text-muted);
-  font-size: var(--fs-small);
-  font-weight: 700;
-  text-align: center;
-  text-decoration: none;
-  transition:
-    border-color var(--dur-control) var(--ease-out),
-    background var(--dur-control) var(--ease-out),
-    color var(--dur-control) var(--ease-out);
-}
-.add-plant-card:hover,
-.add-plant-card:focus-visible {
-  border-color: var(--accent);
-  background: var(--surface-raised);
-  color: var(--text-primary);
-}
-/* list layout: a coherent row height instead of a card-sized tile */
-.add-plant-card.list {
-  min-height: 112px;
-  grid-auto-flow: column;
-  gap: var(--sp-2);
-}
-
 .tags {
   margin-top: var(--sp-2);
 }
@@ -114,18 +62,6 @@
   }
 }
 
-.collection-tools {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-  margin: 0 0 24px;
-}
-.collection-tools p {
-  margin: 0;
-  min-width: 0;
-  overflow-wrap: anywhere;
-}
 .collection-filter-form {
   display: grid;
   gap: 24px;
@@ -133,7 +69,8 @@
 .collection-filter-form label {
   display: grid;
   gap: 8px;
-  font-size: 13px;
+  font-size: var(--fs-small);
+  font-weight: 600;
 }
 .filter-section {
   border: 0;
@@ -142,36 +79,15 @@
   min-width: 0;
 }
 .filter-section legend {
-  margin-bottom: 12px;
-  font-size: 13px;
+  padding: 0;
+  margin-bottom: 8px;
+  font-size: var(--fs-small);
   font-weight: 600;
 }
 .choice-row {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
-}
-.choice {
-  min-height: 44px;
-  padding: 10px 16px;
-  border: 1px solid var(--border-decorative);
-  border-radius: 10px;
-  background: var(--surface-base);
-  color: var(--text-primary);
-  font: inherit;
-  font-size: 13px;
-  cursor: pointer;
-}
-.choice[aria-pressed='true'] {
-  border-color: var(--accent);
-  background: var(--accent);
-  color: var(--accent-fg);
-}
-.view-options summary {
-  font-size: 13px;
-  color: var(--text-muted);
-  cursor: pointer;
-  padding: 8px 0;
 }
 .view-options .form-grid {
   margin-top: 16px;

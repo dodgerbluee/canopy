@@ -1,4 +1,5 @@
 import { requestId } from '../../core/request-id';
+import { unanswered } from '../../core/graphql/unanswered';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -24,6 +25,7 @@ import { UiEntryDialog } from '../../ui/entry-dialog';
 import { UiSkeleton } from '../../ui/skeleton';
 import { UiToasts } from '../../ui/toast';
 import { conflictNote, parseDecimal, type PayloadProblem } from '../collection/shared';
+import { PlanNav } from '../plan/plan-nav';
 import { CareGuidance } from './care-guidance';
 import {
   dueNote,
@@ -33,10 +35,12 @@ import {
   kindLabel,
   localToday,
   missingFactsOf,
+  nextOnly,
   offsetDate,
   unitsFor,
   type AgendaItem,
   ruleLabel,
+  careDay,
 } from './care-view';
 
 /**
@@ -49,7 +53,7 @@ import {
 @Component({
   selector: 'care-agenda-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, RouterOutlet, UiEntryDialog, UiSkeleton, CareGuidance],
+  imports: [RouterLink, RouterOutlet, UiEntryDialog, UiSkeleton, CareGuidance, PlanNav],
   templateUrl: './care-agenda.html',
   styleUrl: './care-agenda.css',
 })
@@ -98,6 +102,9 @@ export class CareAgendaPage implements OnInit, OnDestroy {
 
   protected readonly groups = computed(() => groupAgenda(this.store.items(), localToday()));
 
+  protected readonly nextOnly = nextOnly;
+  protected readonly allDates = signal(false);
+
   protected plantName(id: string): string {
     return this.plantNames().get(id) ?? 'a plant';
   }
@@ -140,7 +147,7 @@ export class CareAgendaPage implements OnInit, OnDestroy {
    * explicit confirmation rather than a silent mutation. */
   protected entryTitle(): string {
     const m = this.mode();
-    return m === 'snooze' ? 'Snooze care' : m === 'skip' ? 'Skip occurrence' : 'Record care';
+    return m === 'snooze' ? 'Snooze care' : m === 'skip' ? 'Skip this date?' : 'Record care';
   }
 
   protected entryDescription(): string {
@@ -150,7 +157,7 @@ export class CareAgendaPage implements OnInit, OnDestroy {
       case 'snooze':
         return `Move ${what} to a later date — the original date stays on the card.`;
       case 'skip':
-        return `Skip ${what}? The plan stays; only this one date is passed over.`;
+        return `${what}. Only this one date is passed over; the plan continues from the next one.`;
       default:
         return `Log ${what} in the plan’s own words.`;
     }
@@ -235,7 +242,7 @@ export class CareAgendaPage implements OnInit, OnDestroy {
         o,
         res,
         'snoozeOccurrence',
-        `Snoozed to ${until} — the original date stays on the card.`,
+        `Snoozed to ${careDay(until)} — the original date stays on the card.`,
       );
     } finally {
       this.busy.set(false);
@@ -271,6 +278,11 @@ export class CareAgendaPage implements OnInit, OnDestroy {
     }
     if (res.kind !== 'ok') {
       this.toasts.error('Could not reach the server. Nothing changed.');
+      return false;
+    }
+    const silent = unanswered(res, field);
+    if (silent) {
+      this.toasts.error(silent);
       return false;
     }
     const problems = (res.data?.[field]?.problems ?? []) as PayloadProblem[];

@@ -1,7 +1,7 @@
 .planning-track {
   position: relative;
   min-width: 0;
-  border-radius: 16px;
+  border-radius: var(--radius-hero);
   background: var(--surface-canvas);
   isolation: isolate;
 }
@@ -38,7 +38,7 @@
   min-width: 0;
   height: 44px;
   border-radius: var(--radius-pill);
-  font: 500 12px/1.6 var(--font-ui);
+  font: 500 var(--fs-caption)/1.6 var(--font-ui);
   padding: 6px 11px;
   cursor: pointer;
   max-width: 100%;
@@ -62,7 +62,7 @@
   background: none;
   border: 0;
   color: var(--text-muted);
-  font: 400 12px/1.7 var(--font-ui);
+  font: 400 var(--fs-caption)/1.7 var(--font-ui);
   cursor: pointer;
 }
 
@@ -126,7 +126,7 @@
   border-radius: var(--radius-pill);
   color: var(--text-muted);
   padding: 8px 16px;
-  font: 400 12px/1.6 var(--font-ui);
+  font: 400 var(--fs-caption)/1.6 var(--font-ui);
   cursor: pointer;
 }
 
@@ -151,7 +151,7 @@
 }
 
 .planning-mobile-period > span {
-  font-size: 14px;
+  font-size: var(--fs-small);
   color: var(--text-primary);
   font-weight: 500;
   line-height: 1.7;
@@ -161,12 +161,12 @@
   display: flex;
   gap: 6px;
   align-items: center;
-  font-size: 12px;
+  font-size: var(--fs-caption);
   line-height: 1.7;
   color: var(--text-muted);
 }
 
 .planning-mobile-period .btn {
-  font-size: 12px;
+  font-size: var(--fs-caption);
   margin-left: -12px;
 }

@@ -1,135 +1,128 @@
 import { TestBed } from '@angular/core/testing';
-import { Router, provideRouter } from '@angular/router';
+import { Router, convertToParamMap, ActivatedRoute, provideRouter } from '@angular/router';
+import { BehaviorSubject } from 'rxjs';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { SessionService } from '../../core/auth/session';
+import { AccountsClient } from '../../core/auth/accounts';
+import { MEMBER, OWNER, signInAs } from '../../core/auth/testing';
+import { settingsHome } from '../../core/settings-home';
 import { UiTheme } from '../../ui/theme';
 import { SettingsPage } from './settings';
 
-const matchMediaStub = (query: string) => ({
-  matches: false,
-  media: query,
-  onchange: null,
-  addEventListener: () => {},
-  removeEventListener: () => {},
-  addListener: () => {},
-  removeListener: () => {},
-  dispatchEvent: () => false,
-});
+const workspace = {
+  id: 'w1',
+  displayName: 'My garden',
+  timezone: 'UTC',
+  defaultCurrency: 'USD',
+  settingsRevision: 1,
+  location: null,
+};
 
 describe('SettingsPage', () => {
-  let session: SessionService;
-  let navigate: ReturnType<typeof vi.fn>;
+  let params: BehaviorSubject<ReturnType<typeof convertToParamMap>>;
+  const open = (tab: string) => params.next(convertToParamMap({ tab }));
 
   beforeEach(() => {
     localStorage.clear();
-    // jsdom has no matchMedia; UiTheme consults it for the 'system' option.
-    vi.stubGlobal('matchMedia', matchMediaStub);
-    navigate = vi.fn().mockResolvedValue(true);
-    TestBed.configureTestingModule({
-      providers: [provideRouter([])],
-    });
-    navigate = vi.spyOn(TestBed.inject(Router), 'navigateByUrl').mockResolvedValue(true);
-    session = TestBed.inject(SessionService);
-    session.state.set('authed');
-    session.info.set({
-      workspaceId: 'w1234567-x',
-      expiresAt: '2026-11-02T00:00:00Z',
-      csrfToken: 'c',
-    });
-
-    // The page reads the workspace through the GraphQL transport; stub the
-    // envelope exactly as the gqlgen server shapes it.
-    const sessionEnvelope = {
-      data: {
-        session: {
-          authenticated: true,
-          workspace: {
-            id: 'w1234567-x',
-            displayName: 'My garden',
-            timezone: 'UTC',
-            defaultCurrency: 'USD',
-            settingsRevision: 1,
-            location: null,
-          },
-        },
-      },
-    };
+    params = new BehaviorSubject(convertToParamMap({ tab: 'garden' }));
+    vi.stubGlobal('matchMedia', () => ({
+      matches: false,
+      addEventListener: () => {},
+      addListener: () => {},
+    }));
     vi.stubGlobal(
       'fetch',
-      vi.fn(async (url: string) => {
-        if (url === '/api/graphql') {
-          return new Response(JSON.stringify(sessionEnvelope), {
+      vi.fn(
+        async () =>
+          new Response(JSON.stringify({ data: { session: { authenticated: true, workspace } } }), {
             status: 200,
             headers: { 'Content-Type': 'application/json' },
-          });
-        }
-        return new Response('', { status: 200 });
-      }),
+          }),
+      ),
     );
+    TestBed.configureTestingModule({
+      providers: [
+        provideRouter([{ path: '**', children: [] }]),
+        { provide: ActivatedRoute, useValue: { paramMap: params, snapshot: {} } },
+        {
+          provide: AccountsClient,
+          useValue: { request: vi.fn().mockResolvedValue({ people: [], invites: [] }) },
+        },
+      ],
+    });
   });
-
   afterEach(() => vi.unstubAllGlobals());
 
-  function render() {
+  async function render() {
     const fixture = TestBed.createComponent(SettingsPage);
     fixture.detectChanges();
-    return fixture;
-  }
-
-  it('shows workspace values from the GraphQL session query; location stays unknown when unset', async () => {
-    const fixture = render();
-    await vi.waitFor(() => expect(fixture.componentInstance['workspace']()).not.toBeNull());
+    await new Promise((done) => setTimeout(done));
     fixture.detectChanges();
-    const root = fixture.nativeElement as HTMLElement;
-    expect(root.textContent).toContain('My garden');
-    expect(root.textContent).toContain('UTC');
+    return { fixture, root: fixture.nativeElement as HTMLElement };
+  }
+  const tabs = (root: HTMLElement) =>
+    [...root.querySelectorAll('nav a')].map((a) => a.textContent!.trim());
+
+  it('shows the garden and says what a missing location costs', async () => {
+    signInAs(OWNER);
+    const { fixture, root } = await render();
+    await vi.waitFor(() => {
+      fixture.detectChanges();
+      expect(root.textContent).toContain('My garden');
+    });
     expect(root.textContent).toContain('USD');
-    const unknowns = [...root.querySelectorAll('.badge')].filter((b) =>
-      b.textContent?.includes('Unknown'),
-    );
-    expect(unknowns.length).toBe(1); // location only — genuinely unset
+    expect(root.textContent).toContain('Location not set · UTC');
+    expect(root.textContent).toContain('Edit garden');
   });
 
-  it('theme radios switch the applied theme and persist only the preference', async () => {
-    const fixture = render();
-    const root = fixture.nativeElement as HTMLElement;
-    const dark = [...root.querySelectorAll('input[type=radio]')].find(
-      (r) => (r as HTMLInputElement).value === 'dark',
-    ) as HTMLInputElement;
-    dark.checked = true;
-    dark.dispatchEvent(new Event('change'));
-    await fixture.whenStable();
+  it('offers setup only to the garden’s admins, whatever the address says', async () => {
+    signInAs(OWNER);
+    expect(tabs((await render()).root)).toEqual([
+      'Garden',
+      'People',
+      'AI',
+      'Garden watch',
+      'Soil sensors',
+      'Agents',
+      'Appearance',
+      'Account',
+    ]);
+    signInAs(MEMBER);
+    open('ai');
+    const { root } = await render();
+    expect(tabs(root)).toEqual(['Garden', 'People', 'Appearance', 'Account']);
+    expect(root.querySelector('ai-connection-status')).toBeNull();
+    expect(root.querySelector('garden-details')).not.toBeNull();
+    expect(root.textContent).not.toContain('Edit garden');
+  });
+
+  it('keeps only the theme you chose, and forgets it for System', async () => {
+    signInAs(MEMBER);
+    open('appearance');
+    const { fixture, root } = await render();
+    const choose = (value: string) => {
+      const radio = root.querySelector<HTMLInputElement>(`input[value=${value}]`)!;
+      radio.checked = true;
+      radio.dispatchEvent(new Event('change'));
+      fixture.detectChanges();
+    };
+    choose('dark');
     expect(TestBed.inject(UiTheme).theme()).toBe('dark');
-    expect(document.documentElement.dataset['theme']).toBe('dark');
-    expect(localStorage.getItem('canopy-theme')).toBe('dark');
-    // preference is not a secret; nothing else may be stored
-    expect(Object.keys(localStorage)).toEqual(['canopy-theme']);
+    expect({ ...localStorage }).toEqual({ 'canopy-theme': 'dark' });
+    choose('system');
+    expect(localStorage.length).toBe(0);
+    expect(TestBed.inject(UiTheme).choice()).toBe('system');
   });
 
-  it('system clears the stored override', async () => {
-    TestBed.inject(UiTheme).set('dark');
-    const fixture = render();
-    const root = fixture.nativeElement as HTMLElement;
-    const sys = [...root.querySelectorAll('input[type=radio]')].find(
-      (r) => (r as HTMLInputElement).value === 'system',
-    ) as HTMLInputElement;
-    sys.checked = true;
-    sys.dispatchEvent(new Event('change'));
-    await fixture.whenStable();
-    expect(localStorage.getItem('canopy-theme')).toBeNull();
-  });
-
-  it('sign out revokes the session server-side and routes to /login', async () => {
-    const fetchMock = vi.fn().mockResolvedValue(new Response('', { status: 200 }));
-    vi.stubGlobal('fetch', fetchMock);
-    const fixture = render();
-    await fixture.componentInstance['signOut']();
-    expect(fetchMock).toHaveBeenCalledWith(
-      '/api/auth/logout',
-      expect.objectContaining({ method: 'POST', headers: { 'X-CSRF-Token': 'c' } }),
-    );
-    expect(session.state()).toBe('anon');
-    expect(navigate).toHaveBeenCalledWith('/login');
-    vi.unstubAllGlobals();
+  it('sends addresses from before the sections had pages to the right one', () => {
+    const go = (fragment: string | null, queryParams = {}) =>
+      TestBed.inject(Router).serializeUrl(
+        TestBed.runInInjectionContext(() =>
+          settingsHome({ fragment, queryParams } as never),
+        ) as never,
+      );
+    expect(go('soil-sensors')).toBe('/settings/sensors');
+    expect(go('ai')).toBe('/settings/ai');
+    expect(go(null)).toBe('/settings/garden');
+    expect(go(null, { oidc: 'linked' })).toBe('/settings/account?oidc=linked');
   });
 });

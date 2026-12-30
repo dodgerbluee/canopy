@@ -1,56 +1,39 @@
-<header class="assistant-heading">
-  <p class="eyebrow">A LITTLE MORE PERSPECTIVE</p>
-  <h1 class="editorial">Your garden, understood.</h1>
-  <p class="caption">Ask questions, compare growth, and review what the evidence supports.</p>
-  <a class="btn" routerLink="/settings" fragment="ai"
-    >AI connections <ui-icon name="settings" [size]="16"
-  /></a>
-</header>
-@if (error()) {
-  <div class="card" role="alert">
-    {{ error() }} <button class="btn" (click)="load()">Retry guidance</button>
+<header class="page-head">
+  <div>
+    <h1>AI reviews</h1>
+    <p class="purpose">Suggestions to accept or dismiss, and how plants changed between photos.</p>
   </div>
-}
-<div class="assistant-actions">
-  <section class="card assistant-feature">
-    <ui-icon name="sparkles" [size]="28" />
-    <h2>Ask your garden</h2>
-    <p>Weather, soil, photos, seasonal care and your own history, with sources you can inspect.</p>
-    <p class="caption">
-      {{ ready() }} {{ ready() === 1 ? 'plant' : 'plants' }} with regional guidance. Answers
-      distinguish typical seasons from what you have actually recorded.
-    </p>
-    <button type="button" class="btn btn-primary" (click)="chatOpen.set(true)">
-      Start a conversation
-    </button>
-    @if (garden() && !garden()?.settings?.enabled) {
-      <a routerLink="/settings" fragment="garden-location">Add regional guidance to its answers</a>
-    }
-  </section>
-  <section class="card assistant-feature">
-    <ui-icon name="camera" [size]="28" />
-    <h2>A second look at growth</h2>
-    <p>
-      Choose a plant below to compare two photos. AI observations stay separate from diagnoses and
-      never change your care plan automatically.
-    </p>
-    <p class="caption">
-      @if (capabilities(); as c) {
-        Photo analysis: {{ c.vision.available ? 'configured' : 'unavailable' }}
-        @if (c.vision.model) {
-          · {{ c.vision.model }}
-        }
-      } @else {
-        Connection status is available in Settings.
-      }
-    </p>
-    <a class="btn" routerLink="/rounds">Add photos in rounds</a>
-  </section>
-</div>
+</header>
 <section class="assistant-section">
   <div class="section-heading">
-    <h2>Choose a plant</h2>
-    <p class="caption">Compare photos or open its existing insights.</p>
+    <h2>Waiting for your review</h2>
+    <p class="caption">Nothing changes until you accept it.</p>
+  </div>
+  @if (suggestionsError()) {
+    <p role="alert">
+      {{ suggestionsError() }}
+      <button class="btn" (click)="loadSuggestions()">Retry suggestions</button>
+    </p>
+  }
+  <div class="suggestion-list">
+    @for (s of suggestions(); track s.id) {
+      <insight-suggestion-card [suggestion]="s" [plantLink]="true" (changed)="loadSuggestions()" />
+    } @empty {
+      @if (!suggestionsBusy() && !suggestionsError()) {
+        <p class="caption">Nothing is waiting for you.</p>
+      }
+    }
+  </div>
+  @if (more()) {
+    <button class="btn" [disabled]="suggestionsBusy()" (click)="loadSuggestions(true)">
+      Load more suggestions
+    </button>
+  }
+</section>
+<section class="assistant-section">
+  <div class="section-heading">
+    <h2>Compare growth</h2>
+    <p class="caption">Pick a plant to compare two of its photos.</p>
   </div>
   @if (plantError()) {
     <p role="alert">
@@ -63,7 +46,7 @@
         class="card assistant-plant"
         [routerLink]="['/plants', plant.id]"
         [queryParams]="
-          plant.photoCount >= 2 ? { tab: 'insights' } : { tab: 'details', dialog: 'photos' }
+          plant.photoCount >= 2 ? { tab: 'insights' } : { tab: 'gallery', dialog: 'photos' }
         "
         ><span class="plant-glyph"
           ><ui-icon [name]="plant.photoCount >= 2 ? 'image' : 'camera'" [size]="22" /></span
@@ -82,34 +65,3 @@
     }
   </div>
 </section>
-<section class="assistant-section">
-  <div class="section-heading">
-    <h2>Waiting for your review</h2>
-    <p class="caption">
-      AI suggestions need your explicit acceptance. Nothing is applied automatically.
-    </p>
-  </div>
-  @if (suggestionsError()) {
-    <p role="alert">
-      {{ suggestionsError() }}
-      <button class="btn" (click)="loadSuggestions()">Retry suggestions</button>
-    </p>
-  }
-  <div class="suggestion-list">
-    @for (s of suggestions(); track s.id) {
-      <insight-suggestion-card [suggestion]="s" [plantLink]="true" (changed)="loadSuggestions()" />
-    } @empty {
-      @if (!suggestionsBusy() && !suggestionsError()) {
-        <p class="caption">
-          No pending suggestions. Ask a garden question or compare a plant’s photos to get started.
-        </p>
-      }
-    }
-  </div>
-  @if (more()) {
-    <button class="btn" [disabled]="suggestionsBusy()" (click)="loadSuggestions(true)">
-      Load more suggestions
-    </button>
-  }
-</section>
-<garden-chat-dialog [open]="chatOpen()" (dismissed)="chatOpen.set(false)" />

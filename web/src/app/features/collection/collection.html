@@ -1,38 +1,33 @@
 <header class="page-head">
   <div>
-    <p class="eyebrow">Your collection</p>
-    <h1>Every plant you keep.</h1>
-    <p class="caption">A growing record of the plants in your care.</p>
+    <h1>Plants</h1>
+    <p class="purpose">How each plant is doing, and which ones need you.</p>
   </div>
-</header>
-
-<div class="collection-tools">
-  <p class="caption">{{ activeFilterCount() ? filterSummary() : 'Your collection' }}</p>
   <div class="row">
     @if (activeFilterCount()) {
       <button
         type="button"
-        class="icon-button"
+        class="btn btn-ghost"
         aria-label="Clear collection filters"
         (click)="clearAll()"
       >
-        <ui-icon name="close" [size]="16" />
+        {{ filterSummary() }} <ui-icon name="close" [size]="16" />
       </button>
     }
-    <button
-      type="button"
-      class="btn btn-quiet"
-      #filterBtn
-      aria-haspopup="dialog"
-      (click)="toggleFilters()"
-    >
+    <button type="button" class="btn" #filterBtn aria-haspopup="dialog" (click)="toggleFilters()">
       <ui-icon name="filter" [size]="16" />Find & filter
       @if (activeFilterCount()) {
         <span class="filter-badge">{{ activeFilterCount() }}</span>
       }
     </button>
+    <a class="btn btn-primary" routerLink="/plants/new">Add plant</a>
   </div>
-</div>
+</header>
+@if (verdict(); as text) {
+  <assistant-note [prompts]="prompts">
+    <h2>{{ text }}</h2>
+  </assistant-note>
+}
 <ui-entry-dialog
   [open]="filtersOpen()"
   title="Find your plants"
@@ -57,7 +52,7 @@
         @for (option of statusOptions; track option.value) {
           <button
             type="button"
-            class="choice"
+            class="chip"
             [attr.aria-pressed]="draft.status === option.value"
             (click)="draft.status = option.value"
           >
@@ -71,7 +66,7 @@
       <div class="choice-row">
         <button
           type="button"
-          class="choice"
+          class="chip"
           [attr.aria-pressed]="!draft.category"
           (click)="draft.category = ''"
         >
@@ -80,7 +75,7 @@
         @for (category of categories; track category) {
           <button
             type="button"
-            class="choice"
+            class="chip"
             [attr.aria-pressed]="draft.category === category"
             (click)="draft.category = category"
           >
@@ -138,10 +133,7 @@
     <section class="card empty-note">
       @if (isTrueEmpty()) {
         <h2>No plants yet</h2>
-        <p class="caption">
-          Start with one plant — everything else grows from there. A curated starter set is
-          available on the overview screen.
-        </p>
+        <p class="caption">Start with one plant. A name and a photo are enough.</p>
       } @else if (status() === 'active') {
         <h2>No matching plants</h2>
         <p class="caption">
@@ -164,7 +156,7 @@
           [meta]="meta(p)"
           [cultivar]="p.cultivar"
           [badge]="badge(p)"
-          [quiet]="quiet(p)"
+          [health]="health(p)"
           [photoCount]="p.photoCount"
           [since]="since(p)"
           [showActions]="false"
@@ -180,16 +172,9 @@
         }
       </li>
     }
-    <li>
-      <a class="add-plant-card" [class.list]="listLike()" routerLink="/plants/new">
-        <ui-icon name="plus" [size]="24" />
-        <span>Add Plant</span>
-      </a>
-    </li>
   </ul>
   @if (store.items().length > 0) {
-    <div class="row spread summary">
-      <span class="caption num">{{ store.items().length }} shown</span>
+    <div class="summary">
       @if (hasNext()) {
         <button type="button" class="btn" [disabled]="store.loading()" (click)="store.loadMore()">
           {{ store.loading() ? 'Loading…' : 'Load more' }}

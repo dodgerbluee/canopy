@@ -4,11 +4,11 @@
   gap: var(--sp-2);
   min-height: var(--touch-min);
   padding: 0 var(--sp-3);
-  margin-bottom: var(--sp-6);
+  margin-bottom: var(--sp-4);
   color: var(--nav-brand);
   text-decoration: none;
   font-weight: 700;
-  font-size: 21px;
+  font-size: var(--fs-h3);
   letter-spacing: -0.02em;
 }
 .brand-mark,
@@ -33,111 +33,132 @@
   transition: none;
 }
 
-/* Workspace card (mock .workspace): where you are, and the way to its settings. */
-.workspace {
-  display: flex;
-  align-items: center;
-  gap: var(--sp-3);
-  min-height: var(--touch-min);
-  margin: 0 var(--sp-1) var(--sp-2);
-  padding: var(--sp-2) var(--sp-3);
-  border: 1px solid var(--nav-hairline);
-  border-radius: var(--radius-field);
-  background: var(--nav-hover);
-  color: var(--nav-brand);
-  font-size: var(--fs-small);
-  font-weight: 600;
-  text-decoration: none;
-  transition: border-color var(--dur-control) var(--ease-out);
+.shell-nav nav {
+  display: grid;
+  gap: var(--sp-1);
 }
-.workspace:hover {
-  border-color: var(--nav-accent);
-  color: var(--nav-brand);
+.rail-full ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
 }
-.workspace-mark {
-  color: var(--nav-accent);
-  flex: none;
-}
-.workspace-name {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.workspace-name small {
-  display: block;
-  margin-top: 2px;
+.rail-group {
+  margin: var(--sp-3) var(--sp-3) 0;
+  color: var(--nav-muted);
   font-size: var(--fs-caption);
   line-height: var(--lh-caption);
-  font-weight: 400;
-  color: var(--nav-muted);
+  font-weight: 700;
 }
-
-/* Quiet closer at the foot of the rail; .nav-foot keeps it pinned to the bottom. */
-.nav-note {
+.shell-nav .rail-short {
+  display: none;
+}
+/* The assistant floats over every page, above the phone's bottom bar and below
+   dialogs (CDK overlays sit at 1000). */
+.ask-float {
+  position: fixed;
+  right: calc(var(--sp-6) + env(safe-area-inset-right));
+  bottom: calc(var(--sp-6) + env(safe-area-inset-bottom));
+  z-index: 890;
   display: flex;
   align-items: center;
   gap: var(--sp-2);
-  margin: auto var(--sp-1) 0;
-  color: var(--nav-muted);
-  font-size: var(--fs-caption);
-  line-height: var(--lh-caption);
+  min-height: 56px;
+  padding: 0 var(--sp-4) 0 var(--sp-3);
+  border: 1px solid var(--nav-accent);
+  border-radius: 28px;
+  background: var(--nav-surface);
+  box-shadow: var(--shadow);
+  color: var(--nav-brand);
+  font-size: var(--fs-small);
+  font-weight: 700;
 }
-.nav-note ui-icon {
-  color: var(--nav-accent);
-  flex: none;
+.ask-float.is-away {
+  visibility: hidden;
+}
+.ask-float:hover {
+  text-decoration: underline;
+}
+/* Room to scroll the end of a page clear of the button. */
+.shell-main > .page {
+  padding-bottom: calc(var(--sp-12) + var(--sp-16));
+}
+/* A wide screen makes room for the chat; a narrower one lets it cover the edge. */
+@media (min-width: 1400px) {
+  .shell.has-chat {
+    padding-right: var(--chat-width);
+  }
+}
+/* The rail names every place, so only a phone needs a top bar: the brand, and
+   the menu of everything else. */
+.top-tools {
+  display: none;
 }
 
-.crumbs {
-  display: flex;
-  align-items: center;
-  gap: var(--sp-3);
-  min-width: 0;
-  color: var(--text-muted);
-  font-size: var(--fs-small);
-}
-.crumbs ui-icon {
-  color: var(--text-muted);
-}
-.crumb-current {
-  color: var(--text-primary);
-  font-weight: 700;
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
+.topbar {
+  display: none;
 }
 
 @media (min-width: 768px) and (max-width: 1199px) {
+  .shell-nav .rail-full {
+    display: none;
+  }
+  .shell-nav .rail-short {
+    display: grid;
+  }
   .brand {
     flex-direction: column;
     align-items: center;
     gap: 2px;
-    font-size: 15px;
+    font-size: var(--fs-small);
     padding: 0;
     margin-bottom: var(--sp-4);
   }
-  /* Compact rail: the card keeps its icon and a short label, decoration steps out. */
-  .workspace {
-    flex-direction: column;
-    align-items: center;
-    gap: 4px;
-    text-align: center;
-    padding: var(--sp-2) var(--sp-1);
-  }
-  .workspace-name {
-    font-size: var(--fs-caption);
-  }
-  .workspace-name small {
-    display: none;
-  }
-  .nav-note {
-    display: none;
-  }
 }
 @media (max-width: 767px) {
-  .crumbs {
-    font-size: var(--fs-caption);
+  /* A phone keeps the mark alone; the name stays for screen readers. */
+  .ask-float {
+    right: calc(var(--gutter-mobile) + env(safe-area-inset-right));
+    bottom: calc(88px + env(safe-area-inset-bottom));
+    justify-content: center;
+    width: 56px;
+    padding: 0;
+  }
+  .ask-float span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .shell-main > .page {
+    padding-bottom: calc(160px + env(safe-area-inset-bottom));
+  }
+  .topbar {
+    display: flex;
+    background: var(--nav-surface);
+  }
+  .topbar .brand {
+    margin: 0;
+    padding: 0;
+  }
+  .top-tools {
+    display: flex;
+    align-items: center;
     gap: var(--sp-2);
+  }
+  .top-more {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--sp-2);
+    min-height: var(--touch-min);
+    color: var(--nav-brand);
+    font-size: var(--fs-small);
+    font-weight: 600;
+    text-decoration: none;
+  }
+  .topbar a:focus-visible {
+    outline-color: var(--nav-accent);
   }
 }
 

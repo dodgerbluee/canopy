@@ -14,14 +14,14 @@ test.beforeEach(async ({ page }) => {
     cookies = await page.context().cookies();
   }
   await page.goto('/planning');
-  await expect(page.getByRole('heading', { name: /Your next growing season/ })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'New plantings' })).toBeVisible();
 });
 
 test('planning overview, hidden filters, source distinctions and themes', async ({
   page,
 }, info) => {
   await page.goto('/planning');
-  await expect(page.getByRole('heading', { name: /Your next growing season/ })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'New plantings' })).toBeVisible();
   await expect(
     page.getByRole('button', { name: 'Another fig tree', exact: false }).first(),
   ).toBeVisible();

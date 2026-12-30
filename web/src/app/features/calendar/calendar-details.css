@@ -10,8 +10,6 @@
   margin-bottom: 12px;
 }
 .day-heading h2 {
-  font-size: 17px;
-  font-weight: 600;
   margin: 8px 0 0;
 }
 .calendar-entry {
@@ -26,7 +24,7 @@
   place-items: center;
   background: var(--surface-raised);
   color: var(--accent);
-  border-radius: 10px;
+  border-radius: var(--radius-field);
   width: 44px;
   height: 44px;
   flex: none;
@@ -39,7 +37,7 @@
   min-width: 0;
 }
 .entry-title {
-  font-size: 14px;
+  font-size: var(--fs-small);
   font-weight: 600;
   margin: 0 0 4px;
   overflow-wrap: anywhere;
@@ -47,7 +45,7 @@
 .entry-plant,
 .entry-meta,
 .entry-note {
-  font-size: 12px;
+  font-size: var(--fs-caption);
   color: var(--text-muted);
   line-height: 1.6;
   margin: 0;
@@ -58,61 +56,30 @@
   white-space: pre-wrap;
 }
 .remove-rain {
-  font-size: 12px;
+  font-size: var(--fs-caption);
 }
 .day-empty {
   padding: 28px 8px;
   text-align: center;
   color: var(--text-muted);
-  font-size: 14px;
+  font-size: var(--fs-small);
 }
 .day-empty p {
   margin: 12px 0 6px;
 }
 .day-empty span {
-  font-size: 12px;
+  font-size: var(--fs-caption);
 }
 .calendar-error {
   padding: 20px 24px;
   background: var(--surface-raised);
-  font-size: 14px;
+  font-size: var(--fs-small);
 }
 .calendar-error p {
   color: var(--text-muted);
 }
 .mobile-filter-bar {
   display: none;
-}
-.rain-form {
-  display: grid;
-  gap: 16px;
-}
-.rain-form label {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  font-size: 13px;
-  font-weight: 600;
-}
-.rain-depth {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 100px;
-  gap: 12px;
-}
-.rain-form .optional {
-  display: contents;
-  font-size: 12px;
-  font-weight: 400;
-  color: var(--text-muted);
-}
-.rain-form .field-hint {
-  margin: -8px 0 0;
-  font-size: 12px;
-  color: var(--text-muted);
-  line-height: 1.6;
-}
-.rain-form textarea {
-  resize: vertical;
 }
 .mobile-filters {
   display: grid;
@@ -121,15 +88,10 @@
 .mobile-filters > .btn {
   margin-top: 16px;
 }
-.form-error {
-  color: var(--danger);
-  font-size: 13px;
-  line-height: 1.6;
-}
 
 .planning-entry {
   border: 1px dashed var(--border);
-  border-radius: 12px;
+  border-radius: var(--radius-card);
   padding: 14px;
   margin-block: 10px;
 }

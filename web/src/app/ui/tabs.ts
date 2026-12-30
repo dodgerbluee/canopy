@@ -5,7 +5,6 @@ import {
   ElementRef,
   EventEmitter,
   Input,
-  input,
   Output,
   QueryList,
 } from '@angular/core';
@@ -13,7 +12,7 @@ import {
 @Component({
   selector: '[uiTab]',
   template: '<ng-content />',
-  host: { role: 'tab', class: 'chip' },
+  host: { role: 'tab' },
 })
 export class UiTab {
   readonly el: HTMLElement;
@@ -38,28 +37,13 @@ export class UiTab {
 @Component({
   selector: 'ui-tabs',
   template: `
-    <div
-      class="row"
-      [class.section-tabs]="appearance() === 'sections'"
-      role="tablist"
-      (keydown)="onKey($event)"
-      (click)="onClick($event)"
-    >
+    <div class="tabs" role="tablist" (keydown)="onKey($event)" (click)="onClick($event)">
       <ng-content />
     </div>
   `,
   host: { class: 'ui-tabs' },
-  styles: `
-    .section-tabs {
-      display: grid;
-      grid-auto-flow: column;
-      grid-auto-columns: minmax(0, 1fr);
-      gap: 0;
-    }
-  `,
 })
 export class UiTabs implements AfterViewInit {
-  readonly appearance = input<'pills' | 'sections'>('pills');
   @ContentChildren(UiTab) private tabs!: QueryList<UiTab>;
   @Output() readonly selectionChange = new EventEmitter<string>();
   private selectedIndex = 0;

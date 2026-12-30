@@ -16,6 +16,13 @@ const PASSPHRASE = process.env.E2E_PASSPHRASE ?? 'e2e-dev-passphrase';
 // day, so these match the agenda's own grouping.
 const iso = (d: Date) => d.toISOString().slice(0, 10);
 const TODAY = new Date();
+const longDay = (d: string) =>
+  new Date(`${d}T00:00:00Z`).toLocaleDateString('en-US', {
+    month: 'short',
+    day: 'numeric',
+    year: 'numeric',
+    timeZone: 'UTC',
+  });
 const day = (offset: number) => iso(new Date(TODAY.getTime() + offset * 86_400_000));
 const WEEKDAYS = ['SUNDAY', 'MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY', 'FRIDAY', 'SATURDAY'];
 const TODAY_WD = WEEKDAYS[TODAY.getUTCDay()];
@@ -172,7 +179,7 @@ test('care journey: plan through the editor, act through the agenda', async ({ p
 
   await page.getByRole('button', { name: 'Preview next dates' }).click();
   await expect(
-    page.getByText(`${day(0)} · ${day(7)} · ${day(14)} · ${day(21)} · ${day(28)}`),
+    page.getByText([0, 7, 14, 21, 28].map((n) => longDay(day(n))).join(' · ')),
   ).toHaveCount(2);
 
   await page.getByRole('button', { name: 'Create plan' }).click();
@@ -199,8 +206,8 @@ test('care journey: plan through the editor, act through the agenda', async ({ p
     });
   await expect(today).toBeVisible();
   await expect(today.getByText('Care journey pothos')).toHaveCount(2);
-  await expect(today.getByText('water', { exact: true }).first()).toBeVisible();
-  await expect(today.getByText('check', { exact: true })).toBeVisible();
+  await expect(cardFor(today, 'Water')).toBeVisible();
+  await expect(cardFor(today, 'Inspect')).toBeVisible();
 
   // ── complete the water action with quantity/unit/note ──────────────────
   const recordCare = page.getByRole('dialog', {
@@ -212,17 +219,17 @@ test('care journey: plan through the editor, act through the agenda', async ({ p
     exact: true,
   });
   const skipCare = page.getByRole('dialog', {
-    name: 'Skip occurrence',
+    name: 'Skip this date?',
     exact: true,
   });
   const waterCard = cardFor(today, 'Water');
   await waterCard.getByRole('button', { name: 'Complete' }).click();
-  await recordCare.getByLabel('Quantity (optional)').fill('500');
+  await recordCare.getByLabel('Quantity optional').fill('500');
   await recordCare.getByLabel('Unit').selectOption('ML');
-  await recordCare.getByLabel('Note (optional)').fill('Top 3cm dry');
+  await recordCare.getByLabel('Note optional').fill('Top 3cm dry');
   await recordCare.getByRole('button', { name: 'Confirm' }).click();
   await expect(page.getByText('Completed.')).toBeVisible();
-  await expect(today.getByText('water', { exact: true })).toHaveCount(0);
+  await expect(waterCard).toHaveCount(0);
 
   // ── the check completes through its own verb, not an activity ──────────
   const checkCard = cardFor(today, 'Inspect');
@@ -239,7 +246,7 @@ test('care journey: plan through the editor, act through the agenda', async ({ p
   await expect(snoozeCare.locator('input[type="date"]')).toHaveValue(day(8)); // default: next day
   await snoozeCare.locator('input[type="date"]').fill(day(9));
   await snoozeCare.getByRole('button', { name: 'Confirm snooze' }).click();
-  await expect(page.locator('.toast', { hasText: `Snoozed to ${day(9)}` })).toBeVisible();
+  await expect(page.locator('.toast', { hasText: `Snoozed to ${careDay(day(9))}` })).toBeVisible();
   await expect(
     upcoming.getByText(`Snoozed to ${careDay(day(9))} · originally ${careDay(nextWaterDate)}`),
   ).toBeVisible();
@@ -260,7 +267,7 @@ test('care journey: plan through the editor, act through the agenda', async ({ p
 
   // ── the journey keeps the care records, filterable ─────────────────────
   await page.goto(detailUrl);
-  await page.getByRole('tab', { name: 'Journey' }).click();
+  await page.getByRole('tab', { name: 'Journal' }).click();
   await page.getByRole('button', { name: 'Filter entries' }).click();
   const entries = page.getByRole('dialog', { name: 'Filter entries' });
   await entries.getByRole('button', { name: 'Care', exact: true }).click();

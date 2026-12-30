@@ -7,6 +7,9 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
+import { unanswered } from '../../core/graphql/unanswered';
+import { requestId } from '../../core/request-id';
+import { DatePipe } from '@angular/common';
 import { ActivatedRoute, Router, RouterLink, RouterOutlet } from '@angular/router';
 import {
   CreateLocationDocument,
@@ -22,6 +25,7 @@ import {
   type JournalQuery,
   type LocationSituation,
   type PlantFieldsFragment,
+  CreateTagDocument,
 } from '@canopy/contracts';
 import { SessionService } from '../../core/auth/session';
 import { GraphQLClient, type GqlResult } from '../../core/graphql/client';
@@ -50,8 +54,9 @@ import {
 const PLACEMENTS: ContextPlacement[] = ['GROUND', 'CONTAINER'];
 const SITUATIONS: LocationSituation[] = ['INDOOR', 'COVERED', 'OUTDOOR'];
 
-/** Deep-linkable sections; anything else in `?tab=` falls back to journey. */
-const TAB_VALUES = ['journey', 'gallery', 'care', 'insights', 'details'] as const;
+/** Deep-linkable sections; anything else in `?tab=` falls back to health.
+ * `insights` is the AI review at the foot of the photos. */
+const TAB_VALUES = ['health', 'care', 'gallery', 'journey', 'insights', 'details'] as const;
 
 /** A plant's photo, read off the frozen journal union's PHOTO member —
  * the only contract-side list of a plant's photos. */
@@ -61,9 +66,8 @@ type PhotoRow = Extract<
 >['photo'];
 
 /**
- * Plant detail (T10, restyled by UI01 pass C): photo hero carrying the
- * identity facts, Journey/Care/Insights/Details tabs, and inside Details the photo
- * gallery, a current-context card with a move form (context changes are
+ * Plant detail: name, photo and the two things done most, then Health, Care,
+ * Photos (with the AI review), Journal and About. About holds a location card with a move form (context changes are
  * history, not edits), provenance, and tag editing. Every mutation is
  * revision-guarded; conflicts explain what happened and reload the current
  * state instead of silently overwriting.
@@ -77,6 +81,7 @@ type PhotoRow = Extract<
   selector: 'plant-detail',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
+    DatePipe,
     RouterLink,
     RouterOutlet,
     UiTabs,
@@ -124,7 +129,7 @@ export class PlantDetail {
   });
   protected readonly confirmPhoto = signal<string | null>(null);
   protected readonly banner = signal('');
-  protected readonly tab = signal<(typeof TAB_VALUES)[number]>('journey');
+  protected readonly tab = signal<(typeof TAB_VALUES)[number]>('health');
   protected readonly busy = signal(false);
   protected readonly moving = signal(false);
   protected readonly tagEditing = signal(false);
@@ -138,11 +143,13 @@ export class PlantDetail {
   protected readonly waterDialogOpen = signal(false);
   protected readonly waterBusy = signal(false);
   private readonly journey = viewChild(JournalTimeline);
+  private readonly health = viewChild(PlantWatch);
 
   protected onWaterSaved(): void {
     this.waterDialogOpen.set(false);
     this.waterBusy.set(false);
     this.journey()?.refresh();
+    this.health()?.refresh();
   }
 
   protected readonly locations = signal<
@@ -164,12 +171,18 @@ export class PlantDetail {
    * its own state flag, so no alias computeds sit between the flag and the
    * dialog. Cancels go through the dialog handle by template ref. */
   private readonly moveEntry = viewChild<UiEntryDialog>('moveEntry');
+  /** These dialogs show the message themselves: the page is behind them. */
+  protected inDialog(): boolean {
+    return this.moving() || this.tagEditing() || this.confirmPhoto() != null;
+  }
   private readonly tagEntry = viewChild<UiEntryDialog>('tagEntry');
 
   protected tagDirty(): boolean {
     const cur = [...(this.plant()?.tags ?? []).map((t) => t.id)].sort();
     const draft = [...this.tagDraft()].sort();
-    return cur.length !== draft.length || cur.some((id, i) => id !== draft[i]);
+    return (
+      !!this.tagText().trim() || cur.length !== draft.length || cur.some((id, i) => id !== draft[i])
+    );
   }
 
   /** True once the plant has rendered at least once. Background refreshes
@@ -201,7 +214,7 @@ export class PlantDetail {
       if ((TAB_VALUES as readonly string[]).includes(tab ?? '')) {
         this.tab.set(tab as (typeof TAB_VALUES)[number]);
       } else {
-        this.tab.set('journey');
+        this.tab.set('health');
       }
       if (!qm.has('dialog')) this.dialogIntentConsumed = false;
       if (!this.dialogIntentConsumed && qm.get('dialog') === 'photos') {
@@ -217,11 +230,7 @@ export class PlantDetail {
     return loc.parent ? `${loc.parent.name} › ${loc.name}` : loc.name;
   }
 
-  /**
-   * Acquisition date as the contract stores it: LocalDate is already
-   * 'YYYY-MM-DD', so no DatePipe — formatting a date-only value through a
-   * Date would move it a day at the UTC boundary.
-   */
+  /** A date without a time; DatePipe reads those as local days, never as UTC. */
   protected acquiredOn(p: PlantFieldsFragment): string | null {
     return p.acquisition?.acquiredOn ?? p.acquiredOn;
   }
@@ -480,14 +489,54 @@ export class PlantDetail {
     this.tagDraft.update((ids) => (ids.includes(id) ? ids.filter((x) => x !== id) : [...ids, id]));
   }
 
+  protected readonly tagError = signal('');
+  /** Typed but not added yet. */
+  protected readonly tagText = signal('');
+  /** Makes the tag at once, so it can be ticked for this plant. */
+  protected async addTag(field: HTMLInputElement): Promise<void> {
+    const label = field.value.trim();
+    if (!label) return;
+    this.tagError.set('');
+    const known = this.availableTags().find((t) => t.label.toLowerCase() === label.toLowerCase());
+    if (known) {
+      if (!this.tagDraft().includes(known.id)) this.toggleTag(known.id);
+      this.clearTagText(field);
+      return;
+    }
+    const res = await this.gql.mutate(CreateTagDocument, {
+      input: { label },
+      clientMutationId: requestId(),
+    });
+    if (res.kind === 'auth') {
+      this.session.markExpired();
+      return;
+    }
+    const made = res.kind === 'ok' ? res.data?.createTag : undefined;
+    const tag = made?.tag;
+    if (!tag) {
+      this.tagError.set(made?.problems?.[0]?.message ?? 'The tag could not be added. Try again.');
+      return;
+    }
+    this.availableTags.update((all) => (all.some((t) => t.id === tag.id) ? all : [...all, tag]));
+    if (!this.tagDraft().includes(tag.id)) this.toggleTag(tag.id);
+    this.clearTagText(field);
+  }
+  private clearTagText(field: HTMLInputElement): void {
+    field.value = '';
+    this.tagText.set('');
+  }
+
   protected resetTags(): void {
     this.tagDraft.set((this.plant()?.tags ?? []).map((t) => t.id));
   }
 
-  protected async saveTags(): Promise<void> {
+  protected async saveTags(field: HTMLInputElement): Promise<void> {
+    // A tag typed but not added yet is meant for this plant, too.
+    await this.addTag(field);
     const p = this.plant();
-    if (!p || this.busy()) return;
+    if (!p || this.busy() || this.tagError()) return;
     this.busy.set(true);
+    this.banner.set('');
     try {
       const res = await this.gql.mutate(SetPlantTagsDocument, {
         input: {
@@ -510,6 +559,9 @@ export class PlantDetail {
   protected startTagEdit(): void {
     // The draft always starts from the saved record, never from a stale draft.
     this.tagDraft.set((this.plant()?.tags ?? []).map((t) => t.id));
+    this.banner.set('');
+    this.tagText.set('');
+    this.tagError.set('');
     this.tagEditing.set(true);
   }
 
@@ -525,6 +577,7 @@ export class PlantDetail {
   }
 
   protected startMove(): void {
+    this.banner.set('');
     this.moving.set(true);
   }
 
@@ -549,6 +602,7 @@ export class PlantDetail {
       return;
     }
     this.busy.set(true);
+    this.banner.set('');
     try {
       let locationId = blankToNull(String(data['locationId'] ?? ''));
       const newLoc = blankToNull(String(data['newLocation'] ?? ''));
@@ -563,13 +617,16 @@ export class PlantDetail {
           this.session.markExpired();
           return;
         }
-        const problems = (res.kind === 'ok' ? res.data?.createLocation?.problems : []) ?? [];
+        if (res.kind !== 'ok' || unanswered(res, 'createLocation')) {
+          this.banner.set('The new location could not be added. Nothing was moved.');
+          return;
+        }
+        const problems = res.data?.createLocation?.problems ?? [];
         if (problems.length > 0) {
           this.banner.set(`New location: ${problems[0].message}`);
           return;
         }
-        locationId =
-          res.kind === 'ok' ? (res.data?.createLocation?.location?.id ?? locationId) : locationId;
+        locationId = res.data?.createLocation?.location?.id ?? locationId;
       }
       const res = await this.gql.mutate(SetPlantContextDocument, {
         input: {
@@ -612,7 +669,14 @@ export class PlantDetail {
       this.banner.set('Could not reach the server. Nothing was changed.');
       return false;
     }
-    const problems = (res.data ? pick(res.data)?.problems : []) ?? [];
+    const payload = res.data ? pick(res.data) : null;
+    if (!payload || res.errors?.length) {
+      this.banner.set(
+        'The server reported an error, so this may not have worked. Check, then try again.',
+      );
+      return false;
+    }
+    const problems = payload.problems ?? [];
     if (problems.length > 0) {
       const note = conflictNote(problems, 'This plant');
       this.banner.set(note || generalProblems(problems).join(' ') || problems[0].message);

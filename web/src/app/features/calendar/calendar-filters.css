@@ -2,37 +2,8 @@
   display: block;
 }
 .calendar-page {
-  max-width: 1440px;
+  max-width: var(--content-max);
   margin: auto;
-}
-.calendar-heading {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-  margin-bottom: 32px;
-}
-.calendar-heading h1 {
-  font-family: var(--font-editorial);
-  font-size: 44px;
-  line-height: 1.15;
-  font-weight: 400;
-  margin: 8px 0;
-}
-.heading-dot {
-  color: var(--accent);
-}
-.intro {
-  color: var(--text-muted);
-  font-size: 14px;
-  margin: 0;
-}
-.kicker {
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 0.14em;
-  color: var(--text-muted);
-  margin: 0;
 }
 .calendar-layout {
   display: grid;
@@ -57,19 +28,18 @@
   gap: 8px;
 }
 .filter-title h2 {
-  font-size: 16px;
   margin: 0;
 }
 .count {
-  font: 12px var(--font-mono);
+  font: var(--fs-caption) var(--font-mono);
   background: var(--surface-raised);
   color: var(--text-muted);
-  border-radius: 6px;
+  border-radius: var(--radius-field);
   padding: 4px 7px;
   white-space: nowrap;
 }
 .filter-hint {
-  font-size: 12px;
+  font-size: var(--fs-caption);
   line-height: 1.6;
   color: var(--text-muted);
   margin: 8px 0 16px;
@@ -79,7 +49,7 @@
   align-items: center;
   gap: 7px;
   border: 1px solid var(--border);
-  border-radius: 8px;
+  border-radius: var(--radius-field);
   padding: 0 10px;
   color: var(--text-muted);
 }
@@ -90,7 +60,7 @@
   background: transparent;
   color: var(--text-primary);
   font: inherit;
-  font-size: 12px;
+  font-size: var(--fs-caption);
   height: 42px;
 }
 .filter-links {
@@ -100,18 +70,6 @@
   color: var(--text-muted);
   margin: 8px 0;
 }
-.filter-links button {
-  background: none;
-  border: 0;
-  color: var(--accent);
-  text-decoration: underline;
-  text-underline-offset: 3px;
-  font: inherit;
-  font-size: 12px;
-  min-height: 36px;
-  cursor: pointer;
-  padding: 4px;
-}
 .plant-check,
 .type-check {
   display: flex;
@@ -119,7 +77,7 @@
   gap: 10px;
   min-height: 44px;
   cursor: pointer;
-  font-size: 13px;
+  font-size: var(--fs-caption);
   line-height: 1.4;
   padding: 6px 0;
 }
@@ -135,7 +93,7 @@
 }
 .plant-check small {
   display: block;
-  font-size: 11px;
+  font-size: var(--fs-caption);
   color: var(--text-muted);
   text-transform: lowercase;
 }
@@ -145,7 +103,7 @@
   display: grid;
   place-items: center;
   background: var(--surface-raised);
-  border-radius: 6px;
+  border-radius: var(--radius-field);
   color: var(--accent);
   flex: none;
 }
@@ -161,17 +119,13 @@
   padding-top: 16px;
 }
 .filter-section h3 {
-  font-size: 12px;
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
-  color: var(--text-muted);
   margin: 0 0 8px;
 }
 .area-caption {
   display: flex;
   gap: 6px;
   align-items: center;
-  font-size: 12px;
+  font-size: var(--fs-caption);
   margin: 20px 0 0;
   color: var(--text-muted);
 }

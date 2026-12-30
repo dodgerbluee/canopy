@@ -1,4 +1,5 @@
 import { requestId } from '../../core/request-id';
+import { unanswered } from '../../core/graphql/unanswered';
 import {
   afterNextRender,
   ChangeDetectionStrategy,
@@ -405,6 +406,11 @@ export class QuickLog implements OnInit {
     }
     if (res.kind !== 'ok') {
       this.formError.set('Could not reach the server. Nothing was changed.');
+      return;
+    }
+    const silent = unanswered(res, field);
+    if (silent) {
+      this.formError.set(silent);
       return;
     }
     const payload = (res.data as Record<string, { problems?: PayloadProblem[] } | null> | null)?.[

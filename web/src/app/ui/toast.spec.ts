@@ -28,4 +28,18 @@ describe('UiToasts', () => {
     expect(document.activeElement).toBe(before);
     trigger.remove();
   });
+
+  it('drops an earlier error once a retry works', () => {
+    const toasts = TestBed.inject(UiToasts);
+    toasts.error('Save failed');
+    toasts.ok('Saved');
+    expect(toasts.toasts().map((t) => t.message)).toEqual(['Saved']);
+  });
+
+  it('shows a repeated message once', () => {
+    const toasts = TestBed.inject(UiToasts);
+    toasts.error('Save failed');
+    toasts.error('Save failed');
+    expect(toasts.toasts()).toHaveLength(1);
+  });
 });

@@ -14,7 +14,7 @@ import { Overlay, OverlayConfig, OverlayModule, OverlayRef } from '@angular/cdk/
 import { ComponentPortal, PortalModule, TemplatePortal } from '@angular/cdk/portal';
 import { Subject } from 'rxjs';
 import { firstFocusable, focusables } from './a11y';
-import { UiIcon } from './icon';
+import { UiIcon, type UiIconName } from './icon';
 import { nativePickerIsOpen } from './select';
 
 export type DialogSize = 'compact' | 'regular' | 'wide';
@@ -24,10 +24,18 @@ export type DialogSize = 'compact' | 'regular' | 'wide';
  * as before. */
 export type DialogText = string | (() => string);
 
+/** One extra header control beside Close. It never dismisses by itself. */
+export interface DialogAction {
+  label: string;
+  icon: UiIconName;
+  run: () => void;
+}
+
 export interface DialogOptions {
   title: DialogText;
   /** Optional supporting copy under the title; wired via aria-describedby. */
   description?: DialogText;
+  action?: DialogAction;
   /** Max width band of the shared shell (regular is the legacy default). */
   size?: DialogSize;
   /** Escape closes only when safe: dialogs with uncommitted work opt out
@@ -83,6 +91,16 @@ function pickInitialFocus(body: ParentNode | null): HTMLElement | null {
   return entry ?? firstFocusable(body);
 }
 
+/** When the control that opened a dialog is gone, start from the page heading. */
+function focusPage(): void {
+  if (typeof document === 'undefined') return; // a test environment that ended
+  if (document.activeElement !== document.body || document.querySelector('.dialog-panel')) return;
+  const heading = document.querySelector<HTMLElement>('main h1');
+  if (!heading) return;
+  heading.tabIndex = -1;
+  heading.focus({ preventScroll: true });
+}
+
 /** Focus-trapped, accessible-named modal dialog on CDK mechanics.
  * Shared shell: fixed header (title/description + 44px Close) over a
  * contained-scrolling body. */
@@ -110,6 +128,17 @@ function pickInitialFocus(body: ParentNode | null): HTMLElement | null {
             <p class="dialog-desc" [id]="descId">{{ descriptionText() }}</p>
           }
         </div>
+        @if (opts.action; as action) {
+          <button
+            type="button"
+            class="icon-button dialog-close"
+            [attr.aria-label]="action.label"
+            [title]="action.label"
+            (click)="action.run()"
+          >
+            <ui-icon [name]="action.icon" [size]="20" />
+          </button>
+        }
         <button
           type="button"
           class="icon-button dialog-close"
@@ -229,6 +258,8 @@ export class UiDialog {
     // restore focus only to a still-connected original trigger
     shell.closed.subscribe(() => {
       if (prevFocus && prevFocus.isConnected) prevFocus.focus();
+      // A save often reloads the list the trigger was in, or changes page.
+      setTimeout(focusPage, 600);
     });
     overlayRef.backdropClick().subscribe(() => shell.requestDismiss());
     return {

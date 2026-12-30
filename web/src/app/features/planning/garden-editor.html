@@ -9,7 +9,7 @@
 >
   <form (ngSubmit)="save()" novalidate>
     @if (message()) {
-      <p class="form-error" role="alert">{{ message() }}</p>
+      <p class="field-error" role="alert">{{ message() }}</p>
     }
     <p class="planning-note">
       One plan links to one plant or tracked group. Buying seed packets alone stays a planning
@@ -251,7 +251,7 @@
         @if (!action()) {
           <div class="field">
             <label class="field-label" for="garden-planted"
-              >Already planted on <span class="caption">optional</span></label
+              >Already planted on <span class="optional">optional</span></label
             ><input
               class="input"
               id="garden-planted"

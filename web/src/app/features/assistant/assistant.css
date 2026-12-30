@@ -1,50 +1,5 @@
 :host {
   display: block;
-  max-width: 1100px;
-}
-.assistant-heading {
-  position: relative;
-  margin-bottom: 32px;
-  padding-right: 180px;
-}
-.assistant-heading h1 {
-  margin: 10px 0;
-}
-.assistant-heading .btn {
-  position: absolute;
-  right: 0;
-  top: 22px;
-}
-.assistant-actions {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 18px;
-}
-.assistant-feature {
-  display: flex;
-  align-items: flex-start;
-  flex-direction: column;
-  gap: 14px;
-  padding: 28px;
-}
-.assistant-feature > ui-icon {
-  color: var(--accent);
-}
-.assistant-feature h2,
-.assistant-feature p {
-  margin: 0;
-}
-.assistant-feature h2 {
-  font-size: 22px;
-  font-weight: 500;
-}
-.assistant-feature p {
-  font-size: 13px;
-  line-height: 1.8;
-  color: var(--text-muted);
-}
-.assistant-feature .btn {
-  margin-top: auto;
 }
 .assistant-section {
   margin-top: 34px;
@@ -54,15 +9,13 @@
 }
 .section-heading h2 {
   margin: 0 0 6px;
-  font-size: 20px;
-  font-weight: 500;
 }
 .section-heading p {
   margin: 0;
 }
 .assistant-plants {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr));
   gap: 12px;
 }
 .assistant-plant {
@@ -79,14 +32,14 @@
   min-width: 0;
 }
 .assistant-plant strong {
-  font-size: 13px;
+  font-size: var(--fs-caption);
   display: block;
   overflow-wrap: anywhere;
 }
 .assistant-plant small {
   display: block;
   color: var(--text-muted);
-  font-size: 11px;
+  font-size: var(--fs-caption);
   margin-top: 5px;
   line-height: 1.6;
 }
@@ -94,7 +47,7 @@
   color: var(--accent);
   padding: 10px;
   background: var(--surface-raised);
-  border-radius: 12px;
+  border-radius: var(--radius-card);
 }
 .suggestion-list {
   display: grid;
@@ -102,23 +55,4 @@
 }
 .assistant-plant:hover {
   border-color: var(--accent);
-}
-@media (max-width: 600px) {
-  .assistant-heading {
-    padding-right: 0;
-  }
-  .assistant-heading .btn {
-    position: static;
-    margin-top: 12px;
-  }
-  .assistant-actions,
-  .assistant-plants {
-    grid-template-columns: 1fr;
-  }
-  .assistant-feature {
-    padding: 22px;
-  }
-  .assistant-heading h1 {
-    font-size: 34px;
-  }
 }

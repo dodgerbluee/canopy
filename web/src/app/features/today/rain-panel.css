@@ -5,7 +5,7 @@
 .rain-panel {
   border: 1px solid var(--border-decorative);
   border-radius: var(--radius-card);
-  padding: var(--sp-6);
+  padding: var(--sp-4);
   background: var(--surface-base);
 }
 .rain-header {
@@ -23,7 +23,6 @@
   min-width: 0;
 }
 h2 {
-  font-size: 1rem;
   margin: 0;
 }
 p {

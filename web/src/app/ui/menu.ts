@@ -35,6 +35,7 @@ export class UiMenuItem {
  *   <ui-menu label="Add">
  *     <button uiMenuItem (triggered)="...">New plant</button>
  *   </ui-menu>
+ * Project [uiMenuTrigger] to draw the button yourself.
  */
 @Component({
   selector: 'ui-menu',
@@ -42,14 +43,15 @@ export class UiMenuItem {
     <button
       #trigger
       type="button"
-      class="btn"
+      [class]="triggerClass()"
+      [attr.aria-label]="label()"
       [attr.aria-haspopup]="'menu'"
       [attr.aria-expanded]="open"
       [attr.aria-controls]="open ? panelId : null"
       (click)="toggle()"
       (keydown)="onTriggerKey($event)"
     >
-      {{ label() }}
+      <ng-content select="[uiMenuTrigger]">{{ label() }}</ng-content>
     </button>
     @if (open) {
       <div
@@ -64,10 +66,13 @@ export class UiMenuItem {
       </div>
     }
   `,
-  host: { class: 'ui-menu' },
+  host: { class: 'ui-menu', '[class.is-up]': "side() === 'top'" },
 })
 export class UiMenu {
   readonly label = input('Menu');
+  /** A menu at the foot of the screen opens upward. */
+  readonly side = input<'bottom' | 'top'>('bottom');
+  readonly triggerClass = input('btn');
   protected open = false;
   protected readonly panelId = `ui-menu-${++nextMenuId}`;
 
@@ -145,6 +150,12 @@ export class UiMenu {
       case 'ArrowUp':
         ev.preventDefault();
         this.focusItem((idx - 1 + list.length) % list.length);
+        break;
+      case ' ':
+        // A link does not answer to Space by itself; a menu item should.
+        if (idx < 0) return;
+        ev.preventDefault();
+        list[idx].el.click();
         break;
       case 'Home':
         ev.preventDefault();

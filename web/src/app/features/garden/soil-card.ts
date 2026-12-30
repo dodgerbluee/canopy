@@ -36,7 +36,7 @@ const DAY_MS = 24 * 3600_000;
                 [attr.aria-expanded]="open()"
                 (click)="expanded.set(!expanded())"
               >
-                {{ s.name }} <ui-icon name="chevrons" [size]="16" />
+                {{ s.name }} <ui-icon name="chevron" [size]="16" />
               </button>
             } @else {
               {{ s.name }}
@@ -59,14 +59,9 @@ const DAY_MS = 24 * 3600_000;
           {{ note() }}
         </p>
         @if (periods().length > 1) {
-          <div class="seg" role="group" [attr.aria-label]="'Period for ' + s.name">
+          <div class="segmented" role="group" [attr.aria-label]="'Period for ' + s.name">
             @for (d of periods(); track d) {
-              <button
-                type="button"
-                class="btn"
-                [attr.aria-pressed]="days() === d"
-                (click)="days.set(d)"
-              >
+              <button type="button" [attr.aria-pressed]="days() === d" (click)="days.set(d)">
                 {{ d }} days
               </button>
             }

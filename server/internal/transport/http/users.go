@@ -21,26 +21,17 @@ func (a *Auth) EnableUsers(mux *http.ServeMux, users *identity.Users, oidc *iden
 	mux.HandleFunc("POST /api/auth/setup", a.handleSetup)
 	mux.HandleFunc("POST /api/auth/setup/claim", a.handleClaimExchange)
 	mux.HandleFunc("GET /api/auth/me", a.RequirePrincipal(a.handleMe))
-	mux.HandleFunc("GET /api/auth/users", a.admin(a.handleUsers))
-	mux.HandleFunc("POST /api/auth/users", a.admin(a.handleUserEdit))
-	mux.HandleFunc("PUT /api/auth/users/{id}", a.admin(a.handleUserEdit))
-	mux.HandleFunc("GET /api/auth/oidc/settings", a.admin(a.handleOIDCSettings))
-	mux.HandleFunc("PUT /api/auth/oidc/settings", a.admin(a.handleOIDCSave))
-	mux.HandleFunc("POST /api/auth/oidc/test", a.admin(a.handleOIDCTest))
+	mux.HandleFunc("GET /api/auth/users", a.instanceAdmin(a.handleUsers))
+	mux.HandleFunc("POST /api/auth/users", a.instanceAdmin(a.handleUserEdit))
+	mux.HandleFunc("PUT /api/auth/users/{id}", a.instanceAdmin(a.handleUserEdit))
+	mux.HandleFunc("GET /api/auth/oidc/settings", a.instanceAdmin(a.handleOIDCSettings))
+	mux.HandleFunc("PUT /api/auth/oidc/settings", a.instanceAdmin(a.handleOIDCSave))
+	mux.HandleFunc("POST /api/auth/oidc/test", a.instanceAdmin(a.handleOIDCTest))
 	mux.HandleFunc("GET /api/auth/oidc/start", a.handleOIDCStart)
 	mux.HandleFunc("POST /api/auth/oidc/link", a.RequirePrincipal(a.handleOIDCLink))
 	mux.HandleFunc("POST /api/auth/oidc/unlink", a.RequirePrincipal(a.handleOIDCUnlink))
 	mux.HandleFunc("GET /api/auth/oidc/callback", a.handleOIDCCallback)
-}
-func (a *Auth) admin(next http.HandlerFunc) http.HandlerFunc {
-	return a.RequirePrincipal(func(w http.ResponseWriter, r *http.Request) {
-		p, _ := PrincipalFrom(r.Context())
-		if p.Role != "ADMIN" {
-			a.userError(w, r, identity.ErrAccess)
-			return
-		}
-		next(w, r)
-	})
+	a.enablePeople(mux)
 }
 func (a *Auth) decode(w http.ResponseWriter, r *http.Request, out any) bool {
 	if !strings.HasPrefix(r.Header.Get("Content-Type"), "application/json") {
@@ -61,20 +52,36 @@ func (a *Auth) userError(w http.ResponseWriter, r *http.Request, err error) {
 	switch {
 	case errors.Is(err, identity.ErrHandover):
 		status, code, message = 400, "INVALID_REGISTRATION_LINK", err.Error()
+	case errors.Is(err, identity.ErrInvite):
+		status, code, message = 410, "INVITE_USED", "This invite has expired or was already used. Ask for a new one."
+	case errors.Is(err, identity.ErrOIDC):
+		status, code, message = 400, "CONNECTION_FAILED", "Could not start single sign-on. Create a password instead, or try again later."
+	case errors.Is(err, identity.ErrProtected):
+		status, code, message = 403, "FORBIDDEN", err.Error()
 	case errors.Is(err, identity.ErrAccess):
 		status, code, message = 403, "FORBIDDEN", err.Error()
 	case errors.Is(err, identity.ErrOwnerExists):
 		status, code, message = 409, "SETUP_COMPLETE", "Setup is already complete. Sign in instead."
 	case errors.Is(err, identity.ErrLastAdmin):
 		status, code, message = 409, "LAST_ADMIN", err.Error()
-	case errors.Is(err, identity.ErrConflict):
+	case errors.Is(err, identity.ErrConflict), errors.Is(err, identity.ErrUsername):
 		status, code, message = 409, "CONFLICT", err.Error()
 	case errors.Is(err, identity.ErrInput):
 		status, code, message = 400, "INVALID_REQUEST", err.Error()
 	case errors.Is(err, identity.ErrInvalidCredential):
-		status, code, message = 401, "INVALID_CREDENTIALS", "Invalid credentials"
+		status, code, message = 401, "INVALID_CREDENTIALS", "That password is not right"
 	}
-	platform.WriteProblem(w, r, a.log, status, code, message)
+	platform.WriteProblem(w, r, a.log, status, code, sentence(message))
+}
+
+// sentence turns a Go error into something to show a person.
+func sentence(message string) string {
+	message = strings.TrimPrefix(message, identity.ErrInput.Error()+": ")
+	message = strings.ToUpper(message[:1]) + message[1:]
+	if !strings.HasSuffix(message, ".") {
+		message += "."
+	}
+	return message
 }
 func (a *Auth) handleOptions(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Cache-Control", "no-store")
@@ -139,7 +146,7 @@ func (a *Auth) handleSetup(w http.ResponseWriter, r *http.Request) {
 		a.userError(w, r, err)
 		return
 	}
-	sess, err := a.sessions.NewForUser(r.Context(), ws.OwnerID, asUUID(u.ID))
+	_, sess, err := a.users.SignIn(r.Context(), ws.OwnerID, asUUID(u.ID))
 	if err != nil {
 		a.userError(w, r, err)
 		return

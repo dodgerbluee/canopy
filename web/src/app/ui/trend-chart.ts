@@ -167,7 +167,7 @@ const GAP_MS = 3 * 3600_000;
     }
     .tick {
       fill: var(--text-muted);
-      font-size: 12px;
+      font-size: var(--fs-caption);
     }
     summary {
       cursor: pointer;
@@ -196,7 +196,7 @@ const GAP_MS = 3 * 3600_000;
     }
     @media (max-width: 600px) {
       .tick {
-        font-size: 20px;
+        font-size: var(--fs-h3);
       }
     }
   `,

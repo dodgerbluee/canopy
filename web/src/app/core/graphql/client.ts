@@ -23,6 +23,16 @@ export type GqlResult<T> =
   | { kind: 'network' }
   | { kind: 'aborted' };
 
+export const SERVER_ERROR =
+  'The server reported an error, so this may not have worked. Check, then try again.';
+
+/** A server crash arrives as this fixed text, which tells people nothing. */
+function errors(items: GraphQLErrorItem[] | undefined, crashed: string): GraphQLErrorItem[] {
+  return (items ?? []).map((e) =>
+    e.message === 'internal system error' ? { ...e, message: crashed } : e,
+  );
+}
+
 /**
  * Typed GraphQL transport for generated documents (T08). Sends the CSRF
  * token held in memory by SessionService, honours AbortSignal for
@@ -32,16 +42,25 @@ export type GqlResult<T> =
 export class GraphQLClient {
   private readonly session = inject(SessionService);
 
-  query<T, V>(doc: TypedDocumentNode<T, V>, variables?: V, signal?: AbortSignal): Promise<GqlResult<T>> {
-    return this.exec(doc, variables, signal);
+  query<T, V>(
+    doc: TypedDocumentNode<T, V>,
+    variables?: V,
+    signal?: AbortSignal,
+  ): Promise<GqlResult<T>> {
+    return this.exec(doc, 'The server reported an error. Try again.', variables, signal);
   }
 
-  mutate<T, V>(doc: TypedDocumentNode<T, V>, variables?: V, signal?: AbortSignal): Promise<GqlResult<T>> {
-    return this.exec(doc, variables, signal);
+  mutate<T, V>(
+    doc: TypedDocumentNode<T, V>,
+    variables?: V,
+    signal?: AbortSignal,
+  ): Promise<GqlResult<T>> {
+    return this.exec(doc, SERVER_ERROR, variables, signal);
   }
 
   private async exec<T, V>(
     doc: TypedDocumentNode<T, V>,
+    crashed: string,
     variables?: V,
     signal?: AbortSignal,
   ): Promise<GqlResult<T>> {
@@ -83,6 +102,6 @@ export class GraphQLClient {
     }
     // 200/400/413/415 all carry GraphQL envelopes on this API; callers
     // branch on errors/data themselves.
-    return { kind: 'ok', data: envelope.data ?? null, errors: envelope.errors ?? [] };
+    return { kind: 'ok', data: envelope.data ?? null, errors: errors(envelope.errors, crashed) };
   }
 }

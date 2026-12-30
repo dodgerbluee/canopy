@@ -3,6 +3,8 @@ import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { GardenWatchDocument, SaveWatchSettingsDocument } from '@canopy/contracts';
 import { GraphQLClient } from '../../core/graphql/client';
+import { UiSetting } from '../../ui/setting';
+import { UiToasts } from '../../ui/toast';
 import { resultData } from '../calendar/calendar-data';
 import { message, throwProblems, type Units, type Watch } from '../garden/watch-data';
 
@@ -12,79 +14,96 @@ const fromChoice = (c: Choice): boolean | null => (c === 'AUTO' ? null : c === '
 
 @Component({
   selector: 'watch-settings',
-  imports: [FormsModule, RouterLink],
+  imports: [FormsModule, RouterLink, UiSetting],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  styleUrl: './sensor-settings.css',
-  template: `<section class="card section" id="garden-watch" aria-labelledby="watch-set-h">
+  template: `<section class="settings-section" aria-labelledby="watch-set-h">
     <div class="section-head">
-      <h2 id="watch-set-h">Garden watch</h2>
-      <p class="caption">What your AI does by itself, and how Canopy tells you.</p>
+      <div>
+        <h2 id="watch-set-h">Garden watch</h2>
+        <p class="caption">What your AI does by itself, and how Canopy tells you.</p>
+      </div>
     </div>
     @if (settings(); as s) {
-      <form class="sensor-form" (ngSubmit)="save()">
-        <label for="w-brief"
-          >Morning brief<select
-            id="w-brief"
+      <form (ngSubmit)="save()">
+        <ui-setting
+          title="Morning brief"
+          [detail]="
+            s.briefUnavailableReason ??
+            describe(s.dailyBriefActive, s.briefModel, s.briefModelLocal)
+          "
+        >
+          <select
             class="input"
             name="brief"
+            aria-label="Morning brief"
             [(ngModel)]="brief"
             [disabled]="busy()"
           >
-            <option value="AUTO">Automatic: on when the model runs at home</option>
+            <option value="AUTO">Automatic</option>
             <option value="ON">On</option>
             <option value="OFF">Off</option>
-          </select></label
+          </select>
+        </ui-setting>
+        <ui-setting
+          title="Check new photos"
+          [detail]="
+            s.photoUnavailableReason ??
+            describe(s.photoChecksActive, s.photoModel, s.photoModelLocal)
+          "
         >
-        <p class="field-hint">
-          {{
-            s.briefUnavailableReason ??
-              describe(s.dailyBriefActive, s.briefModel, s.briefModelLocal)
-          }}
-        </p>
-        <label for="w-photo"
-          >Check new photos<select
-            id="w-photo"
+          <select
             class="input"
             name="photo"
+            aria-label="Check new photos"
             [(ngModel)]="photo"
             [disabled]="busy()"
           >
-            <option value="AUTO">Automatic: on when the model runs at home</option>
+            <option value="AUTO">Automatic</option>
             <option value="ON">On</option>
             <option value="OFF">Off</option>
-          </select></label
+          </select>
+        </ui-setting>
+        <p class="caption after">
+          Automatic means on when the model runs at home. A hosted model receives garden records and
+          new photos, and may charge for them. It stops at your monthly AI limit.
+          @if (s.briefUnavailableReason || s.photoUnavailableReason) {
+            <a routerLink="/settings/ai">Connect Qwen4 or another model</a>
+          }
+        </p>
+        <ui-setting
+          title="Urgent warnings in my inbox"
+          detail="Frost, heat, dry soil and photo findings that need action."
         >
-        <p class="field-hint">
-          {{
-            s.photoUnavailableReason ??
-              describe(s.photoChecksActive, s.photoModel, s.photoModelLocal)
-          }}
-        </p>
-        @if (s.briefUnavailableReason || s.photoUnavailableReason) {
-          <p><a routerLink="/settings" fragment="ai">Connect Qwen4 or another model</a></p>
-        }
-        <p class="field-hint">
-          A hosted model receives garden records and new photos, and may charge for them. It stops
-          at your monthly AI limit.
-        </p>
-        <label for="w-units"
-          >Weather units<select
-            id="w-units"
+          <input
+            type="checkbox"
+            role="switch"
+            name="alerts"
+            aria-label="Put urgent warnings in my inbox"
+            [(ngModel)]="alerts"
+            [disabled]="busy()"
+          />
+        </ui-setting>
+        <ui-setting title="Weather units">
+          <select
             class="input"
             name="units"
+            aria-label="Weather units"
             [ngModel]="units"
             (ngModelChange)="switchUnits($event)"
             [disabled]="busy()"
           >
             <option value="IMPERIAL">°F and inches</option>
             <option value="METRIC">°C and millimetres</option>
-          </select></label
+          </select>
+        </ui-setting>
+        <h3>Warn me about</h3>
+        <ui-setting
+          title="Cold"
+          detail="Frost pools in low spots. If your garden runs colder than the forecast, raise this by a few degrees."
         >
-        <fieldset class="lines" [disabled]="busy()">
-          <legend>Warn me about</legend>
-          <label for="w-frost"
-            >Lows at or below, {{ units === 'IMPERIAL' ? '°F' : '°C'
-            }}<input
+          <span class="limit"
+            ><label for="w-frost">Lows at or below, {{ degrees() }}</label
+            ><input
               id="w-frost"
               class="input"
               name="frost"
@@ -92,10 +111,13 @@ const fromChoice = (c: Choice): boolean | null => (c === 'AUTO' ? null : c === '
               step="any"
               required
               [(ngModel)]="frost"
-          /></label>
-          <label for="w-heat"
-            >Highs at or above, {{ units === 'IMPERIAL' ? '°F' : '°C'
-            }}<input
+              [disabled]="busy()"
+          /></span>
+        </ui-setting>
+        <ui-setting title="Heat">
+          <span class="limit"
+            ><label for="w-heat">Highs at or above, {{ degrees() }}</label
+            ><input
               id="w-heat"
               class="input"
               name="heat"
@@ -103,10 +125,14 @@ const fromChoice = (c: Choice): boolean | null => (c === 'AUTO' ? null : c === '
               step="any"
               required
               [(ngModel)]="heat"
-          /></label>
-          <label for="w-wind"
-            >Wind at or above, {{ units === 'IMPERIAL' ? 'mph' : 'km/h'
-            }}<input
+              [disabled]="busy()"
+          /></span>
+        </ui-setting>
+        <ui-setting title="Wind">
+          <span class="limit"
+            ><label for="w-wind"
+              >Wind at or above, {{ units === 'IMPERIAL' ? 'mph' : 'km/h' }}</label
+            ><input
               id="w-wind"
               class="input"
               name="wind"
@@ -114,45 +140,57 @@ const fromChoice = (c: Choice): boolean | null => (c === 'AUTO' ? null : c === '
               step="any"
               required
               [(ngModel)]="wind"
-          /></label>
-        </fieldset>
-        <p class="field-hint">
-          Frost pools in low spots. If your garden runs colder than the forecast, raise the first
-          line by a few degrees.
-        </p>
-        <label class="check"
-          ><input type="checkbox" name="alerts" [(ngModel)]="alerts" [disabled]="busy()" /><span
-            >Put urgent warnings in my inbox<small
-              >Frost, heat, dry soil and photo findings that need action.</small
-            ></span
-          ></label
-        >
-        <div class="actions">
+              [disabled]="busy()"
+          /></span>
+        </ui-setting>
+        <div class="actions save">
           <button type="submit" class="btn btn-primary" [disabled]="busy()">
             {{ busy() ? 'Saving…' : 'Save garden watch' }}
           </button>
         </div>
-        @if (notice()) {
-          <p role="status">{{ notice() }}</p>
-        }
       </form>
     } @else if (!error()) {
       <p role="status" class="caption">Loading garden watch…</p>
     }
     @if (error()) {
-      <p role="alert" class="form-error">{{ error() }}</p>
-      @if (!settings()) {
-        <button type="button" class="btn" (click)="load()">Retry</button>
-      }
+      <p class="field-error" role="alert">
+        {{ error() }}
+        @if (!settings()) {
+          <button type="button" class="btn" (click)="load()">Retry</button>
+        }
+      </p>
     }
   </section>`,
+  styles: `
+    h3 {
+      padding: var(--sp-6) 0 var(--sp-2);
+    }
+    .after {
+      margin: 0;
+      padding: var(--sp-3) 0;
+      border-bottom: 1px solid var(--border-decorative);
+    }
+    .limit {
+      display: flex;
+      align-items: center;
+      gap: var(--sp-3);
+      color: var(--text-muted);
+      font-size: var(--fs-caption);
+    }
+    .limit .input {
+      width: 88px;
+    }
+    .save {
+      padding-top: var(--sp-4);
+    }
+  `,
 })
 export class WatchSettings {
   private readonly gql = inject(GraphQLClient);
+  private readonly toasts = inject(UiToasts);
   private readonly abort = new AbortController();
   readonly settings = signal<Watch['settings'] | null>(null);
   readonly error = signal('');
-  readonly notice = signal('');
   readonly busy = signal(false);
   brief: Choice = 'AUTO';
   photo: Choice = 'AUTO';
@@ -165,6 +203,9 @@ export class WatchSettings {
   constructor() {
     inject(DestroyRef).onDestroy(() => this.abort.abort());
     void this.load();
+  }
+  protected degrees(): string {
+    return this.units === 'IMPERIAL' ? '°F' : '°C';
   }
   protected describe(active: boolean, model: string | null, local: boolean): string {
     if (!active) return 'Currently off.';
@@ -234,7 +275,6 @@ export class WatchSettings {
     }
     this.busy.set(true);
     this.error.set('');
-    this.notice.set('');
     try {
       const r = resultData(
         await this.gql.mutate(
@@ -257,7 +297,7 @@ export class WatchSettings {
       throwProblems(r.problems);
       if (!r.settings) throw new Error('Garden watch settings were not saved.');
       this.apply(r.settings);
-      this.notice.set('Saved.');
+      this.toasts.ok('Garden watch saved.');
     } catch (e) {
       if (!this.abort.signal.aborted)
         this.error.set(message(e, 'Garden watch settings were not saved.'));

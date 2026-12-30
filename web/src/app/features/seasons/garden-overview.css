@@ -4,7 +4,7 @@
 }
 .garden-overview {
   border: 1px solid var(--border-decorative);
-  border-radius: 22px;
+  border-radius: var(--radius-hero);
   padding: 28px;
   background: var(--surface-base);
 }
@@ -16,27 +16,21 @@ header,
   gap: 16px;
   flex-wrap: wrap;
 }
-.eyebrow {
-  font: 10px var(--font-mono);
-  letter-spacing: 0.12em;
-  color: var(--accent);
-  margin: 0 0 10px;
-}
 h2 {
-  font-size: 23px;
+  font-size: var(--fs-h2);
   font-weight: 500;
   margin: 0;
   letter-spacing: -0.03em;
 }
 .garden-total {
   color: var(--text-muted);
-  font-size: 12px;
+  font-size: var(--fs-caption);
 }
 .overview-intro,
 .overview-note,
 .overview-empty {
   color: var(--text-muted);
-  font-size: 12px;
+  font-size: var(--fs-caption);
   line-height: 1.7;
 }
 .overview-intro {
@@ -46,7 +40,7 @@ h2 {
   display: grid;
   grid-template-columns: repeat(12, minmax(0, 1fr));
   border: 1px solid var(--border-decorative);
-  border-radius: 28px;
+  border-radius: var(--radius-pill);
   background: var(--surface-canvas);
   padding: 5px;
   gap: 2px;
@@ -55,7 +49,7 @@ h2 {
   min-width: 0;
   min-height: 108px;
   border: 1px solid transparent;
-  border-radius: 23px;
+  border-radius: var(--radius-hero);
   padding: 12px 3px;
   background: transparent;
   color: var(--text-muted);
@@ -73,13 +67,13 @@ h2 {
   box-shadow: 0 3px 12px color-mix(in srgb, var(--text-primary) 5%, transparent);
 }
 .month-name {
-  font: 11px var(--font-mono);
+  font: var(--fs-caption) var(--font-mono);
 }
 .month-colors {
   display: flex;
   height: 18px;
   overflow: hidden;
-  border-radius: 9px;
+  border-radius: var(--radius-field);
   gap: 2px;
 }
 .month-color {
@@ -94,7 +88,7 @@ h2 {
   flex: 1;
 }
 .month-count {
-  font-size: 13px;
+  font-size: var(--fs-caption);
   font-weight: 600;
 }
 .month-heading {
@@ -102,14 +96,14 @@ h2 {
   gap: 6px 16px;
 }
 h3 {
-  font-size: 17px;
+  font-size: var(--fs-h3);
   font-weight: 600;
   margin: 0;
 }
 h3 span,
 .month-heading p {
   color: var(--text-muted);
-  font-size: 12px;
+  font-size: var(--fs-caption);
   font-weight: 400;
 }
 .month-heading p {
@@ -129,7 +123,7 @@ h3 span,
   color: var(--text-primary);
   font: inherit;
   border: 1px solid var(--border-decorative);
-  border-radius: 14px;
+  border-radius: var(--radius-card);
   padding: 14px;
   background: var(--surface-base);
   cursor: pointer;
@@ -142,7 +136,7 @@ h3 span,
   height: 38px;
   display: grid;
   place-items: center;
-  border-radius: 12px;
+  border-radius: var(--radius-card);
   flex: none;
 }
 .group-copy {
@@ -152,7 +146,7 @@ h3 span,
 .group-copy strong,
 .overview-fact strong {
   display: block;
-  font-size: 13px;
+  font-size: var(--fs-caption);
 }
 .group-copy small {
   display: block;
@@ -160,15 +154,15 @@ h3 span,
   text-overflow: ellipsis;
   overflow: hidden;
   color: var(--text-muted);
-  font-size: 11px;
+  font-size: var(--fs-caption);
   margin-top: 5px;
 }
 .group-count {
-  font: 15px var(--font-mono);
+  font: var(--fs-small) var(--font-mono);
   color: var(--kind-color);
 }
 .overview-note {
-  font-size: 11px;
+  font-size: var(--fs-caption);
   margin: 18px 0 0;
 }
 .overview-empty {
@@ -191,7 +185,7 @@ h3 span,
 .overview-fact span span,
 .overview-fact small {
   display: block;
-  font-size: 12px;
+  font-size: var(--fs-caption);
   line-height: 1.7;
   margin-top: 6px;
 }
@@ -210,11 +204,11 @@ h3 span,
     padding: 20px 14px;
   }
   h2 {
-    font-size: 21px;
+    font-size: var(--fs-h3);
   }
   .garden-tube {
     grid-template-columns: repeat(6, minmax(0, 1fr));
-    border-radius: 23px;
+    border-radius: var(--radius-hero);
     gap: 5px 2px;
   }
   .garden-month {

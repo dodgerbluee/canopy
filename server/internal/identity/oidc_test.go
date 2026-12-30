@@ -167,6 +167,60 @@ func TestOIDCExplicitLinkThenLogin(t *testing.T) {
 		t.Fatal(err)
 	}
 }
+func TestOIDCInviteLetsOneNewPersonInWithoutAutoJoin(t *testing.T) {
+	s, p, admin := oidcFixture(t, false)
+	ctx := context.Background()
+	owner := parseTestID(admin.ID)
+	_, token, err := s.Users.CreateInvite(ctx, owner, owner, "ADMIN")
+	if err != nil {
+		t.Fatal(err)
+	}
+	target, state, browser, err := s.StartInvite(ctx, token)
+	if err != nil {
+		t.Fatal(err)
+	}
+	// Going to the provider does not use the invite up; coming back does.
+	if _, err = s.Users.InviteOffer(ctx, token); err != nil {
+		t.Fatalf("invite spent before sign-in finished: %v", err)
+	}
+	u, sess, linked, err := s.Finish(ctx, state, browser, p.issue(target))
+	if err != nil || linked || u.Role != "ADMIN" || u.InstanceAdmin || u.HasPassword || sess.Token == "" {
+		t.Fatalf("join by invite: %+v %v", u, err)
+	}
+	if _, _, _, err = s.StartInvite(ctx, token); !errors.Is(err, ErrInvite) {
+		t.Fatalf("used invite started again: %v", err)
+	}
+	state, browser, code := beginOIDCTest(t, s, p, owner, pgtype.UUID{}, pgtype.UUID{})
+	if again, _, _, err := s.Finish(ctx, state, browser, code); err != nil || again.ID != u.ID {
+		t.Fatalf("invited person could not sign in again: %+v %v", again, err)
+	}
+}
+func TestOIDCSaveKeepsAnInstanceAdminWithoutAPasswordSignedIn(t *testing.T) {
+	s, p, admin := oidcFixture(t, true)
+	ctx := context.Background()
+	owner := parseTestID(admin.ID)
+	state, browser, code := beginOIDCTest(t, s, p, owner, pgtype.UUID{}, pgtype.UUID{})
+	u, _, _, err := s.Finish(ctx, state, browser, code)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err = s.Users.Pool.Exec(ctx, "UPDATE auth_users SET instance_admin=true WHERE id=$1", u.ID); err != nil {
+		t.Fatal(err)
+	}
+	cfg, err := s.Settings(ctx, owner)
+	if err != nil {
+		t.Fatal(err)
+	}
+	in := OIDCInput{DisplayName: cfg.DisplayName, Issuer: cfg.Issuer, ClientID: cfg.ClientID, Enabled: false, Revision: cfg.Revision}
+	if _, err = s.Save(ctx, owner, parseTestID(u.ID), in); !errors.Is(err, ErrInput) {
+		t.Fatalf("locked themselves out: %v", err)
+	}
+	in.Enabled = true
+	if _, err = s.Save(ctx, owner, parseTestID(u.ID), in); err != nil {
+		t.Fatalf("harmless change refused: %v", err)
+	}
+}
+
 func TestOIDCAutoJoinMemberAndDisabledCannotRejoin(t *testing.T) {
 	s, p, admin := oidcFixture(t, true)
 	ctx := context.Background()

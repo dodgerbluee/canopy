@@ -23,16 +23,12 @@ import type { PlanningEvent } from './planning-events';
     <section class="planning-upcoming card" aria-labelledby="upcoming-plantings-title">
       <div class="integration-heading">
         <div>
-          <p class="kicker">LOOKING AHEAD</p>
           <h2 id="upcoming-plantings-title">Upcoming plantings</h2>
         </div>
         <a class="btn btn-ghost" routerLink="/planning"
-          >Planning <ui-icon name="arrow" [size]="16"
+          >Open <ui-icon name="arrow" [size]="16"
         /></a>
       </div>
-      <p class="caption">
-        Your chosen actions for the next seven days. Garden care stays separate.
-      </p>
       @if (error()) {
         <p class="caption" role="alert">{{ error() }}</p>
         <button class="btn" type="button" (click)="load()">Retry planned actions</button>

@@ -16,6 +16,10 @@ async function signIn(page: import('@playwright/test').Page): Promise<void> {
   await expect(page.getByRole('heading', { level: 1, name: 'Your garden today' })).toBeVisible();
 }
 
+/** One main link per card, so counting them counts the plants. */
+const cards = (page: import('@playwright/test').Page) =>
+  page.getByRole('list', { name: 'Plants' }).locator('li a.card');
+
 test('starter opt-in, keyboard-driven add at mobile size, deep link, edit, archive, restore', async ({
   page,
 }) => {
@@ -28,7 +32,7 @@ test('starter opt-in, keyboard-driven add at mobile size, deep link, edit, archi
   await page.getByRole('button', { name: 'Try the starter collection' }).click();
   await expect(page.getByText('Starter collection added')).toBeVisible();
   await expect(page).toHaveURL(/\/plants$/);
-  await expect(page.getByText('7 shown')).toBeVisible();
+  await expect(cards(page)).toHaveCount(7);
   await expect(page.getByText('Alpine strawberries')).toBeVisible();
   await expect(page.getByText('Thornless blackberries')).toBeVisible();
   await expect(page.getByText('count unknown').first()).toBeVisible(); // groups stay honest
@@ -40,9 +44,9 @@ test('starter opt-in, keyboard-driven add at mobile size, deep link, edit, archi
     .getByRole('link', { name: 'Plants' })
     .click();
   await expect(page).toHaveURL(/\/plants$/);
-  await expect(page.getByText('7 shown')).toBeVisible();
+  await expect(cards(page)).toHaveCount(7);
 
-  await page.getByRole('link', { name: 'Add Plant' }).click();
+  await page.getByRole('link', { name: 'Add plant' }).click();
   await expect(page.getByRole('dialog', { name: 'Add a plant', exact: true })).toBeVisible();
 
   // Dirty cancellation and browser Back preserve the draft until explicit discard.
@@ -62,7 +66,7 @@ test('starter opt-in, keyboard-driven add at mobile size, deep link, edit, archi
   await discard.getByRole('button', { name: 'Discard changes', exact: true }).click();
   await expect(page).toHaveURL(/\/plants$/);
   await expect(page.getByRole('dialog')).toHaveCount(0);
-  await page.getByRole('link', { name: 'Add Plant', exact: true }).click();
+  await page.getByRole('link', { name: 'Add plant', exact: true }).click();
   await expect(entry.getByLabel('Name', { exact: true })).toHaveValue('');
 
   // Keyboard: type name, leave everything optional alone, then Enter submits.
@@ -73,6 +77,7 @@ test('starter opt-in, keyboard-driven add at mobile size, deep link, edit, archi
   const detailUrl = page.url();
   await expect(page.getByRole('heading', { level: 1, name: /Meyer lemon/ })).toBeVisible();
   // unknown cultivar is stated, never guessed:
+  await page.getByRole('tab', { name: 'About' }).click();
   await expect(page.getByText('Cultivar unknown')).toBeVisible();
 
   // ── deep link survives reload ──────────────────────────────────────────
@@ -98,10 +103,7 @@ test('starter opt-in, keyboard-driven add at mobile size, deep link, edit, archi
   await expect(page.getByText('Archived — hidden from the default collection view')).toBeVisible();
 
   await page.goto('/plants');
-  await expect(page.getByText('7 shown')).toBeVisible();
-  // Cards are native <article>-style rows whose main link takes its name from
-  // the plant title, so the count is structural (one main link per card row).
-  await expect(page.getByRole('list', { name: 'Plants' }).locator('li a.card')).toHaveCount(7);
+  await expect(cards(page)).toHaveCount(7);
   // filters live in a dialog and take effect on Apply
   await page.getByRole('button', { name: /^Find & filter/ }).click();
   await page.getByRole('button', { name: 'Archived', exact: true }).click();
@@ -119,19 +121,17 @@ test('starter opt-in, keyboard-driven add at mobile size, deep link, edit, archi
   await page.getByRole('button', { name: /^Find & filter/ }).click();
   await page.getByRole('button', { name: 'Unarchived', exact: true }).click();
   await page.getByRole('button', { name: 'Apply filters' }).click();
-  await expect(page.getByText('8 shown')).toBeVisible();
+  await expect(cards(page)).toHaveCount(8);
 
   // ── today reflects the live garden (no starter card once non-empty) ────
   await page.goto('/');
   await expect(page.getByRole('heading', { level: 1, name: 'Your garden today' })).toBeVisible();
-  await expect(page.getByRole('heading', { name: 'Nothing due today' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: /^(Tell Canopy|Connect your)/ })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Try the starter collection' })).toHaveCount(0);
 
   // ── a11y on the three core screens ─────────────────────────────────────
   await page.goto('/plants');
-  await expect(
-    page.getByRole('heading', { level: 1, name: 'Every plant you keep.' }),
-  ).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: 'Plants' })).toBeVisible();
   await new AxeBuilder({ page }).analyze().then((r) => expect(r.violations).toEqual([]));
   await page.goto(detailUrl);
   await expect(page.getByRole('heading', { level: 1, name: /Meyer lemon/ })).toBeVisible();
@@ -153,12 +153,12 @@ test('move form submits for real: new location + pot via button, second move via
   await page.getByLabel('Name', { exact: true }).fill('Basil');
   await page.getByRole('button', { name: 'Add plant' }).click();
   await expect(page).toHaveURL(/\/plants\/[0-9a-f-]{36}$/);
-  await page.getByRole('tab', { name: 'Details' }).click();
+  await page.getByRole('tab', { name: 'About' }).click();
   await expect(page.getByText('No location set yet.')).toBeVisible();
 
   // ── first location via its save button — pre-fix this reloaded the page ──
   await page
-    .getByRole('tabpanel', { name: 'Details' })
+    .getByRole('tabpanel', { name: 'About' })
     .getByRole('button', { name: 'Set location' })
     .click();
   await expect(page.getByRole('dialog', { name: 'Set location', exact: true })).toBeVisible();
@@ -167,7 +167,7 @@ test('move form submits for real: new location + pot via button, second move via
   await page.getByRole('button', { name: 'Save location' }).click();
   await expect(page.getByText('Location saved')).toBeVisible();
   await expect(
-    page.getByRole('tabpanel', { name: 'Details' }).getByText('Kitchen windowsill'),
+    page.getByRole('tabpanel', { name: 'About' }).getByText('Kitchen windowsill'),
   ).toBeVisible();
   await expect(page.getByText('No location set yet.')).toHaveCount(0);
   await expect(page.getByText('Pot: 5.5 L ·')).toBeVisible();
@@ -178,13 +178,11 @@ test('move form submits for real: new location + pot via button, second move via
   await page.getByLabel('Or add a new location').fill('Pantry shelf');
   await page.getByLabel('Or add a new location').press('Enter');
   await expect(
-    page.getByRole('tabpanel', { name: 'Details' }).getByText('Pantry shelf'),
+    page.getByRole('tabpanel', { name: 'About' }).getByText('Pantry shelf'),
   ).toBeVisible();
-  // hero fact shows the new current context, old one gone from current view
-  await expect(page.getByRole('definition').filter({ hasText: 'Pantry shelf' })).toBeVisible();
-  await expect(page.getByRole('definition').filter({ hasText: 'Kitchen windowsill' })).toHaveCount(
-    0,
-  );
+  // the header shows where it lives now, and only that
+  await expect(page.locator('.hero-line').first()).toContainText('Pantry shelf');
+  await expect(page.locator('.hero-line').first()).not.toContainText('Kitchen windowsill');
   // pot volume carried through the form's prefill, never lost
   await expect(page.getByText('Pot: 5.5 L ·')).toBeVisible();
 });

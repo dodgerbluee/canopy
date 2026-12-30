@@ -1,127 +1,140 @@
-<section class="card agents" id="agents">
-  <header>
-    <p class="eyebrow">YOUR ASSISTANTS, CONNECTED</p>
-    <h2>Agent connections</h2>
-    <p class="caption">
-      Let Hermes, Grok Bot or another MCP assistant work with your garden. Choose what each
-      connection can see and do.
-    </p>
-  </header>
+<section class="settings-section" aria-labelledby="agents-h">
+  <div class="section-head">
+    <div>
+      <h2 id="agents-h">Agent connections</h2>
+      <p class="caption">
+        Let Hermes, Grok Bot or another MCP assistant work with your garden. You choose what each
+        one can see and do.
+      </p>
+    </div>
+    @if (data()) {
+      <button type="button" class="btn btn-primary" (click)="edit()" [disabled]="busy()">
+        Add agent connection
+      </button>
+    }
+  </div>
   @if (error()) {
-    <p role="alert">
-      {{ error() }} <button class="btn" (click)="load()">Retry connections</button>
+    <p class="field-error" role="alert">
+      {{ error() }} <button type="button" class="btn" (click)="load()">Retry connections</button>
     </p>
   }
   @if (notice()) {
-    <p role="status" class="notice">{{ notice() }}</p>
+    <p class="note" role="status">{{ notice() }}</p>
   }
   @if (data(); as settings) {
-    <div class="endpoint">
-      <span class="badge">{{ settings.enabled ? 'MCP enabled' : 'MCP not enabled' }}</span
-      ><code>{{ settings.endpoint }}</code>
-    </div>
-    @if (!settings.enabled) {
-      <p class="caption">
-        The operator must enable the MCP endpoint before an assistant can connect. You can prepare
-        permissions here.
-      </p>
-    }
-    <div class="heading">
-      <h3>Your connections</h3>
-      <button class="btn btn-primary" (click)="edit()" [disabled]="busy()">
-        Add agent connection
-      </button>
-    </div>
+    <ui-setting
+      title="Address for agents"
+      [detail]="
+        settings.enabled
+          ? settings.endpoint
+          : settings.endpoint +
+            ' · Turned off on the server. You can prepare permissions here, but nothing can connect until it is on.'
+      "
+    >
+      <span class="badge" [class.badge-good]="settings.enabled">{{
+        settings.enabled ? 'On' : 'Off'
+      }}</span>
+    </ui-setting>
     @for (g of settings.grants; track g.id) {
-      <article class="grant">
-        <div class="heading">
-          <h4>{{ g.name }}</h4>
-          <span class="badge">{{
-            active(g) ? 'Active' : g.revokedAt ? 'Revoked' : 'Expired'
-          }}</span>
-        </div>
-        <div class="scope-chips">
-          @for (s of g.scopes; track s) {
-            <span class="badge">{{ scopeLabel(s) }}</span>
-          }
-        </div>
-        <p class="caption">
-          {{ g.plantIds.length ? g.plantIds.length + ' selected plants' : 'Whole garden' }} ·
-          Expires {{ date(g.expiresAt) }}
+      <ui-setting [title]="g.name">
+        <span badge class="badge" [class.badge-good]="active(g)">{{
+          active(g) ? 'Active' : g.revokedAt ? 'Revoked' : 'Expired'
+        }}</span>
+        <p detail>
+          {{ g.plantIds.length ? g.plantIds.length + ' selected plants' : 'Whole garden' }} · works
+          until {{ date(g.expiresAt) }}
         </p>
-        <p class="caption">
+        <p detail>May: {{ scopeList(g.scopes) }}</p>
+        <p detail>
           {{
             g.lastUsedAt
               ? 'Last used ' + date(g.lastUsedAt) + (g.lastTool ? ' · ' + g.lastTool : '')
-              : 'Waiting for the first successful agent tool call'
+              : 'Waiting for its first call'
           }}
         </p>
-        <div class="actions">
-          @if (!g.revokedAt) {
-            <button class="btn" (click)="edit(g)" [disabled]="busy()">Edit permissions</button
+        @if (!g.revokedAt) {
+          <div class="actions">
+            <button type="button" class="btn" (click)="edit(g)" [disabled]="busy()">
+              Edit permissions</button
             ><button
+              type="button"
               class="btn"
               (click)="formError.set(''); credentialAction.set({ grant: g, revoke: false })"
               [disabled]="busy() || !active(g)"
             >
               Rotate token</button
             ><button
+              type="button"
               class="btn"
               (click)="formError.set(''); credentialAction.set({ grant: g, revoke: true })"
               [disabled]="busy()"
             >
               Revoke
             </button>
-          }
-        </div>
-      </article>
+          </div>
+        }
+      </ui-setting>
     } @empty {
       <p class="caption">
-        Start with read access. Add watering and rain logging when you are ready.
+        None yet. Start with read access, and add watering and rain logging when you are ready.
       </p>
     }
     <details>
       <summary>Connect Hermes or Grok Bot</summary>
-      <div class="setup">
-        <p class="caption">
-          Hermes configuration. Set CANOPY_AGENT_TOKEN in your agent’s secret environment. The token
-          is never included in this example.
+      <div>
+        <p>
+          For Hermes, use this configuration and put the token in your agent’s secret environment as
+          CANOPY_AGENT_TOKEN. The example never contains it.
         </p>
-        <pre>{{ snippet() }}</pre>
-        <p class="caption">
-          For Grok Bot, add this MCP URL as a custom connection and provide its dedicated token
-          through the supported secret configuration. A cloud agent needs a reachable HTTPS URL;
-          localhost refers to the agent’s own machine.
+        <pre class="code">{{ snippet() }}</pre>
+        <p>
+          For Grok Bot, add this address as a custom connection and give it its own token through
+          the supported secret setting. An agent in the cloud needs an HTTPS address it can reach;
+          localhost means the agent’s own machine.
         </p>
-        <p class="caption">
-          A connection is confirmed when its first successful tool call appears above. The Strata
-          model connection uses separate credentials.
+        <p>
+          It works once its first call shows up above. Its token is separate from the keys under AI.
         </p>
       </div>
     </details>
-    <div class="heading">
-      <h3>Agent change requests</h3>
-      <button class="btn" (click)="load()" [disabled]="busy()">Refresh activity</button>
+  } @else if (!error()) {
+    <p class="caption" role="status">Loading agent connections…</p>
+  }
+</section>
+@if (data(); as settings) {
+  <section class="settings-section" aria-labelledby="proposals-h">
+    <div class="section-head">
+      <div>
+        <h2 id="proposals-h">Agent change requests</h2>
+        <p class="caption">
+          Agents log watering, rain and observations directly if you allow it. Changes to what you
+          already recorded wait here. Latest 100.
+        </p>
+      </div>
+      <button type="button" class="btn" (click)="load()" [disabled]="busy()">
+        Refresh activity
+      </button>
     </div>
-    <p class="caption">
-      Latest 100 proposals. Watering, rain and observations can be logged directly with permission.
-      Changes to existing records are reviewed here.
-    </p>
     @for (a of settings.actions; track a.id) {
-      <article class="proposal">
-        <div>
-          <strong>{{ a.tool.replaceAll('_', ' ') }}</strong>
-          <p class="caption">{{ a.grantName }} · {{ date(a.createdAt) }} · {{ a.state }}</p>
-        </div>
-        <button class="btn" (click)="formError.set(''); review.set(a)" [disabled]="busy()">
+      <ui-setting
+        [title]="a.tool.replaceAll('_', ' ')"
+        [detail]="a.grantName + ' · ' + date(a.createdAt)"
+      >
+        <span badge class="badge">{{ stateLabel(a.state) }}</span>
+        <button
+          type="button"
+          class="btn"
+          (click)="formError.set(''); review.set(a)"
+          [disabled]="busy()"
+        >
           {{ a.state === 'PENDING' ? 'Review change' : 'View request' }}
         </button>
-      </article>
+      </ui-setting>
     } @empty {
       <p class="caption">No agent changes awaiting review.</p>
     }
-  }
-</section>
+  </section>
+}
 <ui-entry-dialog
   #entry
   [open]="open()"
@@ -130,7 +143,7 @@
   [busy]="busy()"
   (dismissed)="open.set(false)"
 >
-  <form class="agent-form" (ngSubmit)="save()">
+  <form class="form" (ngSubmit)="save()">
     <fieldset [disabled]="busy()">
       <label for="agent-name"
         >Connection name<input
@@ -150,7 +163,7 @@
           type="datetime-local"
           required
       /></label>
-      <p class="caption">
+      <p class="field-hint">
         Choose an expiry within 90 days. Revoking or rotating a token immediately stops calls using
         that token.
       </p>
@@ -158,7 +171,7 @@
         <button class="btn" type="button" (click)="preset(false)">Read-only preset</button
         ><button class="btn" type="button" (click)="preset(true)">Garden logging preset</button>
       </div>
-      <div class="permissions">
+      <div class="form-row">
         @for (scope of data()?.scopeOptions ?? []; track scope) {
           <label class="check"
             ><input
@@ -186,7 +199,7 @@
       }
     </fieldset>
     @if (formError()) {
-      <p role="alert" class="form-error">{{ formError() }}</p>
+      <p class="field-error" role="alert">{{ formError() }}</p>
     }
     <div class="form-actions">
       <button class="btn" type="button" (click)="entry.requestClose()" [disabled]="busy()">
@@ -203,7 +216,7 @@
   description="Only these plants and their related records will be available."
   [dirty]="false"
   (dismissed)="picker.set(false)"
-  ><div class="agent-form">
+  ><div class="form">
     <label for="agent-plant-search"
       >Find a plant<input
         id="agent-plant-search"
@@ -232,7 +245,7 @@
   description="Shown once. Store it in the agent’s secret environment. Rotate the token if you lose it."
   [dirty]="false"
   (dismissed)="closeReveal()"
-  ><div class="agent-form">
+  ><div class="form">
     <label for="agent-token"
       >Agent token<input
         id="agent-token"
@@ -258,24 +271,25 @@
     </div>
   </div></ui-entry-dialog
 >
-<ui-entry-dialog
+<ui-confirm
   [open]="!!credentialAction()"
-  [title]="credentialAction()?.revoke ? 'Revoke agent access?' : 'Rotate agent token?'"
-  description="The current token will stop working. Rotation shows a replacement token once; update the agent’s secret environment."
+  [title]="
+    credentialAction()?.revoke
+      ? 'Revoke access for ' + credentialAction()?.grant?.name + '?'
+      : 'Rotate the token for ' + credentialAction()?.grant?.name + '?'
+  "
+  [description]="
+    credentialAction()?.revoke
+      ? 'Its token stops working right away.'
+      : 'The current token stops working. The new one is shown once, for you to put in the agent’s secret environment.'
+  "
+  [action]="credentialAction()?.revoke ? 'Revoke access' : 'Rotate token'"
+  [danger]="!!credentialAction()?.revoke"
   [busy]="busy()"
-  [dirty]="false"
+  [error]="formError()"
+  (confirmed)="changeCredential()"
   (dismissed)="credentialAction.set(null)"
-  ><p>{{ credentialAction()?.grant?.name }}</p>
-  @if (formError()) {
-    <p role="alert">{{ formError() }}</p>
-  }
-  <div class="form-actions">
-    <button class="btn" [disabled]="busy()" (click)="credentialAction.set(null)">Cancel</button
-    ><button class="btn btn-primary" [disabled]="busy()" (click)="changeCredential()">
-      {{ credentialAction()?.revoke ? 'Revoke access' : 'Rotate token' }}
-    </button>
-  </div></ui-entry-dialog
->
+/>
 <ui-entry-dialog
   [open]="!!review()"
   title="Review agent request"
@@ -285,14 +299,14 @@
   (dismissed)="review.set(null)"
 >
   @if (review(); as action) {
-    <div class="agent-form">
+    <div class="form">
       <p>{{ action.grantName }} · {{ action.tool.replaceAll('_', ' ') }}</p>
       <h3>Current record at request time</h3>
-      <pre>{{ pretty(action.before) }}</pre>
+      <pre class="code">{{ pretty(action.before) }}</pre>
       <h3>Requested changes</h3>
-      <pre>{{ pretty(action.input) }}</pre>
+      <pre class="code">{{ pretty(action.input) }}</pre>
       @if (formError()) {
-        <p role="alert" class="form-error">{{ formError() }}</p>
+        <p class="field-error" role="alert">{{ formError() }}</p>
       }
       <div class="form-actions">
         <button class="btn" [disabled]="busy()" (click)="review.set(null)">Close</button>

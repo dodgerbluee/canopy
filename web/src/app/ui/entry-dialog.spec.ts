@@ -1,6 +1,6 @@
-import { Component, ElementRef, signal, viewChild } from "@angular/core";
-import { TestBed } from "@angular/core/testing";
-import { UiEntryDialog, UiEntryRegistry } from "./entry-dialog";
+import { Component, ElementRef, signal, viewChild } from '@angular/core';
+import { TestBed } from '@angular/core/testing';
+import { UiEntryDialog, UiEntryRegistry } from './entry-dialog';
 
 @Component({
   imports: [UiEntryDialog],
@@ -25,9 +25,7 @@ import { UiEntryDialog, UiEntryRegistry } from "./entry-dialog";
         </select>
       </div>
       <div class="form-actions">
-        <button type="button" class="btn" (click)="entry.requestClose()">
-          Cancel
-        </button>
+        <button type="button" class="btn" (click)="entry.requestClose()">Cancel</button>
         <button type="button" class="btn btn-primary">Save</button>
       </div>
     </ui-entry-dialog>
@@ -35,13 +33,12 @@ import { UiEntryDialog, UiEntryRegistry } from "./entry-dialog";
 })
 class Host {
   isOpen = signal(false);
-  title = signal("Add plant");
+  title = signal('Add plant');
   busy = signal(false);
   dirty = signal<boolean | undefined>(undefined);
   dismissed = 0;
-  readonly entry = viewChild.required<UiEntryDialog>("entry");
-  readonly triggerEl =
-    viewChild.required<ElementRef<HTMLButtonElement>>("trigger");
+  readonly entry = viewChild.required<UiEntryDialog>('entry');
+  readonly triggerEl = viewChild.required<ElementRef<HTMLButtonElement>>('trigger');
   trigger(): HTMLButtonElement {
     return this.triggerEl().nativeElement;
   }
@@ -61,8 +58,8 @@ class Host {
 class TwoHost {
   openA = signal(false);
   openB = signal(false);
-  readonly a = viewChild.required<UiEntryDialog>("a");
-  readonly b = viewChild.required<UiEntryDialog>("b");
+  readonly a = viewChild.required<UiEntryDialog>('a');
+  readonly b = viewChild.required<UiEntryDialog>('b');
 }
 
 /** zoneless: effects/overlays tick on the app scheduler (microtask) */
@@ -71,14 +68,12 @@ async function settle(): Promise<void> {
 }
 
 function panels(): HTMLElement[] {
-  return Array.from(document.querySelectorAll<HTMLElement>(".dialog-panel"));
+  return Array.from(document.querySelectorAll<HTMLElement>('.dialog-panel'));
 }
 
 function panelTitle(panel: HTMLElement): string | undefined {
-  const id = panel.getAttribute("aria-labelledby");
-  return id
-    ? (document.getElementById(id)?.textContent ?? undefined)
-    : undefined;
+  const id = panel.getAttribute('aria-labelledby');
+  return id ? (document.getElementById(id)?.textContent ?? undefined) : undefined;
 }
 
 /** CDK stacks nested overlays, so panel order is not the open order; locate a
@@ -89,30 +84,23 @@ function panelByTitle(title: string): HTMLElement {
     // diagnostic only: what the overlay container actually holds at the moment
     // the lookup fails, so a non-rendered panel is distinguishable from a
     // mislabelled one
-    const diag = JSON.stringify(
-      panels().map((p) => ({ title: panelTitle(p), html: p.outerHTML })),
-    );
+    const diag = JSON.stringify(panels().map((p) => ({ title: panelTitle(p), html: p.outerHTML })));
     throw new Error(`no dialog panel titled "${title}" panels=${diag}`);
   }
   return panel;
 }
 
 function escape(el: HTMLElement): void {
-  el.dispatchEvent(
-    new KeyboardEvent("keydown", { key: "Escape", bubbles: true }),
-  );
+  el.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
 }
 
 function type(el: HTMLElement, value: string): void {
   (el as HTMLInputElement).value = value;
-  el.dispatchEvent(new Event("input", { bubbles: true }));
+  el.dispatchEvent(new Event('input', { bubbles: true }));
 }
 
-function buttonByText(
-  panel: HTMLElement,
-  label: string,
-): HTMLButtonElement | undefined {
-  return Array.from(panel.querySelectorAll<HTMLButtonElement>("button")).find(
+function buttonByText(panel: HTMLElement, label: string): HTMLButtonElement | undefined {
+  return Array.from(panel.querySelectorAll<HTMLButtonElement>('button')).find(
     (b) => b.textContent?.trim() === label,
   );
 }
@@ -134,8 +122,8 @@ async function openHost(
   await fixture.whenStable();
 }
 
-describe("UiEntryDialog", () => {
-  afterEach(() => (document.body.innerHTML = ""));
+describe('UiEntryDialog', () => {
+  afterEach(() => (document.body.innerHTML = ''));
 
   async function setup(): Promise<{
     fixture: ReturnType<typeof createHost>;
@@ -150,7 +138,7 @@ describe("UiEntryDialog", () => {
     return TestBed.createComponent(Host);
   }
 
-  it("opens declaratively, projects content into .entry-form, disposes without dismissed", async () => {
+  it('opens declaratively, projects content into .entry-form, disposes without dismissed', async () => {
     const { fixture, host } = await setup();
     expect(panels().length).toBe(0);
     await openHost(host, fixture);
@@ -160,13 +148,11 @@ describe("UiEntryDialog", () => {
     expect(TestBed.inject(UiEntryRegistry).size).toBe(1);
     expect(panels().length).toBe(1);
     const panel = panels()[0];
-    expect(panelTitle(panel)).toBe("Add plant");
-    expect(panel.getAttribute("aria-describedby")).not.toBeNull();
+    expect(panelTitle(panel)).toBe('Add plant');
+    expect(panel.getAttribute('aria-describedby')).not.toBeNull();
     // consumer content projected inside the shared wrapper — native select kept
-    expect(panel.querySelector(".entry-form #nick")).not.toBeNull();
-    expect(
-      panel.querySelector(".entry-form select.input#light"),
-    ).not.toBeNull();
+    expect(panel.querySelector('.entry-form #nick')).not.toBeNull();
+    expect(panel.querySelector('.entry-form select.input#light')).not.toBeNull();
     host.isOpen.set(false);
     fixture.changeDetectorRef.markForCheck();
     fixture.detectChanges();
@@ -175,59 +161,57 @@ describe("UiEntryDialog", () => {
     expect(host.dismissed).toBe(0);
   });
 
-  it("dirty dismissal asks Keep editing / Discard and preserves the draft + focus", async () => {
+  it('dirty dismissal asks Keep editing / Discard and preserves the draft + focus', async () => {
     const { fixture, host } = await setup();
     await openHost(host, fixture);
-    const nick = panels()[0].querySelector("#nick") as HTMLInputElement;
+    const nick = panels()[0].querySelector('#nick') as HTMLInputElement;
     nick.focus();
-    type(nick, "Monstera");
+    type(nick, 'Monstera');
     escape(panels()[0]);
     await settle();
     expect(panels().length).toBe(2);
     const confirm = panels()[1];
-    expect(panelTitle(confirm)).toBe("Discard changes?");
-    buttonByText(confirm, "Keep editing")!.click();
+    expect(panelTitle(confirm)).toBe('Discard changes?');
+    buttonByText(confirm, 'Keep editing')!.click();
     await settle();
     expect(panels().length).toBe(1);
-    expect((panels()[0].querySelector("#nick") as HTMLInputElement).value).toBe(
-      "Monstera",
-    );
+    expect((panels()[0].querySelector('#nick') as HTMLInputElement).value).toBe('Monstera');
     expect(document.activeElement).toBe(nick); // focus back inside the draft
     expect(host.dismissed).toBe(0);
   });
 
-  it("Discard changes closes both dialogs and emits dismissed exactly once", async () => {
+  it('Discard changes closes both dialogs and emits dismissed exactly once', async () => {
     const { fixture, host } = await setup();
     await openHost(host, fixture);
-    type(panels()[0].querySelector("#nick") as HTMLInputElement, "Monstera");
+    type(panels()[0].querySelector('#nick') as HTMLInputElement, 'Monstera');
     escape(panels()[0]);
     await settle();
-    buttonByText(panels()[1], "Discard changes")!.click();
+    buttonByText(panels()[1], 'Discard changes')!.click();
     await settle();
     expect(panels().length).toBe(0);
     expect(host.dismissed).toBe(1);
   });
 
-  it("Cancel routes through the same dirty guard instead of closing", async () => {
+  it('Cancel routes through the same dirty guard instead of closing', async () => {
     const { fixture, host } = await setup();
     await openHost(host, fixture);
-    type(panels()[0].querySelector("#nick") as HTMLInputElement, "Monstera");
-    buttonByText(panels()[0], "Cancel")!.click();
+    type(panels()[0].querySelector('#nick') as HTMLInputElement, 'Monstera');
+    buttonByText(panels()[0], 'Cancel')!.click();
     await settle();
     expect(panels().length).toBe(2); // confirmation, not a closed draft
     expect(host.dismissed).toBe(0);
   });
 
-  it("busy blocks every user dismissal and makes canLeave false", async () => {
+  it('busy blocks every user dismissal and makes canLeave false', async () => {
     const { fixture, host } = await setup();
     await openHost(host, fixture);
-    type(panels()[0].querySelector("#nick") as HTMLInputElement, "Monstera");
+    type(panels()[0].querySelector('#nick') as HTMLInputElement, 'Monstera');
     host.busy.set(true);
     fixture.changeDetectorRef.markForCheck();
     fixture.detectChanges();
     escape(panels()[0]);
-    panels()[0].querySelector<HTMLButtonElement>(".dialog-close")!.click();
-    buttonByText(panels()[0], "Cancel")!.click();
+    panels()[0].querySelector<HTMLButtonElement>('.dialog-close')!.click();
+    buttonByText(panels()[0], 'Cancel')!.click();
     await settle();
     expect(panels().length).toBe(1); // no confirmation, draft intact
     await expect(host.entry().canLeave()).resolves.toBe(false);
@@ -240,14 +224,14 @@ describe("UiEntryDialog", () => {
     expect(panels().length).toBe(0);
   });
 
-  it("explicit dirty overrides auto tracking; markPristine approves leave until the next edit", async () => {
+  it('explicit dirty overrides auto tracking; markPristine approves leave until the next edit', async () => {
     const { fixture, host } = await setup();
     host.dirty.set(true); // e.g. ReactiveForms status binding
     await openHost(host, fixture);
     const leaving = host.entry().canLeave();
     await settle();
     expect(panels().length).toBe(2); // external dirty → confirmation
-    buttonByText(panels()[1], "Keep editing")!.click();
+    buttonByText(panels()[1], 'Keep editing')!.click();
     expect(await leaving).toBe(false);
     await settle();
     // successful save: approval wins even while the binding still says dirty
@@ -255,18 +239,18 @@ describe("UiEntryDialog", () => {
     await expect(host.entry().canLeave()).resolves.toBe(true);
     expect(panels().length).toBe(1);
     // next user edit cancels the approval and re-dirties
-    type(panels()[0].querySelector("#nick") as HTMLInputElement, "More text");
+    type(panels()[0].querySelector('#nick') as HTMLInputElement, 'More text');
     const again = host.entry().canLeave();
     await settle();
     expect(panels().length).toBe(2);
-    buttonByText(panels()[1], "Keep editing")!.click();
+    buttonByText(panels()[1], 'Keep editing')!.click();
     expect(await again).toBe(false);
   });
 
-  it("markPristine while busy approves canLeave; busy still blocks dismissal", async () => {
+  it('markPristine while busy approves canLeave; busy still blocks dismissal', async () => {
     const { fixture, host } = await setup();
     await openHost(host, fixture);
-    type(panels()[0].querySelector("#nick") as HTMLInputElement, "Monstera");
+    type(panels()[0].querySelector('#nick') as HTMLInputElement, 'Monstera');
     host.busy.set(true);
     fixture.changeDetectorRef.markForCheck();
     fixture.detectChanges();
@@ -274,7 +258,7 @@ describe("UiEntryDialog", () => {
     // save in flight, no approval yet: canLeave false, dismissal blocked
     await expect(host.entry().canLeave()).resolves.toBe(false);
     escape(panels()[0]);
-    buttonByText(panels()[0], "Cancel")!.click();
+    buttonByText(panels()[0], 'Cancel')!.click();
     await settle();
     expect(panels().length).toBe(1);
     expect(host.dismissed).toBe(0);
@@ -282,7 +266,7 @@ describe("UiEntryDialog", () => {
     host.entry().markPristine();
     await expect(host.entry().canLeave()).resolves.toBe(true);
     escape(panels()[0]);
-    buttonByText(panels()[0], "Cancel")!.click();
+    buttonByText(panels()[0], 'Cancel')!.click();
     await settle();
     expect(panels().length).toBe(1);
     expect(host.dismissed).toBe(0);
@@ -290,7 +274,7 @@ describe("UiEntryDialog", () => {
     host.entry().markPristine();
     await expect(host.entry().canLeave()).resolves.toBe(true);
     // a new edit clears the save approval even while busy
-    type(panels()[0].querySelector("#nick") as HTMLInputElement, "More text");
+    type(panels()[0].querySelector('#nick') as HTMLInputElement, 'More text');
     await expect(host.entry().canLeave()).resolves.toBe(false);
     // markDirty clears it too
     host.entry().markPristine();
@@ -319,29 +303,27 @@ describe("UiEntryDialog", () => {
     expect(host.dismissed).toBe(0);
   });
 
-  it("title/busy/dirty updates never reopen the portal or lose form state", async () => {
+  it('title/busy/dirty updates never reopen the portal or lose form state', async () => {
     const { fixture, host } = await setup();
     await openHost(host, fixture);
     const panel = panels()[0];
-    type(panel.querySelector("#nick") as HTMLInputElement, "Monstera");
-    host.title.set("Saving plant");
+    type(panel.querySelector('#nick') as HTMLInputElement, 'Monstera');
+    host.title.set('Saving plant');
     host.busy.set(true);
     host.dirty.set(true);
     fixture.changeDetectorRef.markForCheck();
     fixture.detectChanges();
     await settle();
     expect(panels()[0]).toBe(panel); // same portal, not re-created
-    expect((panel.querySelector("#nick") as HTMLInputElement).value).toBe(
-      "Monstera",
-    );
-    expect(panelTitle(panel)).toBe("Saving plant"); // header updated reactively
+    expect((panel.querySelector('#nick') as HTMLInputElement).value).toBe('Monstera');
+    expect(panelTitle(panel)).toBe('Saving plant'); // header updated reactively
   });
 
-  it("programmatic close after save disposes and restores focus to the connected trigger", async () => {
+  it('programmatic close after save disposes and restores focus to the connected trigger', async () => {
     const { fixture, host } = await setup();
     host.trigger().focus();
     await openHost(host, fixture);
-    type(panels()[0].querySelector("#nick") as HTMLInputElement, "Monstera");
+    type(panels()[0].querySelector('#nick') as HTMLInputElement, 'Monstera');
     host.entry().markPristine();
     host.isOpen.set(false);
     fixture.changeDetectorRef.markForCheck();
@@ -354,10 +336,10 @@ describe("UiEntryDialog", () => {
   });
 });
 
-describe("UiEntryRegistry", () => {
-  afterEach(() => (document.body.innerHTML = ""));
+describe('UiEntryRegistry', () => {
+  afterEach(() => (document.body.innerHTML = ''));
 
-  it("checks open entries topmost-first and stops at the first refusal", async () => {
+  it('checks open entries topmost-first and stops at the first refusal', async () => {
     const fixture = TestBed.createComponent(TwoHost);
     fixture.detectChanges();
     const host = fixture.componentInstance;
@@ -377,7 +359,7 @@ describe("UiEntryRegistry", () => {
     // the app scheduler; a fixed settle can query before that panel renders
     await fixture.whenStable();
     expect(panels().length).toBe(3); // B clean, A refuses with a confirmation
-    buttonByText(panelByTitle("Discard changes?"), "Keep editing")!.click();
+    buttonByText(panelByTitle('Discard changes?'), 'Keep editing')!.click();
     expect(await decision).toBe(false);
     await settle();
     expect(panels().length).toBe(2); // both drafts preserved
@@ -390,14 +372,50 @@ describe("UiEntryRegistry", () => {
   });
 });
 
-describe("entry dialog field focus", () => {
- it("restores focus within its own projected form and safely ignores a closed dialog", async () => {
-  TestBed.configureTestingModule({imports:[Host]});
-  const fixture=TestBed.createComponent(Host),host=fixture.componentInstance;
-  fixture.detectChanges();await openHost(host,fixture);
-  const field=panels()[0].querySelector<HTMLInputElement>("#nick")!;
-  host.trigger().focus();host.entry().focusFirstField();expect(document.activeElement).toBe(field);
-  host.isOpen.set(false);fixture.detectChanges();await fixture.whenStable();host.entry().focusFirstField();
-  fixture.destroy();
- });
+describe('entry dialog field focus', () => {
+  it('restores focus within its own projected form and safely ignores a closed dialog', async () => {
+    TestBed.configureTestingModule({ imports: [Host] });
+    const fixture = TestBed.createComponent(Host),
+      host = fixture.componentInstance;
+    fixture.detectChanges();
+    await openHost(host, fixture);
+    const field = panels()[0].querySelector<HTMLInputElement>('#nick')!;
+    host.trigger().focus();
+    host.entry().focusFirstField();
+    expect(document.activeElement).toBe(field);
+    host.isOpen.set(false);
+    fixture.detectChanges();
+    await fixture.whenStable();
+    host.entry().focusFirstField();
+    fixture.destroy();
+  });
+
+  it('goes to the error after a failed save, else back to where the person was', async () => {
+    TestBed.configureTestingModule({ imports: [Host] });
+    const fixture = TestBed.createComponent(Host);
+    const host = fixture.componentInstance;
+    fixture.detectChanges();
+    await openHost(host, fixture);
+    const save = buttonByText(panels()[0], 'Save')!;
+    const attempt = async () => {
+      save.focus();
+      host.busy.set(true);
+      fixture.detectChanges();
+      save.blur(); // what disabling the button does in a browser
+      host.busy.set(false);
+      fixture.detectChanges();
+      await settle();
+    };
+    await attempt();
+    expect(document.activeElement).toBe(save);
+    const alert = document.createElement('p');
+    alert.setAttribute('role', 'alert');
+    alert.textContent = 'Not saved';
+    panels()[0].querySelector('.entry-form')!.append(alert);
+    await attempt();
+    expect(document.activeElement).toBe(alert);
+    host.isOpen.set(false);
+    fixture.detectChanges();
+    fixture.destroy();
+  });
 });

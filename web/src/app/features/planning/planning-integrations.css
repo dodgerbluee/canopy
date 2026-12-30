@@ -33,7 +33,7 @@
 }
 .integration-action small,
 .integration-action time {
-  font-size: 12px;
+  font-size: var(--fs-caption);
   color: var(--text-muted);
 }
 .planning-overlay-toggle {
@@ -46,9 +46,10 @@
 }
 .year-plantings {
   margin: 24px 0;
-  padding: 16px 20px;
-  border: 1px dashed var(--border);
-  border-radius: 16px;
+  padding: var(--sp-3) var(--sp-4);
+  border: 1px solid var(--border-decorative);
+  border-radius: var(--radius-card);
+  background: var(--surface-base);
 }
 .planned-year-axis,
 .planned-year-row {
@@ -64,7 +65,7 @@
   gap: 2px;
 }
 .planned-year-axis {
-  font-size: 12px;
+  font-size: var(--fs-caption);
   color: var(--text-muted);
   margin-top: 16px;
 }
@@ -83,7 +84,7 @@
   overflow-wrap: anywhere;
 }
 .planned-year-row small {
-  font-size: 12px;
+  font-size: var(--fs-caption);
   color: var(--text-muted);
   margin-top: 4px;
 }
@@ -91,7 +92,7 @@
   height: 22px;
   border: 1px dashed var(--accent);
   background: color-mix(in srgb, var(--accent) 12%, transparent);
-  border-radius: 12px;
+  border-radius: var(--radius-card);
 }
 .planning-overlay-toggle input {
   width: 18px;

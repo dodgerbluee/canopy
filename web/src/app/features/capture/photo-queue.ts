@@ -9,6 +9,7 @@ import {
   output,
   signal,
 } from '@angular/core';
+import { unanswered } from '../../core/graphql/unanswered';
 import {
   AttachPhotoDocument,
   PlantsDocument,
@@ -167,7 +168,7 @@ let uid = 0;
                   aria-valuemin="0"
                   aria-valuemax="100"
                   [attr.aria-label]="'Upload progress for ' + f.name"
-                  style="height:8px; border-radius:99px; background:var(--surface-canvas); border:1px solid var(--border); margin:var(--sp-2) 0"
+                  style="height:8px; border-radius: var(--radius-pill); background:var(--surface-canvas); border:1px solid var(--border); margin:var(--sp-2) 0"
                 >
                   <div
                     [style.width.%]="f.pct"
@@ -228,7 +229,7 @@ let uid = 0;
                     [value]="f.time"
                     (change)="f.time = $any($event.target).value; touch()"
                   />
-                  <label class="chip chip-check">
+                  <label class="chip">
                     <input
                       type="checkbox"
                       [checked]="f.isCover"
@@ -290,15 +291,6 @@ let uid = 0;
       }
       .quiet-upload progress {
         width: 100%;
-        accent-color: var(--accent);
-      }
-      .chip-check {
-        display: inline-flex;
-        gap: var(--sp-2);
-        align-items: center;
-        cursor: pointer;
-      }
-      .chip-check input {
         accent-color: var(--accent);
       }
     `,
@@ -513,6 +505,10 @@ export class PhotoQueue implements OnInit, OnDestroy {
         item,
         'Could not reach the server; the photo is still processing server-side.',
       );
+    const silent = unanswered(res, 'attachPhoto');
+    if (silent) {
+      return this.fail(item, silent);
+    }
     const problems = (res.data?.attachPhoto?.problems ?? []) as MediaProblem[];
     if (problems.length > 0) return this.fail(item, problems[0].message);
     item.state = 'attached';

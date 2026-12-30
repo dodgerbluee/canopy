@@ -1,21 +1,29 @@
-<section class="page-head">
-  <div class="page-head-main">
-    <p class="eyebrow">Notifications</p>
-    <h1 class="editorial">Inbox</h1>
-    <p class="caption">
-      Reminders to act on and AI suggestions to review. Your recorded garden history lives in
-      Journal.
-    </p>
+<header class="page-head">
+  <div>
+    <h1>Inbox</h1>
+    <p class="purpose">Reminders Canopy has sent you.</p>
   </div>
-  <div class="row wrap">
+  <div class="page-actions">
     @if (unreadShown() > 0) {
       <span class="badge num" aria-live="polite">{{ unreadShown() }} unread</span>
     }
-    <button type="button" class="btn" [attr.aria-pressed]="unreadOnly()" (click)="toggleFilter()">
-      {{ unreadOnly() ? 'Showing unread' : 'Showing all' }}
-    </button>
+    <div class="segmented" role="group" aria-label="Which reminders to show">
+      <button
+        type="button"
+        [attr.aria-pressed]="!unreadOnly()"
+        (click)="unreadOnly() && toggleFilter()"
+      >
+        All</button
+      ><button
+        type="button"
+        [attr.aria-pressed]="unreadOnly()"
+        (click)="unreadOnly() || toggleFilter()"
+      >
+        Unread
+      </button>
+    </div>
   </div>
-</section>
+</header>
 
 @if (store.error()) {
   <section class="card" role="alert" aria-labelledby="ib-err" style="max-width: 640px">
@@ -61,12 +69,7 @@
             <div class="row wrap notice-actions">
               <a class="btn" [routerLink]="target(n).link">{{ target(n).label }}</a>
               @if (!n.readAt) {
-                <button
-                  type="button"
-                  class="btn btn-primary"
-                  [disabled]="busy()"
-                  (click)="markRead(n)"
-                >
+                <button type="button" class="btn" [disabled]="busy()" (click)="markRead(n)">
                   Mark as read
                 </button>
               } @else {

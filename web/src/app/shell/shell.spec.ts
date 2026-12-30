@@ -3,9 +3,11 @@ import { Component } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { Router, Routes, provideRouter } from '@angular/router';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { OWNER, signInAs } from '../core/auth/testing';
 import { SessionService } from '../core/auth/session';
 import { UiTheme } from '../ui/theme';
-import { AppShell, routeLabelFor } from './shell';
+import { GardenAssistant } from '../features/assistant/garden-assistant';
+import { AppShell, sectionFor } from './shell';
 
 // jsdom has no matchMedia; UiTheme reads the system preference at construction.
 function stubMatchMedia(matches = false): void {
@@ -71,73 +73,6 @@ describe('AppShell', () => {
     expect(root.querySelector('nav[aria-label="Primary mobile"]')).toBeTruthy();
   });
 
-  it('marks unshipped features disabled instead of routing to blanks', () => {
-    const root = render().nativeElement as HTMLElement;
-    const disabled = root.querySelectorAll('nav[aria-label="Primary"] a[aria-disabled="true"]');
-    expect(disabled.length).toBe(0); // Journal shipped with T19 — nothing left unshipped in R1 nav
-    const plants = [...root.querySelectorAll('nav[aria-label="Primary"] a')].find((a) =>
-      a.textContent?.includes('Plants'),
-    );
-    expect(plants?.getAttribute('href')).toBe('/plants'); // shipped with T10
-    const journal = [...root.querySelectorAll('nav[aria-label="Primary"] a')].find((a) =>
-      a.textContent?.includes('Journal'),
-    );
-    expect(journal?.getAttribute('href')).toBe('/journal'); // shipped with T19
-    const purchases = [...root.querySelectorAll('nav[aria-label="Primary"] a')].find((a) =>
-      a.textContent?.includes('Purchases'),
-    );
-    expect(purchases?.getAttribute('href')).toBe('/purchases'); // shipped with T12
-  });
-
-  it('opens the plant collection from Your garden while Settings remains its own destination', () => {
-    const root = render().nativeElement as HTMLElement;
-    expect(root.querySelector('a.workspace')?.getAttribute('href')).toBe('/plants');
-    const settings = [...root.querySelectorAll('nav[aria-label="Primary"] a')].find((a) =>
-      a.textContent?.includes('Settings'),
-    );
-    expect(settings?.getAttribute('href')).toBe('/settings');
-  });
-
-  it('links Settings and Overview as real anchors for keyboard and deep links', () => {
-    const root = render().nativeElement as HTMLElement;
-    const settings = [...root.querySelectorAll('a')].find((a) =>
-      a.textContent?.includes('Settings'),
-    );
-    expect(settings?.getAttribute('href')).toBe('/settings');
-  });
-
-  it('sign out clears the session and lands on /login', async () => {
-    const fetchMock = vi.fn().mockResolvedValue(new Response('', { status: 200 }));
-    vi.stubGlobal('fetch', fetchMock);
-    const navigate = vi.spyOn(router, 'navigateByUrl').mockResolvedValue(true);
-    const fixture = render();
-    await fixture.componentInstance['signOut']();
-    expect(session.state()).toBe('anon');
-    expect(navigate).toHaveBeenCalledWith('/login');
-    vi.unstubAllGlobals();
-  });
-
-  it('keeps desktop destinations reachable without promoting mobile rounds', () => {
-    const root = render().nativeElement as HTMLElement;
-    const hrefs = [...root.querySelectorAll('nav[aria-label="Primary"] a')].map((a) =>
-      a.getAttribute('href'),
-    );
-    for (const path of [
-      '/plants',
-      '/calendar',
-      '/journal',
-      '/care',
-      '/inbox',
-      '/purchases',
-      '/settings',
-    ]) {
-      expect(hrefs, `${path} is unreachable from the redesigned shell`).toContain(path);
-    }
-    expect(hrefs).not.toContain('/rounds');
-    // Today is the shell root; the brand and the first nav item both point at it.
-    expect(hrefs).toContain('/');
-  });
-
   it('gives every nav item a visible accessible name, not only an icon', () => {
     const root = render().nativeElement as HTMLElement;
     const names = [...root.querySelectorAll('nav[aria-label="Primary"] a')].map((a) =>
@@ -145,45 +80,53 @@ describe('AppShell', () => {
     );
     for (const name of names) expect(name).toBeTruthy();
     expect(names).toEqual([
-      'Today',
-      'Garden watch',
-      'Plants',
-      'Garden year',
-      'Planning',
-      'Calendar',
-      'Journal',
-      'Care',
-      'AI assistant',
-      'Inbox',
-      'Purchases',
-      'Settings',
+      ...['Today', 'Plants', 'Garden'],
+      ...['This season', 'Scheduled care', 'New plantings', 'Calendar'],
+      ...['Journal', 'Photo round', 'AI reviews', 'Purchases', 'Inbox'],
     ]);
   });
 
-  it('keeps mobile navigation short and the account menu free of navigation/theme duplicates', () => {
-    const f = render(),
-      root = f.nativeElement as HTMLElement;
-    expect(
-      [...root.querySelectorAll('nav[aria-label="Primary mobile"] a')].map((a) =>
-        a.getAttribute('href'),
-      ),
-    ).toEqual(['/', '/plants', '/rounds', '/watch', '/more']);
-    (root.querySelector('ui-menu button') as HTMLButtonElement).click();
-    f.detectChanges();
-    expect(
-      [...root.querySelectorAll('ui-menu [role="menuitem"]')].map((el) => el.textContent?.trim()),
-    ).toEqual(['Sign out']);
-    expect(root.querySelector('.topbar button[aria-label*="theme"]')).toBeNull();
+  it('gives a phone the four main places, with everything else behind one link', () => {
+    const root = render().nativeElement as HTMLElement;
+    const hrefs = (selector: string) =>
+      [...root.querySelectorAll(selector)].map((a) => a.getAttribute('href'));
+    expect(hrefs('nav[aria-label="Primary mobile"] a')).toEqual([
+      '/',
+      '/plants',
+      '/watch',
+      '/year',
+    ]);
+    expect(hrefs('.top-more')).toEqual(['/more']);
   });
 
-  it('names the current section in human words and never leaks the workspace id', async () => {
-    const fixture = render();
-    await router.navigate(['/journal']);
-    fixture.detectChanges();
-    const crumbs = (fixture.nativeElement as HTMLElement).querySelector('.crumbs')!;
-    expect(crumbs.textContent).toContain('Journal');
-    expect(crumbs.textContent).not.toContain('abcdef01');
-    expect(crumbs.textContent).not.toContain('2345');
+  it('keeps everything about you behind your name', async () => {
+    const press = async () => {
+      signInAs(OWNER);
+      const f = render();
+      const root = f.nativeElement as HTMLElement;
+      const trigger = root.querySelector<HTMLButtonElement>('.nav-foot button')!;
+      expect(trigger.getAttribute('aria-label')).toBe('Account menu for Robin');
+      expect(root.textContent).not.toContain('Sign out');
+      trigger.click();
+      await f.whenStable();
+      f.detectChanges();
+      return [...document.querySelectorAll('[role=menuitem]')].map((i) => i.textContent!.trim());
+    };
+    const items = await press();
+    expect(items[0]).toMatch(/^(Light|Dark) mode$/);
+    expect(items.slice(1)).toEqual(['Settings', 'Admin', 'Sign out']);
+  });
+
+  it('opens the assistant from one floating button, outside the menus', () => {
+    const root = render().nativeElement as HTMLElement;
+    const assistant = TestBed.inject(GardenAssistant);
+    const buttons = [...root.querySelectorAll('button')].filter((b) =>
+      b.textContent?.includes('Ask'),
+    );
+    expect(buttons.map((b) => b.textContent?.trim())).toEqual(['Ask Canopy']);
+    expect(buttons[0].closest('nav, aside')).toBeNull();
+    buttons[0].click();
+    expect(assistant.open()).toBe(true);
   });
 
   it('marks the current section current for assistive tech', async () => {
@@ -194,6 +137,10 @@ describe('AppShell', () => {
       'nav[aria-label="Primary"] a[aria-current="page"]',
     );
     expect(current?.getAttribute('href')).toBe('/care');
+    const short = (fixture.nativeElement as HTMLElement).querySelector(
+      '.rail-short a[aria-current="page"]',
+    );
+    expect(short?.getAttribute('href')).toBe('/year'); // care is part of Plan
   });
 
   it('applies the stored theme at startup without a header theme control', () => {
@@ -220,29 +167,22 @@ describe('AppShell', () => {
   });
 });
 
-describe('routeLabelFor', () => {
-  it('names each section from its route', () => {
-    expect(routeLabelFor('/')).toBe('Today');
-    expect(routeLabelFor('/plants')).toBe('Plants');
-    expect(routeLabelFor('/journal')).toBe('Journal');
-    expect(routeLabelFor('/care')).toBe('Care');
-    expect(routeLabelFor('/rounds?plant=fig')).toBe('Garden rounds');
-    expect(routeLabelFor('/inbox')).toBe('Inbox');
-    expect(routeLabelFor('/purchases')).toBe('Purchases');
-    expect(routeLabelFor('/settings')).toBe('Settings');
-  });
-
-  it('names detail and form screens instead of showing a bare id', () => {
-    expect(routeLabelFor('/plants/plant-7')).toBe('Plant detail');
-    expect(routeLabelFor('/plants/new')).toBe('New plant');
-    expect(routeLabelFor('/plants/plant-7/edit')).toBe('Edit plant');
-    expect(routeLabelFor('/purchases/new')).toBe('New purchase');
-    expect(routeLabelFor('/care/plan')).toBe('Care plan');
-  });
-
-  it('ignores query and fragment, and names an unknown address honestly', () => {
-    expect(routeLabelFor('/journal?page=2')).toBe('Journal');
-    expect(routeLabelFor('/#top')).toBe('Today');
-    expect(routeLabelFor('/nope')).toBe('Page not found');
+describe('sectionFor', () => {
+  it('puts every address under one of the places in the menu', () => {
+    for (const [url, section] of [
+      ['/', 'today'],
+      ['/?x=1#top', 'today'],
+      ['/plants/plant-7/edit', 'plants'],
+      ['/watch', 'garden'],
+      ['/planning?plan=1', 'plan'],
+      ['/calendar', 'plan'],
+      ['/care/plan', 'plan'],
+      ['/settings/ai', 'settings'],
+      ['/admin/users', 'settings'],
+      ['/journal', 'more'],
+      ['/rounds', 'more'],
+      ['/purchases/new', 'more'],
+    ])
+      expect(sectionFor(url), url).toBe(section);
   });
 });

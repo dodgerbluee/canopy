@@ -5,13 +5,14 @@ import { AccountsClient, SignInOptions } from '../../core/auth/accounts';
 import { SessionService } from '../../core/auth/session';
 import { minimumPassword } from '../../core/auth/password';
 import { UiIcon } from '../../ui/icon';
+import { UiReveal } from '../../ui/reveal';
 
 @Component({
   selector: 'setup-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ReactiveFormsModule, RouterLink, UiIcon],
+  imports: [UiReveal, ReactiveFormsModule, RouterLink, UiIcon],
   templateUrl: './setup.html',
-  styleUrl: './setup.css',
+  styleUrl: './auth.css',
 })
 export class SetupPage {
   private readonly accounts = inject(AccountsClient);

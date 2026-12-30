@@ -1,0 +1,521 @@
+/* The one place for how settings, forms and lists look. Pages add layout of
+   their own, never a second button, tab, row or form style. */
+
+/* ---------- page header: name, one line of purpose, actions on the right ---------- */
+.page-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--sp-3) var(--sp-6);
+  margin-bottom: var(--sp-6);
+}
+.page-head h1,
+.page-head .purpose {
+  margin: 0;
+}
+.page-head .purpose {
+  margin-top: var(--sp-1);
+  max-width: 68ch;
+}
+.page-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-2);
+}
+
+/* ---------- tabs: underlined, for places and views ---------- */
+.tabs {
+  position: relative;
+  display: flex;
+  gap: var(--sp-6);
+  margin-bottom: var(--sp-6);
+  overflow-x: auto;
+  border-bottom: 1px solid var(--border-decorative);
+  scrollbar-width: none;
+}
+/* Beside other controls, the row they share carries the line. */
+@media (min-width: 768px) {
+  .planning-toolbar > .ui-tabs > .tabs {
+    margin-bottom: -1px;
+    border-bottom: 0;
+  }
+}
+.tabs > :is(a, button) {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: var(--touch-min);
+  padding: 0;
+  border-bottom: 2px solid transparent;
+  color: var(--text-muted);
+  font-size: var(--fs-small);
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+}
+.tabs > :is(a, button):hover {
+  color: var(--text-primary);
+}
+.tabs > :is(a, button):focus-visible {
+  outline-offset: -2px;
+}
+.tabs > [aria-current='page'],
+.tabs > [aria-selected='true'] {
+  border-bottom-color: var(--accent);
+  color: var(--text-primary);
+}
+
+/* ---------- segmented control: a few choices, one at a time ---------- */
+.segmented {
+  display: inline-flex;
+  max-width: 100%;
+  margin: 0;
+  padding: 3px;
+  border: 0;
+  border-radius: var(--radius-field);
+  background: var(--control);
+}
+.segmented > :is(label, button, a) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--sp-2);
+  min-height: calc(var(--control-height) - 6px);
+  padding: 0 var(--sp-3);
+  border-radius: calc(var(--radius-field) - 2px);
+  color: var(--text-muted);
+  font-size: var(--fs-small);
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.segmented > :is(label, button, a):hover {
+  color: var(--text-primary);
+}
+.segmented > label:has(input:checked),
+.segmented > [aria-pressed='true'],
+.segmented > [aria-current='page'] {
+  background: var(--surface-base);
+  color: var(--text-primary);
+  box-shadow: 0 0 0 1px var(--border);
+}
+.segmented > label:has(input:focus-visible) {
+  outline: var(--focus-width) solid var(--focus-ring);
+  outline-offset: 1px;
+}
+.segmented input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* ---------- checks, switches and choices ---------- */
+input[type='checkbox'],
+input[type='radio'] {
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  flex: none;
+  accent-color: var(--accent);
+}
+input[type='checkbox'][role='switch'] {
+  position: relative;
+  width: 44px;
+  height: 26px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-pill);
+  background: var(--control);
+  appearance: none;
+  cursor: pointer;
+  transition: background var(--dur-control) var(--ease-out);
+}
+input[type='checkbox'][role='switch']::before {
+  content: '';
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--border);
+  transition: transform var(--dur-control) var(--ease-out);
+}
+input[type='checkbox'][role='switch']:checked {
+  border-color: var(--accent);
+  background: var(--accent);
+}
+input[type='checkbox'][role='switch']:checked::before {
+  background: var(--accent-fg);
+  transform: translateX(18px);
+}
+input:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+/* A check beside its label, with an optional <small> line under it. */
+.check {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--sp-3);
+  padding: var(--sp-2) 0;
+  font-size: var(--fs-small);
+  font-weight: 600;
+  line-height: var(--lh-small);
+  cursor: pointer;
+}
+.check input {
+  margin-top: 1px;
+}
+.check small,
+.option small {
+  display: block;
+  margin-top: 2px;
+  color: var(--text-muted);
+  font-size: var(--fs-caption);
+  font-weight: 400;
+  line-height: var(--lh-caption);
+}
+/* A setting that is on or off, inside a form. */
+.switch-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-4);
+  padding: var(--sp-3) 0;
+  border-top: 1px solid var(--border-decorative);
+  font-size: var(--fs-small);
+  font-weight: 600;
+  cursor: pointer;
+}
+.switch-row span {
+  min-width: 0;
+}
+.switch-row small {
+  display: block;
+  margin-top: 2px;
+  color: var(--text-muted);
+  font-size: var(--fs-caption);
+  font-weight: 400;
+  line-height: var(--lh-caption);
+}
+/* A choice that needs a sentence: the whole card is the target. */
+.option {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--sp-3);
+  padding: var(--sp-3) var(--sp-4);
+  border: 1px solid var(--border-decorative);
+  border-radius: var(--radius-card);
+  font-size: var(--fs-small);
+  font-weight: 600;
+  cursor: pointer;
+}
+.option:hover {
+  border-color: var(--border);
+}
+.option:has(input:checked) {
+  border-color: var(--accent);
+  background: var(--surface-raised);
+}
+
+/* ---------- forms ---------- */
+.form,
+.form fieldset {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--sp-4);
+  min-width: 0;
+}
+.form fieldset {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.form legend {
+  padding: 0 0 var(--sp-2);
+  font-size: var(--fs-small);
+  font-weight: 600;
+}
+/* A label that wraps its own control. */
+.form label:not(.check, .switch-row, .option, .chip, .segmented > label, .field-label) {
+  display: grid;
+  align-content: end;
+  gap: var(--sp-2);
+  min-width: 0;
+  font-size: var(--fs-small);
+  font-weight: 600;
+}
+.optional {
+  color: var(--text-muted);
+  font-size: var(--fs-caption);
+  font-weight: 400;
+}
+.optional::before {
+  content: ' ';
+}
+.form .field-label {
+  margin: 0 0 var(--sp-2);
+}
+.form .input {
+  font-weight: 400;
+}
+.form :is(p, .field-hint, .field-error) {
+  margin: 0;
+}
+/* Inside a dialog, too. */
+.entry-form > .form.form {
+  gap: var(--sp-4);
+}
+/* A hint belongs to the field above it. */
+.form.form > .field-hint,
+.form.form fieldset:not(.form-section) > .field-hint {
+  margin-top: calc(var(--sp-2) * -1);
+}
+.form-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr));
+  gap: var(--sp-4);
+}
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-2);
+}
+.actions > .field-error,
+.actions > .caption {
+  margin: 0;
+}
+
+/* ---------- settings: sections of flat rows, split by hairlines ---------- */
+.settings {
+  max-width: var(--settings-max);
+}
+.settings-section {
+  margin-bottom: var(--sp-8);
+}
+.settings-section > .section-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-2) var(--sp-4);
+  padding-bottom: var(--sp-3);
+  border-bottom: 1px solid var(--border-decorative);
+}
+.section-head > div {
+  flex: 1 1 260px;
+  min-width: 0;
+}
+.section-head :is(h2, p) {
+  margin: 0;
+}
+.settings-section h2 {
+  font-size: var(--fs-h3);
+  line-height: var(--lh-h3);
+}
+.settings-section h3 {
+  margin: 0;
+  font-size: var(--fs-body);
+  line-height: var(--lh-body);
+}
+.settings-section > :is(p, .form) {
+  margin: var(--sp-4) 0 0;
+}
+.setting-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-2) var(--sp-4);
+  min-height: 64px;
+  padding: var(--sp-3) 0;
+  border-bottom: 1px solid var(--border-decorative);
+}
+.setting-text {
+  flex: 1 1 150px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+/* A person fits on one line with their controls, even on a phone. */
+.setting-row:has(ui-avatar) > .setting-text {
+  flex-basis: 100px;
+}
+.setting-text > strong {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px var(--sp-2);
+  font-size: 15px;
+  font-weight: 650;
+  line-height: 22px;
+}
+.setting-text > :is(p, small) {
+  display: block;
+  margin: 2px 0 0;
+  color: var(--text-muted);
+  font-size: var(--fs-caption);
+  line-height: var(--lh-caption);
+}
+.setting-text > .field-error {
+  color: var(--danger);
+}
+.setting-row select.input {
+  width: auto;
+  max-width: 100%;
+}
+.plain-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+/* A whole row that opens something. */
+.row-button {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  width: 100%;
+  min-height: 64px;
+  padding: var(--sp-3) 0;
+  border-bottom: 1px solid var(--border-decorative);
+  text-align: left;
+}
+.row-button:hover {
+  background: var(--surface-raised);
+}
+.row-button > ui-icon:last-child {
+  color: var(--text-muted);
+}
+/* Name and value pairs. */
+.facts {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: var(--sp-2) var(--sp-6);
+  margin: 0;
+  font-size: var(--fs-small);
+}
+.facts dt {
+  color: var(--text-muted);
+}
+.facts dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 480px) {
+  .facts {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+  }
+  .facts dd {
+    margin-bottom: var(--sp-2);
+  }
+}
+.code {
+  display: block;
+  max-height: 50vh;
+  margin: 0;
+  padding: var(--sp-3);
+  overflow: auto;
+  border-radius: var(--radius-field);
+  background: var(--surface-raised);
+  font-family: var(--font-mono);
+  font-size: var(--fs-caption);
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+/* ---------- something the page wants noticed ---------- */
+.note {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-3);
+  margin: 0 0 var(--sp-4);
+  padding: var(--sp-3) var(--sp-4);
+  border-radius: var(--radius-card);
+  background: var(--surface-raised);
+  font-size: var(--fs-small);
+}
+
+/* ---------- disclosures: one chevron everywhere ---------- */
+summary {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  min-height: var(--touch-min);
+  font-size: var(--fs-small);
+  font-weight: 600;
+  list-style: none;
+  cursor: pointer;
+}
+summary::-webkit-details-marker {
+  display: none;
+}
+summary::after {
+  content: '';
+  flex: none;
+  width: 7px;
+  height: 7px;
+  margin: -4px 4px 0 2px;
+  border: solid currentColor;
+  border-width: 0 1.5px 1.5px 0;
+  transform: rotate(45deg);
+  transition: transform var(--dur-control) var(--ease-out);
+}
+details[open] > summary::after {
+  margin-top: 4px;
+  transform: rotate(225deg);
+}
+.settings-section > details {
+  border-bottom: 1px solid var(--border-decorative);
+}
+.settings-section > details > summary {
+  justify-content: space-between;
+  min-height: 56px;
+}
+.settings-section > details > div {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: start;
+  gap: var(--sp-3);
+  padding-bottom: var(--sp-4);
+  font-size: var(--fs-small);
+}
+.settings-section > details p {
+  max-width: 68ch;
+  margin: 0;
+}
+.settings-section > details :is(.code, ul) {
+  width: 100%;
+}
+
+/* ---------- password fields: see what you typed ---------- */
+.reveal {
+  position: relative;
+  display: block;
+}
+.reveal > .input {
+  padding-right: 64px;
+}
+.reveal > button {
+  position: absolute;
+  inset: 0 0 0 auto;
+  min-width: 56px;
+  padding: 0 var(--sp-3);
+  border: 0;
+  border-radius: var(--radius-field);
+  background: none;
+  color: var(--accent);
+  font: inherit;
+  font-size: var(--fs-caption);
+  font-weight: 600;
+  cursor: pointer;
+}
+.reveal > button:hover {
+  text-decoration: underline;
+}

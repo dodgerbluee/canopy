@@ -20,7 +20,7 @@
 
 .planning-axis > span {
   padding: 20px;
-  font-size: 12px;
+  font-size: var(--fs-caption);
   letter-spacing: 0.05em;
   color: var(--text-muted);
 }
@@ -32,14 +32,14 @@
 
 .planning-axis > div > span {
   text-align: center;
-  font: 500 12px/1.5 var(--font-mono);
+  font: 500 var(--fs-caption)/1.5 var(--font-mono);
   color: var(--text-muted);
   padding: 16px 0;
 }
 
 .planning-axis small {
   display: block;
-  font-size: 12px;
+  font-size: var(--fs-caption);
   font-weight: 400;
 }
 
@@ -95,7 +95,7 @@
 
 .plan-identity strong {
   display: block;
-  font-size: 14px;
+  font-size: var(--fs-small);
   font-weight: 600;
   line-height: 1.6;
   overflow-wrap: anywhere;
@@ -103,7 +103,7 @@
 
 .plan-identity small {
   display: block;
-  font-size: 12px;
+  font-size: var(--fs-caption);
   color: var(--text-muted);
   line-height: 1.7;
   margin-top: 3px;
@@ -114,7 +114,7 @@
   align-items: center;
   gap: 8px;
   flex-wrap: wrap;
-  font-size: 12px;
+  font-size: var(--fs-caption);
   color: var(--text-muted);
   margin: 12px 0 2px;
 }
@@ -124,7 +124,7 @@
   background: var(--surface-raised);
   padding: 3px 9px;
   color: var(--accent);
-  font-size: 12px;
+  font-size: var(--fs-caption);
 }
 
 .state-CANCELLED,
@@ -139,7 +139,7 @@
   background: none;
   border: 0;
   color: var(--accent);
-  font: 500 12px/1.6 var(--font-ui);
+  font: 500 var(--fs-caption)/1.6 var(--font-ui);
   text-align: left;
   padding: 8px 0;
   cursor: pointer;

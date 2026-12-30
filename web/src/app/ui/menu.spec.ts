@@ -133,4 +133,17 @@ describe('UiMenu', () => {
       outside.remove();
     }
   });
+  it('Space chooses the focused item, links included', async () => {
+    root.querySelector<HTMLButtonElement>('button[aria-haspopup=menu]')!.click();
+    fixture.detectChanges();
+    await settle();
+    const item = root.querySelector<HTMLElement>('[role=menuitem]')!;
+    let clicks = 0;
+    item.addEventListener('click', () => clicks++);
+    item.focus();
+    const space = new KeyboardEvent('keydown', { key: ' ', bubbles: true, cancelable: true });
+    item.dispatchEvent(space);
+    expect(space.defaultPrevented).toBe(true);
+    expect(clicks).toBe(1);
+  });
 });

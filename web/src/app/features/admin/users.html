@@ -1,0 +1,198 @@
+<section class="settings-section" aria-labelledby="users-h">
+  <div class="section-head">
+    <div>
+      <h2 id="users-h" #heading tabindex="-1">Users</h2>
+      @if (me()?.role === 'ADMIN') {
+        <p class="caption">
+          To let someone choose their own password,
+          <a routerLink="/settings/people">invite them</a> instead.
+        </p>
+      }
+    </div>
+    <button type="button" class="btn btn-primary" (click)="edit(null)">Add user</button>
+  </div>
+  @if (error()) {
+    <p class="field-error" role="alert">
+      {{ error() }} <button type="button" class="btn" (click)="load()">Retry</button>
+    </p>
+  }
+  @if (users(); as list) {
+    <ul class="plain-list" aria-label="Users">
+      @for (u of list; track u.id) {
+        <li>
+          <button type="button" class="row-button" (click)="edit(u)">
+            <ui-avatar [name]="u.displayName" [src]="u.avatar" [size]="40" />
+            <span class="setting-text"
+              ><strong
+                >{{ u.displayName }}
+                @if (u.instanceAdmin) {
+                  <span class="badge badge-good">Instance admin</span>
+                }
+                @if (u.disabled) {
+                  <span class="badge badge-bad">Disabled</span>
+                }</strong
+              ><small
+                >{{ u.username }} ·
+                {{
+                  u.lastLoginAt
+                    ? 'Last signed in ' + (u.lastLoginAt | date: 'MMM d, y, h:mm a')
+                    : 'Has not signed in yet'
+                }}</small
+              ></span
+            >
+            <span class="badge tag">{{ roles[u.role] }}</span>
+            <ui-icon name="chevron" [size]="18" />
+          </button>
+        </li>
+      }
+    </ul>
+  } @else if (!error()) {
+    <p class="caption" role="status">Loading users…</p>
+  }
+</section>
+
+<ui-entry-dialog
+  #entry
+  [open]="open()"
+  [title]="editing()?.displayName ?? 'Add a user'"
+  [description]="editing() ? '' : 'You choose their first password and give it to them.'"
+  [busy]="busy()"
+  (dismissed)="close()"
+>
+  <form class="form" (ngSubmit)="save()">
+    @if (editing(); as u) {
+      <dl class="facts">
+        <dt>Joined</dt>
+        <dd>{{ u.createdAt | date: 'MMM d, y' }}</dd>
+        <dt>Last signed in</dt>
+        <dd>{{ u.lastLoginAt ? (u.lastLoginAt | date: 'MMM d, y, h:mm a') : 'Not yet' }}</dd>
+        <dt>Signs in with</dt>
+        <dd>
+          {{
+            u.hasPassword && u.oidcLinked
+              ? 'Password or single sign-on'
+              : u.oidcLinked
+                ? 'Single sign-on'
+                : u.hasPassword
+                  ? 'Password'
+                  : 'Nothing yet'
+          }}
+        </dd>
+      </dl>
+    }
+    <div class="form-row">
+      <label for="user-name"
+        >Name<input
+          id="user-name"
+          class="input"
+          name="displayName"
+          maxlength="160"
+          required
+          [(ngModel)]="draft.displayName"
+          [disabled]="busy()"
+      /></label>
+      <label for="user-username"
+        >Username<input
+          id="user-username"
+          class="input"
+          name="username"
+          autocomplete="off"
+          autocapitalize="none"
+          spellcheck="false"
+          required
+          [(ngModel)]="draft.username"
+          [disabled]="busy()"
+      /></label>
+    </div>
+    <label for="user-password"
+      >{{ editing() ? 'New password' : 'First password'
+      }}<input
+        id="user-password"
+        class="input"
+        type="password"
+        name="password"
+        autocomplete="new-password"
+        [required]="!editing()"
+        [(ngModel)]="draft.password"
+        [disabled]="busy()"
+    /></label>
+    <p class="field-hint">
+      At least 10 characters.
+      {{ editing() ? 'Leave blank to keep theirs. A new one signs them out everywhere.' : '' }}
+    </p>
+    <fieldset [disabled]="busy()">
+      <legend>Role in the garden</legend>
+      <div class="segmented" style="justify-self: start">
+        <label
+          ><input type="radio" name="role" value="MEMBER" [(ngModel)]="draft.role" />{{
+            roles.MEMBER
+          }}</label
+        ><label
+          ><input type="radio" name="role" value="ADMIN" [(ngModel)]="draft.role" />{{
+            roles.ADMIN
+          }}</label
+        >
+      </div>
+    </fieldset>
+    <div>
+      <label class="switch-row"
+        ><span
+          >Instance admin<small
+            >Manages every account, how people sign in, and server logs.</small
+          ></span
+        ><input
+          type="checkbox"
+          role="switch"
+          name="instanceAdmin"
+          [(ngModel)]="draft.instanceAdmin"
+          [disabled]="busy()"
+      /></label>
+      @if (editing()) {
+        <label class="switch-row"
+          ><span
+            >Disabled<small>Signs them out now and keeps them out. Nothing is deleted.</small></span
+          ><input
+            type="checkbox"
+            role="switch"
+            name="disabled"
+            [(ngModel)]="draft.disabled"
+            [disabled]="busy()"
+        /></label>
+      }
+    </div>
+    @if (formError()) {
+      <p class="field-error" role="alert">{{ formError() }}</p>
+    }
+    <div class="form-actions">
+      @if (editing(); as u) {
+        @if (!u.primary && u.id !== me()?.id) {
+          <button
+            type="button"
+            class="btn btn-ghost remove"
+            [disabled]="busy()"
+            (click)="askDelete(u)"
+          >
+            Delete user
+          </button>
+        }
+      }
+      <button type="button" class="btn" [disabled]="busy()" (click)="entry.requestClose()">
+        Cancel
+      </button>
+      <button type="submit" class="btn btn-primary" [disabled]="busy()">
+        {{ busy() ? 'Saving…' : editing() ? 'Save user' : 'Add user' }}
+      </button>
+    </div>
+  </form>
+</ui-entry-dialog>
+
+<ui-confirm
+  [open]="!!deleting()"
+  [title]="'Delete ' + (deleting()?.displayName ?? '') + '?'"
+  description="Their account is deleted and they are signed out everywhere. What they recorded in the garden stays. To keep them out for a while, disable the account instead."
+  action="Delete user"
+  [busy]="busy()"
+  [error]="formError()"
+  (confirmed)="remove()"
+  (dismissed)="deleting.set(null)"
+/>

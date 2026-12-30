@@ -162,6 +162,14 @@ func TestUpgradeExistingGardenAndSessionFromVersion16(t *testing.T) {
 		t.Fatal(err)
 	}
 	parts := strings.Split(string(migration), "-- +goose Down")
+	later, err := candb.Migrations.ReadFile("migrations/00028_people_admin.sql")
+	if err != nil {
+		t.Fatal(err)
+	}
+	people := strings.Split(string(later), "-- +goose Down")
+	if _, err = pool.Exec(ctx, people[1]); err != nil {
+		t.Fatal(err)
+	}
 	if _, err = pool.Exec(ctx, parts[1]); err != nil {
 		t.Fatal(err)
 	}
@@ -180,13 +188,13 @@ func TestUpgradeExistingGardenAndSessionFromVersion16(t *testing.T) {
 	if _, err = pool.Exec(ctx, "INSERT INTO sessions(id,owner_id,token_hash,csrf_token,expires_at) VALUES($1,$2,$3,'old-csrf',now()+interval '1 day')", uid(), owner.ID, HashToken("old-cookie")); err != nil {
 		t.Fatal(err)
 	}
-	if _, err = pool.Exec(ctx, parts[0]); err != nil {
+	if _, err = pool.Exec(ctx, parts[0]+people[0]); err != nil {
 		t.Fatal(err)
 	}
 	_, sm := newOwnerService(q, newFakeClock())
 	users := NewUsers(pool, sm)
 	user, sess, err := users.Login(ctx, "owner", "original-owner-password")
-	if err != nil || user.ID != uuidString(owner.ID) || sess.Session.OwnerID != owner.ID {
+	if err != nil || user.ID != uuidString(owner.ID) || !user.InstanceAdmin || sess.Session.OwnerID != owner.ID {
 		t.Fatalf("upgrade changed identity: %v", err)
 	}
 	old, err := sm.Verify(ctx, "old-cookie")

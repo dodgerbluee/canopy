@@ -21,6 +21,10 @@ import {
 import { GraphQLClient, type GqlResult } from '../../core/graphql/client';
 import { PageStore, type Page } from '../../core/graphql/page-store';
 import { UiIcon } from '../../ui/icon';
+import { AssistantNote } from '../assistant/assistant-note';
+import { promptsFor } from '../assistant/garden-assistant';
+import { GardenWatchStore } from '../garden/garden-watch.store';
+import { WATER, names, openFindings } from '../garden/watch-data';
 import { UiPlantCard } from '../../ui/plant-card';
 import { UiSkeleton } from '../../ui/skeleton';
 
@@ -56,7 +60,17 @@ const VIEW_OPTIONS: { value: 'grid' | 'list'; label: string }[] = [
 @Component({
   selector: 'collection-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, RouterOutlet, FormsModule, UiEntryDialog, UiIcon, UiPlantCard, UiSkeleton],
+  imports: [
+    RouterLink,
+    RouterOutlet,
+    FormsModule,
+    UiEntryDialog,
+    UiIcon,
+    UiPlantCard,
+    UiSkeleton,
+    AssistantNote,
+  ],
+  providers: [GardenWatchStore],
   templateUrl: './collection.html',
   styleUrl: './collection.css',
 })
@@ -66,6 +80,8 @@ export class CollectionPage implements OnDestroy {
   private readonly router = inject(Router);
   private readonly abort = new AbortController();
 
+  private readonly watch = inject(GardenWatchStore);
+  protected readonly prompts = promptsFor('plants');
   protected readonly categories = CATEGORIES;
   protected readonly orders = ORDERS;
   protected readonly statusOptions = STATUS_OPTIONS;
@@ -137,6 +153,7 @@ export class CollectionPage implements OnDestroy {
   protected readonly store: PageStore<PlantFieldsFragment>;
 
   constructor() {
+    void this.watch.load();
     this.store = new PageStore((after) => this.fetchPage(after));
     this.route.queryParamMap.subscribe((pm) => {
       this.q.set(pm.get('q') ?? '');
@@ -204,24 +221,63 @@ export class CollectionPage implements OnDestroy {
   }
 
   protected meta(p: PlantFieldsFragment): string {
-    const parts = [p.currentContext?.location?.name ?? 'Location not set'];
+    const parts = [
+      p.category?.toLowerCase(),
+      p.currentContext?.location?.name ?? 'Location not set',
+    ].filter(Boolean);
     if (p.currentContext) parts.push(p.currentContext.placement.toLowerCase());
     if (p.type === 'GROUP')
       parts.push(p.count != null ? `group (${p.count})` : 'group · count unknown');
     return parts.join(' · ');
   }
 
-  /** Archived/Dead take precedence; otherwise the plant's own recorded category */
+  /** Only a state that changes what the card means. */
   protected badge(p: PlantFieldsFragment): string {
-    if (p.status === 'ARCHIVED') return 'Archived';
-    if (p.status === 'DEAD') return 'Dead';
-    return p.category ? p.category.toLowerCase() : '';
+    return p.status === 'ARCHIVED' ? 'Archived' : p.status === 'DEAD' ? 'Dead' : '';
   }
 
-  /** unknown cultivar stays honest, as quiet metadata rather than a badge */
-  protected quiet(p: PlantFieldsFragment): string {
-    return p.cultivar ? '' : 'Cultivar unknown';
+  /** How each plant is doing: its watering outlook and any open photo finding,
+   * whichever is more pressing. */
+  private readonly healths = computed(() => {
+    const w = this.watch.watch();
+    const out = new Map<string, { name: string; label: string; tone: 'act' | 'watch' | 'calm' }>();
+    for (const o of w?.watering ?? []) {
+      const water = WATER[o.state];
+      const found = openFindings(w!.photoChecks, o.plantId).find(
+        (c) => c.state === 'READY' && (c.verdict === 'ACT' || c.verdict === 'WATCH'),
+      );
+      const look = found && {
+        name: o.plantName,
+        label: found.verdict === 'ACT' ? 'Needs a look' : 'Look again soon',
+        tone: found.verdict === 'ACT' ? ('act' as const) : ('watch' as const),
+      };
+      const row = { name: o.plantName, label: water.label, tone: water.tone };
+      out.set(
+        o.plantId,
+        look && water.tone !== 'act' && (look.tone === 'act' || water.tone === 'calm') ? look : row,
+      );
+    }
+    return out;
+  });
+  protected health(p: PlantFieldsFragment) {
+    return p.status === 'ACTIVE' ? (this.healths().get(p.id) ?? null) : null;
   }
+  protected readonly verdict = computed(() => {
+    const all = [...this.healths().values()];
+    if (!all.length) return '';
+    const act = all.filter((h) => h.tone === 'act').map((h) => h.name);
+    const watch = all.filter((h) => h.tone === 'watch').length;
+    const rest = watch ? ` ${watch} more to keep an eye on.` : '';
+    if (act.length) return `${names(act)} ${act.length === 1 ? 'needs' : 'need'} you.${rest}`;
+    if (watch)
+      return `Nothing urgent. ${watch} ${watch === 1 ? 'plant' : 'plants'} to keep an eye on.`;
+    const unknown = all.filter((h) => h.label === WATER.UNKNOWN.label).length;
+    if (unknown === all.length)
+      return 'Canopy needs a location or a soil sensor to judge how your plants are doing.';
+    return unknown
+      ? `Nothing needs you. ${unknown} ${unknown === 1 ? 'plant' : 'plants'} cannot be judged yet.`
+      : 'Nothing needs you. Every plant looks fine.';
+  });
 
   protected since(p: PlantFieldsFragment): string {
     const date = p.acquiredOn ?? p.createdAt.slice(0, 10);

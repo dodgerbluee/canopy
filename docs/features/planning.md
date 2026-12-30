@@ -1,6 +1,6 @@
 # Planning future plantings
 
-**Planning** keeps wishes and future plantings separate from plants you already own. Start with a name, add an optional exact budget and chosen day/month/season/year window, compare cited regional guidance, and choose explicit actions. Calendar has a separate planning filter; Garden year has an optional dashed overlay; Today lists upcoming actions. Reminders are opt-in Inbox notices at 9 am in the garden timezone, with no implied watering or care completion.
+**Plan → New plantings** keeps wishes and future plantings separate from plants you already own. Start with a name, add an optional exact budget and chosen day/month/season/year window, compare cited regional guidance, and choose explicit actions. Calendar has a separate planning filter; This season has an optional dashed overlay; Today lists upcoming actions. Reminders are opt-in Inbox notices at 9 am in the garden timezone, with no implied watering or care completion.
 
 **Add to garden** reviews the actual living plant/group or links an existing plant in one transaction. Actual count, current placement, dates and any real price are confirmed independently. Buying early leaves future planting work open; completing a planting action and completing the plan are separate. Retry identities and revisions prevent duplicates; purging a linked plant retains a non-recreatable history marker and redacts related planner MCP cached copies.
 

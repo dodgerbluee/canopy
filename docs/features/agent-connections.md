@@ -8,7 +8,7 @@ CANOPY_MCP_PUBLIC_URL=http://localhost:8080/mcp
 CANOPY_MCP_ALLOWED_HOSTS=localhost:8080,127.0.0.1:8080,host.docker.internal:8080
 ```
 
-Create a connection in **Settings → Agent connections**. Choose permissions, optional plant restrictions and an expiry. Tokens are shown once, stored only as hashes on the server, and independently revocable. Agent credentials are separate from the app password and Strata/provider keys. Normal record reads and logging do not invoke the configured AI model.
+Create a connection in **Settings → Agents**. Choose permissions, optional plant restrictions and an expiry. Tokens are shown once, stored only as hashes on the server, and independently revocable. Agent credentials are separate from the app password and Strata/provider keys. Normal record reads and logging do not invoke the configured AI model.
 
 Direct watering/rain/observation logging uses saved permissions. Identity, historical, financial, care-schedule and export changes create immutable proposals for owner approval. Agents cannot approve themselves. Retries reuse `operation_id`; authorization and record revisions are checked again when a proposal is applied. Rain is area context, unmeasured watering stays unmeasured, and photo attachment prefers original capture metadata.
 

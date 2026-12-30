@@ -97,16 +97,15 @@ test('sign-in has no default owner username', async ({ page }) => {
   await expect(page.getByLabel('Username', { exact: true })).toHaveValue('');
 });
 
-test('live dashboard reads the running rain monitor', async ({ page }) => {
+test('a day without a rain question shows no rain panel', async ({ page }) => {
   await signIn(page);
+  await stubReview(page, { ...ready(), proposals: [] });
   await page.goto('/');
-  await expect(
-    page.getByRole('heading', { name: /^(Rain watch|Did your garden get rain\?)$/ }),
-  ).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: 'Your garden today' })).toBeVisible();
+  await expect(page.locator('today-rain')).toHaveCount(0);
   await expect(
     page.getByRole('heading', { name: 'Today failed to load', exact: true }),
   ).toHaveCount(0);
-  await expect(page.getByRole('link', { name: 'Add rain manually', exact: true })).toBeVisible();
 });
 
 test('unknown amount, safe retry and reviewed save', async ({ page }) => {
@@ -127,7 +126,7 @@ test('unknown amount, safe retry and reviewed save', async ({ page }) => {
     amountMm: null,
     rainReviewId: 'browser-rain',
   });
-  await expect(page.getByRole('heading', { name: 'Rain watch', exact: true })).toBeVisible();
+  await expect(page.locator('today-rain')).toHaveCount(0);
 });
 
 test('entered depth and explicit rejection stay separate', async ({ page }) => {
@@ -171,7 +170,7 @@ test('rain prompt is accessible and fits desktop and phone', async ({ page }, in
     fullPage: true,
   });
   await page.getByRole('button', { name: 'No rain here', exact: true }).click();
-  await expect(page.getByRole('heading', { name: 'Rain watch', exact: true })).toBeVisible();
+  await expect(page.locator('today-rain')).toHaveCount(0);
   expect(records).toHaveLength(0);
   expect(dismissals).toHaveLength(1);
 });

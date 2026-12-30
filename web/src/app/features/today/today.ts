@@ -1,4 +1,5 @@
 import { requestId } from '../../core/request-id';
+import { unanswered } from '../../core/graphql/unanswered';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -26,54 +27,37 @@ import { GraphQLClient, type GqlResult } from '../../core/graphql/client';
 import { UiEntryDialog } from '../../ui/entry-dialog';
 import { UiIcon } from '../../ui/icon';
 import { UiPhoto } from '../../ui/photo';
-import { UiPlantCard } from '../../ui/plant-card';
 import { UiSkeleton } from '../../ui/skeleton';
-import { UiStatus } from '../../ui/status';
 import { UiToasts } from '../../ui/toast';
 import { STARTER_PLANTS, starterKey } from '../collection/starter';
 import { conflictNote, type PayloadProblem } from '../collection/shared';
-import { GardenWatchPanel } from '../garden/watch-panel';
 import { UpcomingPlantings } from '../planning/upcoming-plantings';
-import { HeroRotation } from './hero-rotation';
+import { AssistantNote } from '../assistant/assistant-note';
+import { GardenAssistant, promptsFor } from '../assistant/garden-assistant';
+import { GardenWatchStore } from '../garden/garden-watch.store';
+import { calmText, checked, names, rain, temp, wateredAfter } from '../garden/watch-data';
+import { buildJobs, type Job } from './jobs';
 import { RainPanel } from './rain-panel';
 import { InsightSuggestionCard } from '../insights/suggestion-card';
 import {
   dueNote,
-  factLabel,
-  groupAgenda,
   isCheck,
-  kindLabel,
   localToday,
-  missingFactsOf,
   offsetDate,
   ruleLabel,
   unitsFor,
   type AgendaItem,
+  careDay,
 } from '../care/care-view';
 
 type Overview = TodayOverviewQuery['todayOverview'];
 type DueItem = Overview['dueTasks']['items'][number];
 
-/** Cover derivative for the big hero panel. */
-function displayUrl(p: PlantFieldsFragment): string | null {
-  return p.coverPhoto ? `/api/media/${p.coverPhoto.asset.id}/display` : null;
-}
-
-/** Cover derivative for grid cards. */
-function cardUrl(p: PlantFieldsFragment): string {
-  return `/api/media/${p.coverPhoto!.asset.id}/medium`;
-}
-
 /**
- * Today dashboard (T28, UI01.b composition): one bounded todayOverview read
- * plus the existing Plants read. Everything on the page is a record that
- * already exists — the hero is a plant with an uploaded cover, the metric
- * strip counts loaded rows (and says so when pagination continues), and open
- * PROPOSED suggestions (T34) appear when there are any. Empty sections take no
- * space. Nothing is invented: no stock imagery, no lifetime totals, no weather claims.
- * Quick actions go through the frozen occurrence mutations; the whole
- * composition is re-read after every mutation so agenda and journal stay
- * coherent without local patching.
+ * Today answers one question: what needs me? Watering, scheduled care, photo
+ * findings, warnings and AI ideas become one list in order of urgency, with
+ * the first explained in full. Weather, totals and recent entries sit beside it. The whole composition is re-read after every mutation, so
+ * a job disappears because the record says so, never because it was tapped.
  */
 @Component({
   selector: 'today-page',
@@ -84,14 +68,13 @@ function cardUrl(p: PlantFieldsFragment): string {
     UiEntryDialog,
     UiIcon,
     UiPhoto,
-    UiPlantCard,
     UiSkeleton,
-    UiStatus,
     InsightSuggestionCard,
-    UpcomingPlantings,
     RainPanel,
-    GardenWatchPanel,
+    AssistantNote,
+    UpcomingPlantings,
   ],
+  providers: [GardenWatchStore],
   templateUrl: './today.html',
   styleUrl: './today.css',
 })
@@ -100,7 +83,6 @@ export class TodayPage implements OnDestroy {
   private readonly gql = inject(GraphQLClient);
   private readonly toasts = inject(UiToasts);
   private readonly router = inject(Router);
-  private readonly rotation = inject(HeroRotation);
   private readonly abort = new AbortController();
 
   protected readonly today = localToday();
@@ -110,11 +92,13 @@ export class TodayPage implements OnDestroy {
   protected readonly plantNames = signal(new Map<string, string>());
   /** the actual typed rows behind that name map — same read, no extra query */
   protected readonly plants = signal<PlantFieldsFragment[]>([]);
-  protected readonly plantsTruncated = signal(false);
-  /** T34: the workspace's open advice, straight off the suggestions table. */
+  /** Open AI suggestions; each becomes a job. */
   protected readonly openSuggestions = signal<SuggestionFieldsFragment[]>([]);
-  protected readonly moreSuggestions = signal(false);
-  protected readonly sugNote = signal('');
+  protected readonly note = signal('');
+  protected readonly idea = signal<SuggestionFieldsFragment | null>(null);
+  protected readonly gw = inject(GardenWatchStore);
+  private readonly assistant = inject(GardenAssistant);
+  protected readonly prompts = promptsFor('today');
   protected readonly opting = signal(false);
   protected readonly busy = signal(false);
   protected readonly activeId = signal<string | null>(null);
@@ -125,15 +109,10 @@ export class TodayPage implements OnDestroy {
   /** the shared entry dialog, so the host can drive its guard */
   private readonly entry = viewChild<UiEntryDialog>('entry');
   private readonly revs = new Map<string, number>();
-  /** this component instance's hero pick; null until the Plants read lands */
-  private readonly heroId = signal<string | null>(null);
 
   // Template-facing helpers (pure functions from care-view).
   protected readonly isCheck = isCheck;
-  protected readonly kindLabel = kindLabel;
   protected readonly dueNote = dueNote;
-  protected readonly missingFactsOf = missingFactsOf;
-  protected readonly factLabel = factLabel;
   protected readonly unitsFor = unitsFor;
   protected readonly ruleLabel = ruleLabel;
   protected readonly tomorrow = offsetDate(this.today, 1);
@@ -144,6 +123,7 @@ export class TodayPage implements OnDestroy {
 
   constructor() {
     void this.load();
+    void this.gw.load();
   }
 
   ngOnDestroy(): void {
@@ -151,109 +131,165 @@ export class TodayPage implements OnDestroy {
   }
 
   protected readonly plantCount = computed(() => this.plantNames().size);
-  protected readonly dueCount = computed(() => this.data()?.dueTasks.items.length ?? 0);
-  protected readonly entries = computed(() => this.data()?.recentEntries.items ?? []);
+
+  /** Notices read today, and setup steps the owner chose to skip. */
+  private readonly read = signal<ReadonlySet<string>>(this.recall());
+  /** The job brought forward from the list, if any. */
+  private readonly picked = signal<string | null>(null);
+  /** The garden's own day, which may not be this device's. */
+  protected readonly day = computed(() => this.gw.watch()?.today ?? this.today);
+  protected readonly jobs = computed<Job[]>(() =>
+    buildJobs({
+      watch: this.gw.watch(),
+      due: (this.data()?.dueTasks.items as AgendaItem[] | undefined) ?? [],
+      ideas: this.openSuggestions(),
+      plantName: (id) => this.plantName(id),
+      today: this.day(),
+      watered: this.gw.watered(),
+      seen: this.read(),
+    }),
+  );
+  protected readonly current = computed<Job | null>(
+    () => this.jobs().find((j) => j.key === this.picked()) ?? this.jobs()[0] ?? null,
+  );
+  protected readonly later = computed(() => this.jobs().filter((j) => j !== this.current()));
+  protected readonly showAll = signal(false);
+  protected readonly shown = computed(() =>
+    this.showAll() || this.later().length <= 6 ? this.later() : this.later().slice(0, 5),
+  );
+  /** The next date of each kind of scheduled care. */
+  protected readonly upcoming = computed(() => {
+    const next = new Map<string, DueItem>();
+    for (const o of this.data()?.dueTasks.items ?? []) {
+      const key = `${o.plantId}:${o.ruleKey}`;
+      if (o.currentDueDate > this.day() && !next.has(key)) next.set(key, o);
+    }
+    return [...next.values()].slice(0, 3);
+  });
+
+  /** Today and the six days after it. */
+  protected readonly week = computed(() => {
+    const w = this.gw.watch();
+    return w?.weatherState === 'READY' ? w.days.filter((d) => d.day >= w.today).slice(0, 7) : [];
+  });
+  protected readonly units = computed(() => this.gw.watch()?.settings.units ?? 'IMPERIAL');
+  protected readonly temp = temp;
+  protected readonly rain = rain;
   protected readonly conditions = computed(() => this.data()?.conditions ?? null);
-
-  /**
-   * Hero pick: the plant this component chose, resolved against the loaded
-   * rows. The choice itself is made once per Plants read by chooseHero() —
-   * a round robin over the plants that actually have an uploaded cover, so the
-   * page does not always open on the same one. If the chosen row disappears or
-   * loses its cover, the existing-cover fallback and then the first real row
-   * keep the panel honest; nothing is invented.
-   */
-  protected readonly hero = computed<PlantFieldsFragment | null>(() => {
+  protected readonly entries = computed(() => this.data()?.recentEntries.items ?? []);
+  private readonly moreRows = signal(false);
+  /** Counts of what was read; a plus says there is more. */
+  protected readonly totals = computed(() => {
     const rows = this.plants();
-    const chosen = this.heroId();
-    return (
-      rows.find((p) => p.id === chosen && p.coverPhoto) ??
-      rows.find((p) => p.coverPhoto) ??
-      rows[0] ??
-      null
-    );
+    const plus = this.moreRows() ? '+' : '';
+    const due = this.data()?.dueTasks;
+    const places = new Set(rows.map((p) => p.currentContext?.location?.id).filter(Boolean));
+    return {
+      plants: rows.length + plus,
+      due: (due?.items.length ?? 0) + (due?.pageInfo.hasNextPage ? '+' : ''),
+      photos: rows.reduce((n, p) => n + (p.photoCount ?? 0), 0) + plus,
+      places: places.size + plus,
+    };
   });
-
-  protected readonly heroPhoto = computed(() => {
-    const p = this.hero();
-    return p ? displayUrl(p) : null;
-  });
-
-  /** the hero eyebrow never renders undefined when a record omits category */
-  protected heroLabel(p: PlantFieldsFragment): string {
-    return [p.category?.toLowerCase() ?? 'plant', p.name].join(' · ');
-  }
-
-  /**
-   * Hero headline: every plant is named as recorded, so the rotation is
-   * visible in the title. The eyebrow and CTA carry the same real name.
-   */
-  protected heroTitle(p: PlantFieldsFragment): string {
-    return p.name;
-  }
-
-  /** up to three cards besides the hero, preferring plants that have covers */
-  protected readonly featured = computed(() =>
+  protected readonly faces = computed(() =>
     this.plants()
-      .filter((p) => p.id !== this.hero()?.id)
-      .sort((a, b) => Number(b.coverPhoto != null) - Number(a.coverPhoto != null))
-      .slice(0, 3),
+      .filter((p) => p.coverPhoto)
+      .slice(0, 4),
   );
 
-  protected readonly photoTotal = computed(() =>
-    this.plants().reduce((sum, p) => sum + (p.photoCount ?? 0), 0),
-  );
-
-  /** distinct location ids on the loaded rows — the same record, not a name match */
-  protected readonly locationCount = computed(() => {
-    const ids = new Set(
-      this.plants()
-        .map((p) => p.currentContext?.location?.id)
-        .filter((id): id is string => !!id),
-    );
-    return ids.size;
+  private readonly brief = computed(() => {
+    const w = this.gw.watch();
+    return w?.brief && w.brief.day === w.today ? w.brief : null;
+  });
+  protected readonly headline = computed(() => {
+    const w = this.gw.watch();
+    const jobs = this.jobs().filter((j) => j.kind !== 'setup');
+    if (!w && !this.gw.error()) return 'Checking on your garden…';
+    if (jobs.length && this.brief()) return this.brief()!.headline;
+    if (jobs.length) {
+      const urgent = jobs.filter((j) => j.tone === 'act').length;
+      if (urgent)
+        return urgent === 1 ? 'One thing needs you today' : `${urgent} things need you today`;
+      return jobs.length === 1 ? 'One small thing today' : `${jobs.length} small things today`;
+    }
+    if (this.jobs().length) return 'Let’s get your garden set up';
+    const seen = w ? checked(w) : null;
+    return seen?.weather || seen?.soil ? 'All quiet in the garden' : 'Nothing checked yet';
+  });
+  protected readonly summary = computed(() => {
+    const w = this.gw.watch();
+    if (!w) return '';
+    const jobs = this.jobs().some((j) => j.kind !== 'setup');
+    const brief = this.brief();
+    if (brief && jobs) {
+      const done = names(wateredAfter(w));
+      return done ? `${brief.summary} (Written before you watered ${done}.)` : brief.summary;
+    }
+    if (w.briefPending) return 'Your AI is reading the garden. Its brief appears here shortly.';
+    return w.seasonNote ?? '';
+  });
+  protected readonly calm = computed(() => {
+    const w = this.gw.watch();
+    return w ? calmText(w) : '';
+  });
+  /** Today's weather in a few words. */
+  protected readonly sky = computed(() => {
+    const w = this.gw.watch();
+    if (!w || w.weatherState !== 'READY') return '';
+    const ahead = w.days.filter((d) => d.day >= w.today);
+    if (!ahead.length) return '';
+    const u = w.settings.units;
+    const wet = ahead.find((d) => (d.rainMm ?? 0) >= 1);
+    const when = !wet
+      ? 'no rain in sight'
+      : wet.day === w.today
+        ? `rain today, ${rain(wet.rainMm, u)}`
+        : `rain ${new Date(`${wet.day}T00:00:00`).toLocaleDateString('en-US', { weekday: 'long' })}`;
+    return `${temp(ahead[0].highC, u)} / ${temp(ahead[0].lowC, u)}, ${when}`;
   });
 
-  protected readonly displayPlantCount = computed(() =>
-    this.plantsTruncated() ? `${this.plantCount()}+` : String(this.plantCount()),
-  );
-
-  protected readonly dueLabel = computed(() =>
-    this.data()?.dueTasks.pageInfo.hasNextPage ? `${this.dueCount()}+` : String(this.dueCount()),
-  );
-
-  protected readonly photoLabel = computed(() =>
-    this.plantsTruncated() ? `${this.photoTotal()} in this view` : String(this.photoTotal()),
-  );
-
-  protected readonly locationLabel = computed(() =>
-    this.plantsTruncated() ? `${this.locationCount()} in this view` : String(this.locationCount()),
-  );
-
-  protected cardUrl(p: PlantFieldsFragment): string {
-    return cardUrl(p);
+  protected photoOf(job: Job): string | null {
+    if (job.photo) return `/api/media/${job.photo.assetId}/medium`;
+    const cover = this.plants().find((p) => p.id === job.plantId)?.coverPhoto;
+    return cover ? `/api/media/${cover.asset.id}/medium` : null;
+  }
+  protected pick(job: Job): void {
+    this.picked.set(job.key);
+    document.getElementById('next-h')?.scrollIntoView?.({ block: 'center' });
+  }
+  protected askWhy(job: Job): void {
+    this.assistant.ask(
+      `${job.title}. ${job.why} Why is that, and what exactly should I do?`.slice(0, 700),
+    );
   }
 
-  protected cardMeta(p: PlantFieldsFragment): string {
-    const parts = [p.currentContext?.location?.name ?? 'Location not set'];
-    if (p.currentContext) parts.push(p.currentContext.placement.toLowerCase());
-    if (p.type === 'GROUP')
-      parts.push(p.count != null ? `group (${p.count})` : 'group · count unknown');
-    return parts.join(' · ');
+  private seenKey(): string {
+    return `canopy-seen:${this.session.info()?.workspaceId ?? ''}`;
   }
-
-  protected cardSince(p: PlantFieldsFragment): string {
-    const date = p.acquiredOn ?? p.createdAt?.slice(0, 10);
-    if (!date) return '';
-    const label = p.acquiredOn ? 'Acquired' : 'Added';
-    const d = new Date(`${date}T00:00:00`);
-    if (Number.isNaN(d.getTime())) return label;
-    return `${label} ${d.toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })}`;
+  private recall(): Set<string> {
+    try {
+      const kept = JSON.parse(localStorage.getItem(this.seenKey()) ?? '{}') as {
+        day?: string;
+        keys?: string[];
+      };
+      // A warning comes back tomorrow if it still holds; a skipped setup step does not.
+      return new Set(
+        (kept.keys ?? []).filter((k) => kept.day === this.today || k.startsWith('setup:')),
+      );
+    } catch {
+      return new Set();
+    }
   }
-
-  protected groups(): Array<{ key: string; label: string; items: DueItem[] }> {
-    const groups = groupAgenda((this.data()?.dueTasks.items as AgendaItem[]) ?? [], this.today);
-    return groups.map((g) => ({ ...g, items: g.items as DueItem[] }));
+  protected seen(job: Job): void {
+    this.read.update((s) => new Set(s).add(job.key));
+    try {
+      localStorage.setItem(
+        this.seenKey(),
+        JSON.stringify({ day: this.today, keys: [...this.read()] }),
+      );
+    } catch {
+      // Private browsing: it stays read until the page is left.
+    }
   }
 
   protected plantName(plantId: string): string {
@@ -286,28 +322,12 @@ export class TodayPage implements OnDestroy {
     if (plants.kind === 'ok' && plants.data) {
       const rows = plants.data.plants.items;
       this.plants.set(rows);
+      this.moreRows.set(plants.data.plants.pageInfo.hasNextPage);
       this.plantNames.set(new Map(rows.map((p) => [p.id, p.name])));
-      this.plantsTruncated.set(plants.data.plants.pageInfo.hasNextPage);
-      this.chooseHero(rows);
     }
     // Supplementary: a failed suggestions read leaves the day intact.
     void this.reloadSuggestions();
     this.loading.set(false);
-  }
-
-  /**
-   * Hero choice for this Plants read. A component instance picks once: the
-   * same page completing/snoozing/reloading keeps its cover, while a fresh
-   * TodayPage on navigation rotates to the next plant with an uploaded cover.
-   * A hard refresh resumes from the last pick the rotation service recorded
-   * for this workspace. No covers at all: no pick, and the hero computed falls
-   * back to the first real row (placeholder, never fake imagery).
-   */
-  private chooseHero(rows: PlantFieldsFragment[]): void {
-    const current = this.heroId();
-    if (current !== null && rows.some((p) => p.id === current && p.coverPhoto)) return;
-    const eligible = rows.filter((p) => p.coverPhoto).map((p) => p.id);
-    this.heroId.set(this.rotation.pick(this.session.info()?.workspaceId ?? '', eligible));
   }
 
   /**
@@ -331,7 +351,8 @@ export class TodayPage implements OnDestroy {
   protected onSuggestionChanged(msg: string): void {
     // a refused action's explanation lives here, not on the stale card:
     // the re-read below may remove that card entirely
-    this.sugNote.set(msg);
+    this.note.set(msg);
+    this.idea.set(null);
     void this.reloadSuggestions();
   }
   protected async reloadSuggestions(): Promise<void> {
@@ -342,8 +363,13 @@ export class TodayPage implements OnDestroy {
     );
     if (sugg.kind === 'ok' && sugg.data) {
       this.openSuggestions.set(sugg.data.suggestions.items);
-      this.moreSuggestions.set(sugg.data.suggestions.pageInfo.hasNextPage);
     }
+  }
+
+  /** One tap, unless the record needs an amount. */
+  protected complete(o: DueItem): void {
+    if (unitsFor(o.activityKind).length && !this.quantityOptional(o)) this.startComplete(o);
+    else void this.confirmComplete(o, null);
   }
 
   protected startComplete(o: DueItem): void {
@@ -394,15 +420,15 @@ export class TodayPage implements OnDestroy {
     this.entry()?.markPristine();
   }
 
-  protected async confirmComplete(o: DueItem, el: HTMLFormElement): Promise<void> {
+  protected async confirmComplete(o: DueItem, el: HTMLFormElement | null): Promise<void> {
     if (this.busy()) return;
-    const data = Object.fromEntries(new FormData(el));
+    const data = el ? Object.fromEntries(new FormData(el)) : {};
     const input: Record<string, unknown> = {
       occurrenceId: o.id,
       expectedRevision: this.revs.get(o.id) ?? 1,
     };
     const units = unitsFor(o.activityKind);
-    if (units.length) {
+    if (el && units.length) {
       const qty = String(data['quantity'] ?? '').trim();
       if (qty || !this.quantityOptional(o)) {
         if (!/^\d+(\.\d+)?$/.test(qty)) {
@@ -451,7 +477,7 @@ export class TodayPage implements OnDestroy {
         o,
         res,
         'snoozeOccurrence',
-        `Snoozed to ${until} — the original date stays on the card.`,
+        `Snoozed to ${careDay(until)} — the original date stays on the card.`,
       );
     } finally {
       this.busy.set(false);
@@ -470,6 +496,11 @@ export class TodayPage implements OnDestroy {
     }
     if (res.kind !== 'ok') {
       this.toasts.error('Could not reach the server. Nothing changed.');
+      return false;
+    }
+    const silent = unanswered(res, field);
+    if (silent) {
+      this.toasts.error(silent);
       return false;
     }
     const problems = (res.data?.[field]?.problems ?? []) as PayloadProblem[];
@@ -492,6 +523,7 @@ export class TodayPage implements OnDestroy {
     this.markEntryPristine();
     this.activeId.set(null);
     this.activeItem.set(null);
+    void this.gw.load();
     void this.load(); // re-read the whole composition — agenda and journal move together
     return true;
   }
@@ -518,6 +550,11 @@ export class TodayPage implements OnDestroy {
         }
         if (res.kind !== 'ok') {
           this.toasts.error('Could not reach the server. The starter set was not completed.');
+          return;
+        }
+        const silent = unanswered(res, 'createPlant');
+        if (silent) {
+          this.toasts.error(silent);
           return;
         }
         const problems = res.data?.createPlant?.problems ?? [];

@@ -1,116 +1,57 @@
-<section class="page-head">
-  <div class="page-head-main">
-    <p class="eyebrow">Your garden, your preferences</p>
-    <h1 class="editorial">Settings</h1>
-    <p class="caption">Make this garden yours. Manage your preferences, people and connections.</p>
+<header class="page-head">
+  <div>
+    <h1>Settings</h1>
+    <p class="purpose">Your garden, the people in it, and your own account.</p>
   </div>
-</section>
-<nav class="jump" aria-label="Settings sections">
-  <a routerLink="/settings" fragment="garden-location">Location</a>
-  @if (isAdmin()) {
-    <a routerLink="/settings" fragment="ai">AI</a>
-    <a routerLink="/settings" fragment="garden-watch">Garden watch</a>
-    <a routerLink="/settings" fragment="soil-sensors">Soil sensors</a>
-    <a routerLink="/settings" fragment="agents">Agents</a>
-  }
-  <a routerLink="/settings" fragment="account">Account and people</a>
-  <a routerLink="/settings" fragment="appearance">Appearance</a>
-</nav>
+</header>
+<ui-nav-tabs label="Settings sections" [tabs]="tabs()" />
 
-<section class="card section" id="garden-location">
-  <div class="section-head">
-    <h2>Garden location and guidance</h2>
-    <p class="caption">
-      Your location powers the forecast, frost and heat warnings, watering outlook and regional
-      guidance.
-    </p>
-  </div>
-  <garden-knowledge-settings (saved)="reloadWorkspace()" />
-</section>
-
-@if (isAdmin()) {
-  <ai-connection-status (changed)="watch.refresh()" />
-  <watch-settings #watch />
-  <sensor-settings />
-}
-@if (isAdmin()) {
-  <agent-connections id="agents" />
-}
-
-<account-settings id="account" />
-
-<section class="card section" id="appearance" aria-labelledby="theme-h">
-  <div class="section-head">
-    <h2 id="theme-h">Appearance</h2>
-    <p class="caption">System follows your device.</p>
-  </div>
-  <fieldset class="theme-set">
-    <legend class="field-label">Theme</legend>
-    @for (opt of themeOptions; track opt) {
-      <label class="theme-option">
-        <input
-          type="radio"
-          name="theme"
-          [value]="opt"
-          [checked]="isSelected(opt)"
-          (change)="theme.set(opt)"
-        />
-        {{ { light: 'Light', dark: 'Dark', system: 'System' }[opt] }}
-      </label>
+<div class="settings">
+  @switch (current()) {
+    @case ('garden') {
+      <garden-details />
     }
-  </fieldset>
-</section>
-
-<section class="card section" aria-labelledby="ws-h">
-  <div class="section-head">
-    <h2 id="ws-h">Workspace</h2>
-  </div>
-  <dl class="kv">
-    <dt>Name</dt>
-    <dd>
-      @if (workspace(); as ws) {
-        {{ ws.displayName }}
-      } @else {
-        <span class="badge">Loading…</span>
-      }
-    </dd>
-    <dt>Timezone</dt>
-    <dd>
-      @if (workspace(); as ws) {
-        {{ ws.timezone }}
-      } @else {
-        <span class="badge">Unknown — not set</span>
-      }
-    </dd>
-    <dt>Currency</dt>
-    <dd>
-      @if (workspace(); as ws) {
-        {{ ws.defaultCurrency }}
-      } @else {
-        <span class="badge">Unknown — not set</span>
-      }
-    </dd>
-    <dt>Location</dt>
-    <dd>
-      @if (workspace()?.location; as loc) {
-        {{ loc.label || 'Unlabelled' }} · {{ loc.latitude }}, {{ loc.longitude }}
-      } @else {
-        <span class="badge">Unknown — not set</span>
-      }
-    </dd>
-  </dl>
-  <p class="field-hint">Timezone and currency apply across this garden.</p>
-</section>
-
-<section class="card section" aria-labelledby="sess-h">
-  <div class="section-head">
-    <h2 id="sess-h">Session</h2>
-  </div>
-  <dl class="kv">
-    <dt>Expires</dt>
-    <dd>{{ expiresLabel() }}</dd>
-  </dl>
-  <div class="save-row">
-    <button type="button" class="btn" (click)="signOut()">Sign out</button>
-  </div>
-</section>
+    @case ('people') {
+      <people-settings />
+    }
+    @case ('ai') {
+      <ai-connection-status />
+    }
+    @case ('watch') {
+      <watch-settings />
+    }
+    @case ('sensors') {
+      <sensor-settings />
+    }
+    @case ('agents') {
+      <agent-connections />
+    }
+    @case ('appearance') {
+      <section class="settings-section" aria-labelledby="theme-h">
+        <div class="section-head"><h2 id="theme-h">Appearance</h2></div>
+        <div class="setting-row">
+          <div class="setting-text">
+            <strong id="theme-l">Theme</strong>
+            <p>Remembered on this device. System follows your device’s own setting.</p>
+          </div>
+          <div class="segmented" role="radiogroup" aria-labelledby="theme-l">
+            @for (t of themes; track t.value) {
+              <label
+                ><input
+                  type="radio"
+                  name="theme"
+                  [value]="t.value"
+                  [checked]="theme.choice() === t.value"
+                  (change)="theme.set(t.value)"
+                />{{ t.label }}</label
+              >
+            }
+          </div>
+        </div>
+      </section>
+    }
+    @case ('account') {
+      <account-settings />
+    }
+  }
+</div>

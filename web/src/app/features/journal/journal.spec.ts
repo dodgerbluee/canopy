@@ -218,7 +218,9 @@ describe('JournalTimeline', () => {
     );
   const form = () => dialog().querySelector('form') as HTMLFormElement;
   const setField = (root: HTMLElement, label: string, value: string) => {
-    const lab = [...root.querySelectorAll('label')].find((l) => l.textContent?.trim() === label);
+    const lab = [...root.querySelectorAll('label')].find(
+      (l) => l.textContent?.replace(/\s*optional$/, '').trim() === label,
+    );
     const input = lab
       ? (root.querySelector(`#${CSS.escape(lab.htmlFor)}`) as
           HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement | null)
@@ -433,7 +435,7 @@ describe('JournalTimeline', () => {
     const fixture = render();
     await flush();
     fixture.detectChanges();
-    buttons(fixture.nativeElement, 'Quick log')[0].click();
+    buttons(fixture.nativeElement, 'Add entry')[0].click();
     fixture.detectChanges();
     const root = dialog();
     setField(root, 'What happened', 'WATER');
@@ -474,7 +476,7 @@ describe('JournalTimeline', () => {
     const fixture = render();
     await flush();
     fixture.detectChanges();
-    buttons(fixture.nativeElement, 'Quick log')[0].click();
+    buttons(fixture.nativeElement, 'Add entry')[0].click();
     fixture.detectChanges();
     buttons(dialog(), 'Measurement')[0].click();
     fixture.detectChanges();
@@ -501,7 +503,7 @@ describe('JournalTimeline', () => {
     const fixture = render();
     await flush();
     fixture.detectChanges();
-    buttons(fixture.nativeElement, 'Quick log')[0].click();
+    buttons(fixture.nativeElement, 'Add entry')[0].click();
     fixture.detectChanges();
     setField(dialog(), 'Note', 'Leaves look brighter today');
     setField(dialog(), 'Date', '2026-08-05');
@@ -530,7 +532,7 @@ describe('JournalTimeline', () => {
     const fixture = render();
     await flush();
     fixture.detectChanges();
-    buttons(fixture.nativeElement, 'Quick log')[0].click();
+    buttons(fixture.nativeElement, 'Add entry')[0].click();
     fixture.detectChanges();
     const root = dialog();
     setField(root, 'What happened', 'WATER');
@@ -627,7 +629,7 @@ describe('JournalTimeline', () => {
     const fixture = render(null);
     await flush();
     fixture.detectChanges();
-    buttons(fixture.nativeElement, 'Quick log')[0].click();
+    buttons(fixture.nativeElement, 'Add entry')[0].click();
     fixture.detectChanges();
     await flush();
     expect(calls.some((c) => c.op === 'Plants')).toBe(true);
@@ -670,7 +672,7 @@ describe('JournalPage', () => {
     const text = fixture.nativeElement.textContent ?? '';
     expect(text).toContain('Journal');
     expect(
-      (fixture.nativeElement as HTMLElement).querySelector('[aria-label="Quick log"]'),
+      (fixture.nativeElement as HTMLElement).querySelector('.timeline-tools .btn-primary'),
     ).not.toBeNull();
     expect(text).toContain('No journal yet');
   });

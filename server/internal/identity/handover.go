@@ -112,7 +112,7 @@ func (s *Users) RegisterExisting(ctx context.Context, token string, in SetupInpu
 	if _, err = tx.Exec(ctx, "UPDATE owner SET password_hash=$2 WHERE id=$1", owner, hash); err != nil {
 		return User{}, dbgen.Workspace{}, err
 	}
-	if _, err = tx.Exec(ctx, "UPDATE auth_users SET username=$2,display_name=$3,role='ADMIN',disabled=false WHERE id=$1", user, in.Username, in.DisplayName); err != nil {
+	if _, err = tx.Exec(ctx, "UPDATE auth_users SET username=$2,display_name=$3,role='ADMIN',instance_admin=true,disabled=false WHERE id=$1", user, in.Username, in.DisplayName); err != nil {
 		return User{}, dbgen.Workspace{}, ErrConflict
 	}
 	if _, err = tx.Exec(ctx, "DELETE FROM oidc_identities WHERE user_id=$1", user); err != nil {

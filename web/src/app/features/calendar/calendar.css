@@ -17,12 +17,12 @@
 }
 .month-toolbar h2 {
   font-family: var(--font-editorial);
-  font-size: 27px;
+  font-size: var(--fs-h2);
   font-weight: 400;
   margin: 0 0 5px;
 }
 .month-meta {
-  font-size: 12px;
+  font-size: var(--fs-caption);
   color: var(--text-muted);
   margin: 0;
   line-height: 1.6;
@@ -34,7 +34,7 @@
 }
 .today-btn {
   margin-right: 8px;
-  font-size: 12px;
+  font-size: var(--fs-caption);
 }
 .weekdays,
 .month-grid {
@@ -48,10 +48,8 @@
 .weekdays span {
   padding: 13px 0;
   text-align: center;
-  font-size: 11px;
+  font-size: var(--fs-caption);
   font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
   color: var(--text-muted);
 }
 .day-cell {
@@ -88,7 +86,7 @@
   z-index: 1;
 }
 .day-number {
-  font-size: 12px;
+  font-size: var(--fs-caption);
   line-height: 28px;
   width: 28px;
   text-align: center;
@@ -115,7 +113,7 @@
   display: flex;
   gap: 4px;
   align-items: center;
-  font: 11px var(--font-mono);
+  font: var(--fs-caption) var(--font-mono);
   color: var(--accent);
   border: 1px solid var(--border-decorative);
   border-radius: 5px;
@@ -132,7 +130,7 @@
   padding: 14px 20px;
   border-top: 1px solid var(--border-decorative);
   color: var(--text-muted);
-  font-size: 11px;
+  font-size: var(--fs-caption);
 }
 .calendar-legend > span {
   display: flex;

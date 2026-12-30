@@ -140,7 +140,7 @@ async function seedProfile(page: Page): Promise<void> {
 }
 
 async function openInsights(page: Page): Promise<void> {
-  await page.getByRole('tab', { name: 'Insights' }).click();
+  await page.getByRole('tab', { name: 'AI review' }).click();
 }
 
 test('insights journey: honest engines, cancel, rerun, findings, accept/dismiss, budget', async ({
@@ -159,11 +159,12 @@ test('insights journey: honest engines, cancel, rerun, findings, accept/dismiss,
   await expect(page).toHaveURL(/\/plants\/[0-9a-f-]{36}$/);
   const detailUrl = page.url();
 
-  await page.getByRole('button', { name: 'Quick log', exact: true }).click();
+  await page.getByRole('tab', { name: 'Journal' }).click();
+  await page.getByRole('button', { name: 'Add entry', exact: true }).click();
   await page.getByLabel('What happened').selectOption({ value: 'WATER' });
   await page.getByLabel('Quantity').fill('500');
   await page.getByLabel('Unit').selectOption({ value: 'ML' });
-  await page.getByRole('button', { name: 'Log it' }).click();
+  await page.getByRole('button', { name: 'Save entry' }).click();
   await expect(page.getByText('Logged')).toBeVisible();
 
   await page.getByRole('tab', { name: 'Care' }).click();
@@ -240,7 +241,7 @@ test('insights journey: honest engines, cancel, rerun, findings, accept/dismiss,
   //    screenshots land in .artifacts/agents/T34/keyboard for owner review ─
   const kbDir = resolve(__dirname, '../../.artifacts/agents/UI02/keyboard');
   const stops: string[] = [];
-  await page.getByRole('tab', { name: 'Insights' }).focus();
+  await page.getByRole('tab', { name: 'AI review' }).focus();
   for (let i = 0; i < 16; i++) {
     await page.keyboard.press('Tab');
     stops.push(

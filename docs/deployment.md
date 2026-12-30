@@ -90,7 +90,7 @@ volumes. No database or media migration is required.
 ## MCP and operator tools
 
 MCP is at `CANOPY_PUBLIC_URL/mcp`. Create its scoped credential under Settings →
-Agent connections. AI connections are configured in Settings; no provider keys
+Agents. AI connections are configured in Settings; no provider keys
 or personal garden records are baked into the image.
 
 The existing operator CLI is included. In the Canopy container's console:
@@ -127,21 +127,41 @@ Leave `CANOPY_INITIAL_PASSWORD` empty to create your first account in the browse
 An empty installation opens the setup screen: choose your username,
 password (at least 10 characters), garden name, timezone and currency. Setup
 creates one administrator and closes automatically. Local public registration
-is unavailable afterward; administrators add users in Settings → Account & sign-in.
+is unavailable afterward; everyone else joins by invite.
 
-Upgrades retain the existing garden owner, password, garden IDs and data. The
-original account starts with username `owner`; password-only API clients keep
-working. Administrators can change usernames, roles and passwords or disable
-accounts. Members can view/edit the shared garden but cannot administer users,
-AI connection settings or agent credentials. Disabling an account or resetting
-its password revokes its sessions. The final active administrator cannot be
-disabled or demoted. The existing `admin owner recover` CLI restores the original
-owner's local access, including administrator status, if needed.
+There are three levels of access:
+
+| | May |
+|---|---|
+| **User** | See and update everything in the garden: plants, photos, care, plans, purchases |
+| **Admin** (of the garden) | Also invite people, change roles, and rename the garden, and set up AI, soil sensors and agents |
+| **Instance admin** | Also open **Admin**: every account, single sign-on and the server log |
+
+The first account is both kinds of admin. Upgrading makes existing administrators
+instance admins, so nobody loses access; take it away under Admin → Users where
+it is not needed. Canopy always keeps at least one active admin of each kind.
+
+**Invites.** Settings → People → Invite someone creates a link that works once,
+for seven days. The person chooses their own username and password, or uses single
+sign-on. A link is shown only when it is created, and stops working if the admin
+who made it loses that role.
+
+**Accounts.** Everyone changes their own name, picture and password in Settings →
+Account. Instance admins can also add an account with a first password, reset
+passwords, disable and delete under Admin → Users. Disabling an account or
+resetting its password signs it out everywhere. Deleting one keeps what the person
+recorded in the garden. The original account starts with username `owner`;
+password-only API clients keep working. If every admin is locked out,
+`admin owner recover` restores the original account's access, including both admin
+roles.
+
+**Logs.** Admin → Logs shows the newest 500 messages from the web server since it
+started. The background worker's messages are only in its container log.
 
 ### OIDC sign-in
 
 Set `CANOPY_PUBLIC_URL` to the HTTPS address users visit (localhost HTTP works
-for development). In Settings → Account & sign-in → Connect OIDC, register the
+for development). In Admin → Sign-in → Add provider, register the
 shown callback URL with your provider, then enter its exact issuer URL, client
 ID and client secret. Use a confidential authorization-code web client with
 PKCE S256 and `openid profile email` scopes. No extra container is required.
@@ -154,7 +174,7 @@ does not prove client authentication. Enabling the connection shows its button
 on the login page. Password login remains available.
 
 Existing users must explicitly connect SSO while signed in; matching an email
-never links an account. Optional auto-join gives new SSO identities Member access
+never links an account. Optional auto-join gives new SSO identities User access
 only. Enabling it admits everyone authorized for this client by your provider,
 so restrict the application's audience there. An SSO-only member needs a local
 password set by an administrator before disconnecting SSO.
@@ -191,4 +211,3 @@ No public signup or unprotected claim is opened on an existing installation.
 
 Operator `admin owner recover` cancels pending handover links and restores local
 owner access if the handover needs to be abandoned. Preserve the original
-installation and verified backup until migration and owner access are confirmed.

@@ -66,6 +66,12 @@ const pairs: Pair[] = [
   { name: 'danger text on raised', fg: 'danger', bg: 'surface-raised', min: 4.5 },
   { name: 'warning text on canvas', fg: 'warning', bg: 'surface-canvas', min: 4.5 },
   { name: 'danger text on canvas', fg: 'danger', bg: 'surface-canvas', min: 4.5 },
+  { name: 'text on a soft button', fg: 'text-primary', bg: 'control', min: 4.5 },
+  { name: 'text on a soft button, hover', fg: 'text-primary', bg: 'control-hover', min: 4.5 },
+  { name: 'muted text in a segmented control', fg: 'text-muted', bg: 'control', min: 4.5 },
+  { name: 'switch knob on its track', fg: 'border', bg: 'control', min: 3.0 },
+  { name: 'text on a destructive button', fg: 'danger-fg', bg: 'danger', min: 4.5 },
+  { name: 'good badge', fg: 'good', bg: 'good-surface', min: 4.5 },
   { name: 'structural border on base', fg: 'border', bg: 'surface-base', min: 3.0 },
   { name: 'structural border on raised', fg: 'border', bg: 'surface-raised', min: 3.0 },
   { name: 'structural border on canvas', fg: 'border', bg: 'surface-canvas', min: 3.0 },
@@ -120,4 +126,14 @@ describe('token contrast — forest navigation (theme-independent)', () => {
       ).toBeGreaterThanOrEqual(p.min);
     });
   }
+});
+
+describe('token contrast — initials without a photo', () => {
+  const vars = Object.fromEntries(
+    [...css.matchAll(/--(avatar-[a-z]+):\s*(#[0-9a-f]{6})/g)].map((m) => [m[1], m[2]]),
+  );
+  for (const name of Object.keys(vars).filter((n) => n !== 'avatar-fg'))
+    it(`white on ${name} >= 4.5:1`, () => {
+      expect(contrast(vars['avatar-fg'], vars[name])).toBeGreaterThanOrEqual(4.5);
+    });
 });

@@ -1,0 +1,218 @@
+<section class="settings-section" aria-labelledby="account-h">
+  <div class="section-head"><h2 id="account-h">Your account</h2></div>
+  @if (error()) {
+    <p class="field-error" role="alert">
+      {{ error() }} <button type="button" class="btn" (click)="load()">Retry</button>
+    </p>
+  }
+  @if (me(); as user) {
+    <div class="profile">
+      <avatar-picker />
+      <div>
+        <h3>{{ user.displayName }}</h3>
+        <p class="caption">
+          {{ user.username }} · {{ roles[user.role] }} in this garden{{
+            user.instanceAdmin ? ' · Instance admin' : ''
+          }}
+        </p>
+      </div>
+      <div class="actions">
+        @if (user.avatar) {
+          <button type="button" class="btn btn-ghost" [disabled]="busy()" (click)="removePhoto()">
+            Remove photo
+          </button>
+        }
+        <button type="button" class="btn" (click)="editProfile(user)">Edit profile</button>
+      </div>
+    </div>
+    @if (loaded()) {
+      <ui-setting
+        title="Password"
+        [detail]="
+          user.hasPassword
+            ? 'Changing it signs out your other devices.'
+            : 'You sign in through ' +
+              (ssoName() || 'single sign-on') +
+              '. An instance admin can add a password.'
+        "
+      >
+        @if (user.hasPassword) {
+          <button type="button" class="btn" (click)="editPassword()">Change password</button>
+        }
+      </ui-setting>
+      @if (user.oidcLinked) {
+        <ui-setting
+          [title]="ssoName() || 'Single sign-on'"
+          [detail]="
+            !ssoName()
+              ? 'Turned off for this Canopy, so it cannot be used to sign in.'
+              : user.hasPassword
+                ? 'You can sign in with this instead of your password.'
+                : 'This is the only way you can sign in, so it cannot be disconnected.'
+          "
+        >
+          <span badge class="badge" [class.badge-good]="ssoName()">{{
+            ssoName() ? 'Connected' : 'Not available'
+          }}</span>
+          @if (user.hasPassword) {
+            <button
+              type="button"
+              class="btn"
+              [disabled]="busy()"
+              (click)="formError.set(''); disconnecting.set(true)"
+            >
+              Disconnect
+            </button>
+          }
+        </ui-setting>
+      } @else if (ssoName()) {
+        <ui-setting [title]="ssoName()" detail="Connect it to sign in without a Canopy password.">
+          <button type="button" class="btn" [disabled]="busy()" (click)="connect()">
+            Connect {{ ssoName() }}
+          </button>
+        </ui-setting>
+      }
+    }
+    <ui-setting
+      title="This device"
+      [detail]="'Signed in until ' + (session.info()?.expiresAt | date: 'MMM d, h:mm a')"
+    >
+      <button type="button" class="btn" (click)="signOut()">Sign out</button>
+    </ui-setting>
+  } @else if (!error()) {
+    <p class="caption" role="status">Loading your account…</p>
+  }
+</section>
+
+<ui-entry-dialog
+  #profileEntry
+  [open]="profileOpen()"
+  title="Edit profile"
+  size="compact"
+  [busy]="busy()"
+  (dismissed)="profileOpen.set(false); profile.currentPassword = ''"
+>
+  <form class="form" (ngSubmit)="saveProfile()">
+    <label for="profile-name"
+      >Name<input
+        id="profile-name"
+        class="input"
+        name="displayName"
+        maxlength="160"
+        autocomplete="name"
+        required
+        [(ngModel)]="profile.displayName"
+        [disabled]="busy()"
+    /></label>
+    <label for="profile-username"
+      >Username<input
+        id="profile-username"
+        class="input"
+        name="username"
+        maxlength="64"
+        autocomplete="username"
+        autocapitalize="none"
+        spellcheck="false"
+        required
+        [(ngModel)]="profile.username"
+        [disabled]="busy()"
+    /></label>
+    @if (needsPassword()) {
+      <label for="profile-password"
+        >Current password<input
+          id="profile-password"
+          class="input"
+          type="password"
+          name="currentPassword"
+          autocomplete="current-password"
+          required
+          [(ngModel)]="profile.currentPassword"
+          [disabled]="busy()"
+      /></label>
+      <p class="field-hint">You sign in with your username, so changing it needs your password.</p>
+    }
+    @if (formError()) {
+      <p class="field-error" role="alert">{{ formError() }}</p>
+    }
+    <div class="form-actions">
+      <button type="button" class="btn" [disabled]="busy()" (click)="profileEntry.requestClose()">
+        Cancel
+      </button>
+      <button type="submit" class="btn btn-primary" [disabled]="busy()">
+        {{ busy() ? 'Saving…' : 'Save profile' }}
+      </button>
+    </div>
+  </form>
+</ui-entry-dialog>
+
+<ui-entry-dialog
+  #passwordEntry
+  [open]="passwordOpen()"
+  title="Change your password"
+  description="Your other devices will be signed out."
+  size="compact"
+  [busy]="busy()"
+  (dismissed)="
+    passwordOpen.set(false); passwords = { currentPassword: '', newPassword: '', confirm: '' }
+  "
+>
+  <form class="form" (ngSubmit)="changePassword()">
+    <label for="currentPassword"
+      >Current password<input
+        id="currentPassword"
+        class="input"
+        type="password"
+        name="currentPassword"
+        autocomplete="current-password"
+        required
+        [(ngModel)]="passwords.currentPassword"
+        [disabled]="busy()"
+    /></label>
+    <label for="newPassword"
+      >New password<input
+        id="newPassword"
+        class="input"
+        type="password"
+        name="newPassword"
+        autocomplete="new-password"
+        minlength="10"
+        required
+        [(ngModel)]="passwords.newPassword"
+        [disabled]="busy()"
+    /></label>
+    <p class="field-hint">At least 10 characters.</p>
+    <label for="confirmPassword"
+      >Confirm password<input
+        id="confirmPassword"
+        class="input"
+        type="password"
+        name="confirmPassword"
+        autocomplete="new-password"
+        required
+        [(ngModel)]="passwords.confirm"
+        [disabled]="busy()"
+    /></label>
+    @if (formError()) {
+      <p class="field-error" role="alert">{{ formError() }}</p>
+    }
+    <div class="form-actions">
+      <button type="button" class="btn" [disabled]="busy()" (click)="passwordEntry.requestClose()">
+        Cancel
+      </button>
+      <button type="submit" class="btn btn-primary" [disabled]="busy()">
+        {{ busy() ? 'Saving…' : 'Change password' }}
+      </button>
+    </div>
+  </form>
+</ui-entry-dialog>
+
+<ui-confirm
+  [open]="disconnecting()"
+  [title]="'Disconnect ' + (ssoName() || 'single sign-on') + '?'"
+  description="You will need your Canopy password to sign in."
+  action="Disconnect"
+  [busy]="busy()"
+  [error]="formError()"
+  (confirmed)="disconnect()"
+  (dismissed)="disconnecting.set(false)"
+/>

@@ -197,7 +197,11 @@ func (s *Service) EnsureDigests(ctx context.Context, now time.Time) error {
 			hh, mm = 9, 0 // schema default; a corrupt value never blocks delivery
 		}
 		dedup := fmt.Sprintf("digest:%s:%s:EMAIL", uuidString(g.owner), date.String())
-		title := clipRunes(fmt.Sprintf("Care digest %s: %d task(s)", date.String(), len(g.lines)), 280)
+		jobs := "jobs"
+		if len(g.lines) == 1 {
+			jobs = "job"
+		}
+		title := fmt.Sprintf("Care for %s: %d %s", now.In(tz).Format("Jan 2"), len(g.lines), jobs)
 		body := clipRunes(strings.Join(g.lines, "\n")+
 			"\n\nOpen the app to complete these checks. This digest never marks work done.", 4000)
 		if err := s.q().UpsertDigestIntent(ctx, dbgen.UpsertDigestIntentParams{

@@ -64,6 +64,31 @@ describe('garden chat', () => {
     TestBed.tick();
     expect(again.componentInstance.turns()).toEqual([]);
   });
+  it('sits beside the page, expands to a modal and keeps the draft', async () => {
+    const f = TestBed.createComponent(GardenChatDialog);
+    const closed = vi.fn();
+    f.componentInstance.dismissed.subscribe(closed);
+    f.componentRef.setInput('open', true);
+    await f.whenStable();
+    const panel = () => (f.nativeElement as HTMLElement).querySelector('.chat-panel');
+    const modal = () => document.querySelector('.cdk-overlay-container [aria-modal="true"]');
+    const press = async (root: Element | null, name: string) => {
+      root!.querySelector<HTMLButtonElement>(`[aria-label="${name}"]`)!.click();
+      await f.whenStable();
+    };
+    expect(panel()?.getAttribute('aria-modal')).toBeNull();
+    expect(modal()).toBeNull();
+    f.componentInstance.question.set('Why is the fig');
+    await press(panel(), 'Expand');
+    expect(panel()).toBeNull();
+    expect(modal()?.querySelector('textarea')?.value).toBe('Why is the fig');
+    await press(modal(), 'Move to the side');
+    expect(modal()).toBeNull();
+    expect(panel()?.querySelector('textarea')?.value).toBe('Why is the fig');
+    expect(closed).not.toHaveBeenCalled();
+    await press(panel(), 'Close');
+    expect(closed).toHaveBeenCalledOnce();
+  });
   it('lets a slow answer arrive after the dialog is gone', async () => {
     let finish!: (v: unknown) => void;
     mutate.mockReturnValue(new Promise((r) => (finish = r)));

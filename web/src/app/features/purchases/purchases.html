@@ -1,13 +1,8 @@
 <header class="page-head">
   <div>
-    <p class="eyebrow">The workspace ledger</p>
-    <h1 class="editorial">Purchases</h1>
-    <p class="caption">
-      One record per receipt, split across the plants it bought. Totals stay in
-      their own currency — never merged, never guessed.
-    </p>
+    <h1>Purchases</h1><p class="purpose">Receipts, and what your garden has cost.</p>
   </div>
-  <div class="row wrap head-actions">
+  <div class="page-actions">
     <a class="btn btn-primary" routerLink="/purchases/new">New purchase</a>
   </div>
 </header>
@@ -69,7 +64,7 @@
     }
     <button
       type="button"
-      class="chip"
+      class="btn"
       [attr.aria-pressed]="showVoided()"
       (click)="setParams({ voided: showVoided() ? null : '1' })"
     >
@@ -105,7 +100,7 @@
   <h2>No purchases yet</h2>
   <p class="caption">
     Record a receipt once and split it across the plants it bought — per-plant
-    totals come from the allocations, the workspace total stays one expense.
+    totals come from the allocations, the garden total stays one expense.
   </p>
   <div>
     <a class="btn btn-primary" routerLink="/purchases/new"

@@ -4,19 +4,21 @@
   [class.round-detail]="!!detailId()"
   [class.round-list]="!detailId()"
 >
-  <div class="round-header">
+  <header class="page-head round-header">
     @if (detailId()) {
       <button type="button" class="btn round-back" (click)="backToRounds()">
         <ui-icon name="back" [size]="18" />Back to rounds
       </button>
     } @else {
       <div>
-        <p class="kicker">A LITTLE CARE, EVERY DAY</p>
-        <h1>Garden rounds</h1>
+        <h1>Photo round</h1>
+        <p class="purpose">
+          Photograph every plant in one walk. New photos are checked when photo checks are on.
+        </p>
       </div>
     }
-    <span class="round-date"><ui-icon name="sun" [size]="16" />{{ dateLabel() }}</span>
-  </div>
+    <span class="caption">{{ dateLabel() }}</span>
+  </header>
   @if (loading()) {
     <div class="round-empty" role="status">Loading your plants…</div>
   } @else if (loadError()) {

@@ -1,7 +1,6 @@
 import {
   ChangeDetectionStrategy,
   Component,
-  DestroyRef,
   computed,
   inject,
   signal,
@@ -12,7 +11,8 @@ import {
 import { DatePipe } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { UiIcon } from '../../ui/icon';
-import { GardenChatDialog } from '../assistant/garden-chat';
+import { AssistantNote } from '../assistant/assistant-note';
+import { promptsFor } from '../assistant/garden-assistant';
 import { GardenTimePipe } from './garden-time';
 import { GardenWatchStore } from './garden-watch.store';
 import { PhotoFinding } from './photo-finding';
@@ -24,7 +24,6 @@ import {
   answered,
   byUrgency,
   calmText,
-  checked,
   names,
   needsWaterCare,
   openFindings,
@@ -38,7 +37,7 @@ import {
 
 @Component({
   selector: 'garden-watch-page',
-  imports: [DatePipe, GardenTimePipe, RouterLink, UiIcon, PhotoFinding, SoilCard, GardenChatDialog],
+  imports: [DatePipe, GardenTimePipe, RouterLink, UiIcon, PhotoFinding, SoilCard, AssistantNote],
   providers: [GardenWatchStore],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './watch.html',
@@ -47,51 +46,29 @@ import {
 export class GardenWatchPage {
   protected readonly store = inject(GardenWatchStore);
   protected readonly severity = SEVERITY;
-  protected readonly waterLabels = WATER;
   protected readonly icon = signalIcon;
   protected readonly temp = temp;
   protected readonly rain = rain;
-  protected readonly needs = needsWaterCare;
   protected readonly answered = answered;
-  protected readonly calmText = calmText;
-  protected readonly checked = checked;
   protected readonly watered = (w: Watch) => names(wateredAfter(w));
-  protected readonly chatOpen = signal(false);
-  protected readonly showAll = signal(false);
+  protected readonly prompts = promptsFor('garden');
+  protected readonly jumps = [
+    { id: 'brief', label: 'Brief' },
+    { id: 'watering', label: 'Watering' },
+    { id: 'soil', label: 'Soil' },
+    { id: 'weather', label: 'Weather' },
+    { id: 'photo-findings', label: 'Photos' },
+  ];
+  protected readonly waterLabels = WATER;
+  protected readonly needs = needsWaterCare;
   protected readonly season = computed(() => {
     const s = this.store.watch()?.season;
     return s ? SEASON[s] : '';
   });
+  protected readonly showAll = signal(false);
   protected readonly outlooks = computed(() => byUrgency(this.store.watch()?.watering ?? []));
-  /** Plants whose outlook says something other than "carry on". */
-  protected readonly attention = computed(() =>
-    this.outlooks().filter((o) => o.state !== 'OK' && o.state !== 'UNKNOWN'),
-  );
-  protected readonly shown = computed(() => {
-    if (this.showAll()) return this.outlooks();
-    return this.attention().length ? this.attention().slice(0, 8) : this.outlooks().slice(0, 3);
-  });
-  /** Each thing is said once: photo findings have their own section, and a wet
-   * or dry probe is already explained in its plants' watering outlook. */
-  protected readonly measured = computed(() => {
-    const listed = new Set(this.attention().map((o) => o.plantId));
-    return (this.store.watch()?.signals ?? []).filter(
-      (s) =>
-        s.kind !== 'PHOTO' &&
-        s.kind !== 'TREND' &&
-        !(
-          (s.kind === 'SOIL_DRY' || s.kind === 'SOIL_WET') &&
-          s.plantIds.length > 0 &&
-          s.plantIds.every((p) => listed.has(p))
-        ),
-    );
-  });
-  /** Month-on-month change, worked out by Canopy with or without a model. */
-  protected readonly trends = computed(() =>
-    (this.store.watch()?.signals ?? []).filter((s) => s.kind === 'TREND'),
-  );
-  protected readonly photoSignals = computed(
-    () => (this.store.watch()?.signals ?? []).filter((s) => s.kind === 'PHOTO').length,
+  protected readonly shown = computed(() =>
+    this.showAll() || this.outlooks().length <= 10 ? this.outlooks() : this.outlooks().slice(0, 8),
   );
   /** What is still open for each plant; the rest stays on its page. */
   protected readonly findings = computed(() => {
@@ -99,11 +76,52 @@ export class GardenWatchPage {
     const plants = [...new Set(checks.map((c) => c.plantId))];
     return plants.flatMap((p) => openFindings(checks, p)).slice(0, 9);
   });
+  /** Dry first, then wet, then anything not reporting. */
+  private readonly sorted = computed(() => {
+    const order = { DRY: 0, WET: 1, OFFLINE: 2, WAITING: 3, FROZEN: 4, GOOD: 5 };
+    return [...(this.store.watch()?.sensors ?? [])].sort(
+      (a, b) => order[a.state] - order[b.state] || a.name.localeCompare(b.name),
+    );
+  });
+  protected readonly probes = this.sorted;
+  /** The soil list below already shows dry and wet probes. */
+  protected readonly warnings = computed(() =>
+    (this.store.watch()?.signals ?? []).filter(
+      (s) =>
+        s.kind !== 'PHOTO' &&
+        s.kind !== 'TREND' &&
+        !((s.kind === 'SOIL_DRY' || s.kind === 'SOIL_WET') && s.sensorId),
+    ),
+  );
+  /** Month-on-month change, worked out by Canopy with or without a model. */
+  protected readonly trends = computed(() =>
+    (this.store.watch()?.signals ?? []).filter((s) => s.kind === 'TREND'),
+  );
+  protected readonly verdict = computed(() => {
+    const w = this.store.watch();
+    if (!w) return '';
+    const of = (state: string) => this.sorted().filter((s) => s.state === state);
+    const parts: string[] = [];
+    const urgent = this.warnings().find((s) => s.severity === 'ACT');
+    if (urgent) parts.push(`${urgent.title}.`);
+    for (const [state, word] of [
+      ['DRY', 'dry'],
+      ['WET', 'very wet'],
+      ['OFFLINE', 'not reporting'],
+    ]) {
+      const list = of(state).map((s) => s.name);
+      if (list.length)
+        parts.push(
+          list.length > 3
+            ? `${list.length} probes are ${word}.`
+            : `${names(list)} ${list.length === 1 ? 'is' : 'are'} ${word}.`,
+        );
+    }
+    return parts.join(' ') || calmText(w);
+  });
   private readonly wettest = computed(() =>
     Math.max(10, ...(this.store.watch()?.days ?? []).map((d) => d.rainMm ?? 0)),
   );
-  /** Probes collapse to one row each where the page is a single column. */
-  protected readonly narrow = signal(false);
   private readonly strip = viewChild<ElementRef<HTMLElement>>('strip');
   private placed = false;
   constructor() {
@@ -115,13 +133,6 @@ export class GardenWatchPage {
       this.placed = true;
       strip.scrollLeft = today.offsetLeft - 8;
     });
-    if (typeof window.matchMedia === 'function') {
-      const query = window.matchMedia('(max-width: 760px)');
-      const follow = () => this.narrow.set(query.matches);
-      follow();
-      query.addEventListener('change', follow);
-      inject(DestroyRef).onDestroy(() => query.removeEventListener('change', follow));
-    }
     void this.store.load();
   }
   protected bar(d: WatchDay): number {

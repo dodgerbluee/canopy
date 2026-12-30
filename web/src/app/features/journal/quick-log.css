@@ -4,12 +4,7 @@
  * native two-column pairing stay here. Design tokens only. */
 .ql-form {
   display: grid;
-  gap: var(--sp-6);
-}
-.ql-field {
-  display: grid;
-  gap: var(--sp-2);
-  min-width: 0;
+  gap: var(--sp-4);
 }
 .ql-pair {
   display: grid;

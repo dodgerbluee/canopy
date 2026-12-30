@@ -1,4 +1,5 @@
 import { requestId } from '../../core/request-id';
+import { careDay } from '../care/care-view';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -59,7 +60,6 @@ import { UiToasts } from '../../ui/toast';
         <details class="suggestion-details">
           <summary aria-label="Why this suggestion">
             <span class="why-wide">Why this suggestion</span><span class="why-short">Why</span>
-            <ui-icon name="chevrons" [size]="14" />
           </summary>
           <div class="suggestion-context">
             @if (s().kind === 'COST') {
@@ -120,7 +120,7 @@ import { UiToasts } from '../../ui/toast';
           </button>
           <button
             type="button"
-            class="dismiss-action"
+            class="btn btn-ghost"
             (click)="openDismiss()"
             [disabled]="busy() || accepting()"
           >
@@ -428,7 +428,7 @@ export class InsightSuggestionCard implements OnDestroy {
       // accepted: clear the draft state, then close
       this.acceptEntry()?.markPristine();
       this.accepting.set(false);
-      this.toasts.ok(`Task added to care — due ${due}. It appears in the agenda.`);
+      this.toasts.ok(`Task added to care — due ${careDay(due)}. It appears in the agenda.`);
       this.changed.emit('');
       return;
     }
@@ -468,7 +468,11 @@ export class InsightSuggestionCard implements OnDestroy {
       return;
     }
     const p = r.data?.dismissSuggestion;
-    const prob = p?.problems?.[0];
+    if (!p || r.errors?.length) {
+      this.notice.set('The server did not answer that request.');
+      return;
+    }
+    const prob = p.problems?.[0];
     if (!prob) {
       this.dismissEntry()?.markPristine();
       this.dismissing.set(false);

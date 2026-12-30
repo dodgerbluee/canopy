@@ -22,7 +22,7 @@
   --radius-pill: 999px;
 
   /* type — Manrope for UI, Georgia for editorial display only.
-     Nothing essential renders below 12px. */
+     Nothing renders below the caption size. */
   --font-ui: 'Manrope', system-ui, sans-serif;
   --font-mono: ui-monospace, 'SF Mono', monospace;
   --font-editorial: Georgia, 'Times New Roman', serif;
@@ -30,12 +30,14 @@
   --lh-h1: 40px;
   --fs-h2: 26px;
   --lh-h2: 32px;
+  --fs-h3: 18px;
+  --lh-h3: 26px;
   --fs-body: 16px;
   --lh-body: 24px;
   --fs-small: 14px;
   --lh-small: 20px;
-  --fs-caption: 12px;
-  --lh-caption: 16px; /* floor: nothing essential below 12px */
+  --fs-caption: 13px;
+  --lh-caption: 18px; /* the floor: nothing is set smaller */
 
   /* motion */
   --dur-control: 150ms;
@@ -50,7 +52,10 @@
   --nav-width: 224px;
   --nav-width-compact: 104px; /* 768–1199: icons keep a visible short label */
   --topbar-height: 64px;
+  --chat-width: 400px;
   --touch-min: 44px;
+  --control-height: 44px;
+  --settings-max: 800px;
 
   /* focus */
   --focus-width: 2px;
@@ -64,6 +69,7 @@
   --nav-muted: #a7bca9;
   --nav-brand: #f6f9ed;
   --nav-accent: #b2cb7e;
+  --mark-leaf: #c9ec8c; /* the sprout in the assistant mark */
   --nav-icon: #afc6b4;
   --nav-active-bg: #dce8b0;
   --nav-active-fg: #264331;
@@ -86,6 +92,11 @@
   --accent-fg: #ffffff;
   --warning: #7a5310;
   --danger: #8a2b20;
+  --control: #e5ebdb; /* soft fill of buttons, chips and segments */
+  --control-hover: #d8e0cb;
+  --danger-fg: #ffffff;
+  --good: #22592f;
+  --good-surface: #dcefd5;
   --focus-ring: #34573b;
   --shadow: 0 6px 28px rgba(38, 59, 38, 0.1);
 }
@@ -103,6 +114,11 @@
   --accent-fg: #ffffff;
   --warning: #7a5310;
   --danger: #8a2b20;
+  --control: #e5ebdb; /* soft fill of buttons, chips and segments */
+  --control-hover: #d8e0cb;
+  --danger-fg: #ffffff;
+  --good: #22592f;
+  --good-surface: #dcefd5;
   --focus-ring: #34573b;
   --shadow: 0 6px 28px rgba(38, 59, 38, 0.1);
 }
@@ -120,10 +136,40 @@
   --accent-fg: #16200c;
   --warning: #f1ca7c;
   --danger: #ffb1aa;
+  --control: #30493a;
+  --control-hover: #3b5746;
+  --danger-fg: #3b0f0a;
+  --good: #b9e6b0;
+  --good-surface: #26482f;
   --focus-ring: #c0d69a;
   --shadow: 0 8px 30px rgba(0, 0, 0, 0.45);
 }
 
 /* UI21 seasonal indicators: pair each hue with an icon and text. */
-:root { --season-violet: #67447f; --season-blue: #235e7b; }
-[data-theme='dark'] { --season-violet: #d3b8eb; --season-blue: #a9d8f1; }
+:root {
+  --season-violet: #67447f;
+  --season-blue: #235e7b;
+}
+[data-theme='dark'] {
+  --season-violet: #d3b8eb;
+  --season-blue: #a9d8f1;
+}
+
+/* A mouse needs less room than a thumb. */
+@media (min-width: 768px) and (pointer: fine) {
+  :root {
+    --control-height: 40px;
+  }
+}
+
+/* Behind the first letter of someone without a photo. White text on each is
+   asserted in tokens-contrast.spec.ts, so both themes share them. */
+:root {
+  --avatar-fern: #3b6d3f;
+  --avatar-teal: #1f6a6c;
+  --avatar-sky: #2f6391;
+  --avatar-plum: #76467f;
+  --avatar-berry: #9a3b57;
+  --avatar-clay: #8f4d22;
+  --avatar-fg: #ffffff;
+}

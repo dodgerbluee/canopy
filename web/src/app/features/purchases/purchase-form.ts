@@ -159,7 +159,7 @@ const RECEIPT_ATTACH_NOTE =
         @if (general().length) {
           <section class="form-section" role="alert">
             @for (m of general(); track m) {
-              <p class="caption" style="margin:0">{{ m }}</p>
+              <p class="field-error" style="margin:0">{{ m }}</p>
             }
           </section>
         }
@@ -214,7 +214,7 @@ const RECEIPT_ATTACH_NOTE =
             </p>
             <div class="form-grid receipt-grid">
               <div>
-                <label class="field-label" for="pf-seller">Seller (optional)</label>
+                <label class="field-label" for="pf-seller">Seller <span class="optional">optional</span></label>
                 <input
                   id="pf-seller"
                   class="input"
@@ -224,7 +224,7 @@ const RECEIPT_ATTACH_NOTE =
                 />
               </div>
               <div>
-                <label class="field-label" for="pf-date">Purchased on (optional)</label>
+                <label class="field-label" for="pf-date">Purchased on <span class="optional">optional</span></label>
                 <input id="pf-date" class="input" type="date" formControlName="headDate" />
               </div>
               <div>
@@ -249,7 +249,7 @@ const RECEIPT_ATTACH_NOTE =
                 />
               </div>
               <div>
-                <label class="field-label" for="pf-tax">Tax (optional)</label>
+                <label class="field-label" for="pf-tax">Tax <span class="optional">optional</span></label>
                 <input
                   id="pf-tax"
                   class="input"
@@ -259,7 +259,7 @@ const RECEIPT_ATTACH_NOTE =
                 />
               </div>
               <div>
-                <label class="field-label" for="pf-ship">Shipping (optional)</label>
+                <label class="field-label" for="pf-ship">Shipping <span class="optional">optional</span></label>
                 <input
                   id="pf-ship"
                   class="input"
@@ -382,13 +382,10 @@ const RECEIPT_ATTACH_NOTE =
                 }
               </section>
             }
+            @if (lines.length < MAX_LINES) {
+              <button type="button" class="btn add-line" (click)="addLine()">Add line</button>
+            }
           </div>
-
-          @if (lines.length < MAX_LINES) {
-            <div class="form-actions">
-              <button type="button" class="btn" (click)="addLine()">Add line</button>
-            </div>
-          }
 
           <section class="recon" aria-live="polite" aria-label="Reconciliation">
             @if (recon(); as r) {
@@ -578,20 +575,10 @@ const RECEIPT_ATTACH_NOTE =
         gap: var(--sp-4);
       }
       .form-section h2 {
-        font-size: 15px;
-        line-height: 22px;
-        font-weight: 650;
         margin: 0;
       }
-      /* one row for the whole receipt header on desktop. Labels wrap to two
-         lines for the narrower columns ("Purchased on", "Shipping"), so the
-         fields bottom-align: the inputs share a baseline even when their
-         headers do not. */
       .receipt-grid {
-        grid-template-columns:
-          minmax(0, 1.6fr) minmax(0, 1.2fr) minmax(0, 0.6fr) minmax(0, 1fr)
-          minmax(0, 0.8fr) minmax(0, 1fr);
-        align-items: end;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
       }
       /* UI14: compact line rows. The lines wrapper is a 8px grid so cards
          stack tightly; card padding/gaps/radius are scoped through the
@@ -601,63 +588,36 @@ const RECEIPT_ATTACH_NOTE =
         display: grid;
         gap: 8px;
       }
+      .add-line {
+        justify-self: start;
+      }
       .line-card.form-section {
         border: 1px solid var(--border-decorative);
-        border-radius: 10px;
-        padding: 10px 12px;
-        gap: 8px;
+        border-radius: var(--radius-field);
+        padding: var(--sp-4);
+        gap: var(--sp-3);
       }
       .line-card .line-head {
         align-items: center;
       }
       .line-card .line-head h2 {
-        font-size: 12px;
-        line-height: 18px;
+        font-size: var(--fs-body);
+        line-height: var(--lh-body);
       }
-      /* compact secondary actions inside a line card: Remove line / Add
-         allocation / Remove allocation stay inline and slim on desktop;
-         justify-self:start keeps Add allocation from stretching full
-         width. Focus treatment stays the shared global one. */
       .line-card .btn {
-        min-height: 28px;
-        height: 28px;
-        padding: 3px 8px;
-        font-size: 12px;
-        line-height: 18px;
         justify-self: start;
       }
       .line-grid {
-        grid-template-columns: minmax(0, 1fr) 72px 112px;
-        gap: 8px;
-      }
-      /* desktop line-card controls: 36px fields with a tighter inner
-         rhythm. The select rule is written explicitly so it outranks the
-         global select.input:not([multiple]) treatment; the painted arrow
-         and its right padding stay from select.css. */
-      .line-card .input {
-        min-height: 36px;
-        height: 36px;
-        padding: 6px 10px;
-        font-size: 14px;
-        line-height: 20px;
-      }
-      .line-card select.input:not([multiple]) {
-        min-height: 36px;
-        height: 36px;
-        padding: 6px 36px 6px 10px;
-        font-size: 14px;
-        line-height: 20px;
-      }
-      .line-card .form-grid > *:not(.field) .field-label,
-      .line-card .alloc-row .field-label {
-        margin: 0 0 4px;
-        font-size: 12px;
-        line-height: 16px;
+        grid-template-columns: minmax(0, 1fr) 96px 128px;
+        gap: var(--sp-3);
       }
       .alloc-row {
         display: grid;
-        grid-template-columns: minmax(0, 1fr) 112px auto;
-        gap: 8px;
+        /* Remove takes a column of its own only when it is there. */
+        grid-template-columns: minmax(0, 1fr) 128px;
+        grid-auto-columns: auto;
+        grid-auto-flow: column;
+        gap: var(--sp-3);
         align-items: end;
         border-top: 1px solid var(--border-decorative);
         padding-top: 8px;
@@ -667,8 +627,10 @@ const RECEIPT_ATTACH_NOTE =
          overhead at all — the header amounts auto-split across allocations */
       .alloc-row--overhead {
         grid-template-columns:
-          minmax(0, 1fr) repeat(3, minmax(64px, 88px))
-          auto;
+          minmax(0, 1fr) repeat(3, minmax(64px, 88px));
+      }
+      .alloc-row .field-label {
+        margin-bottom: var(--sp-2);
       }
       /* numeric columns must be able to shrink instead of overflowing */
       .alloc-row > *,
@@ -690,7 +652,7 @@ const RECEIPT_ATTACH_NOTE =
       }
       .recon-ok {
         margin: 0;
-        font-size: 14px;
+        font-size: var(--fs-small);
         font-weight: 600;
         color: var(--accent);
       }
@@ -699,7 +661,7 @@ const RECEIPT_ATTACH_NOTE =
         padding-left: 1.2em;
       }
       .recon-notes li {
-        font-size: 14px;
+        font-size: var(--fs-small);
         margin-bottom: 4px;
       }
       .ocr-grid {
@@ -729,11 +691,6 @@ const RECEIPT_ATTACH_NOTE =
         margin: 0;
         padding-left: 1.2em;
       }
-      @media (max-width: 900px) {
-        .receipt-grid {
-          grid-template-columns: repeat(3, minmax(0, 1fr));
-        }
-      }
       @media (max-width: 767px) {
         .receipt-grid {
           grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -748,6 +705,7 @@ const RECEIPT_ATTACH_NOTE =
         .alloc-row,
         .alloc-row--overhead {
           grid-template-columns: 1fr 1fr;
+          grid-auto-flow: row;
         }
         .alloc-plant {
           grid-column: 1 / -1;
@@ -774,13 +732,11 @@ const RECEIPT_ATTACH_NOTE =
         .line-card .input {
           min-height: var(--touch-min);
           height: auto;
-          padding: var(--sp-2) var(--sp-3);
           font-size: var(--fs-body);
         }
         .line-card select.input:not([multiple]) {
           min-height: var(--touch-min);
           height: auto;
-          padding: var(--sp-2) var(--sp-8) var(--sp-2) var(--sp-3);
           font-size: var(--fs-body);
         }
       }

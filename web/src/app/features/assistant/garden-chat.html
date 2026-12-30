@@ -1,13 +1,53 @@
-<ui-entry-dialog
-  #chatDialog
-  [open]="open()"
-  title="Ask your garden"
-  description="Answers draw on today’s weather, soil readings, photo checks, care history and regional guidance."
-  size="wide"
-  [busy]="asking()"
-  [dirty]="false"
-  (dismissed)="dismissed.emit()"
->
+@if (docked()) {
+  @if (open()) {
+    <div
+      class="chat-panel"
+      role="dialog"
+      aria-labelledby="chat-panel-title"
+      aria-describedby="chat-panel-about"
+      (keydown.escape)="dismissed.emit()"
+    >
+      <div class="dialog-header">
+        <div class="dialog-heading">
+          <h2 class="dialog-title" id="chat-panel-title">Ask Canopy</h2>
+          <p class="dialog-desc" id="chat-panel-about">{{ description() }}</p>
+        </div>
+        <button
+          type="button"
+          class="icon-button dialog-close"
+          aria-label="Expand"
+          title="Expand"
+          (click)="expanded.set(true)"
+        >
+          <ui-icon name="expand" />
+        </button>
+        <button
+          type="button"
+          class="icon-button dialog-close"
+          aria-label="Close"
+          (click)="dismissed.emit()"
+        >
+          <ui-icon name="close" />
+        </button>
+      </div>
+      <div class="dialog-body"><ng-container [ngTemplateOutlet]="body" /></div>
+    </div>
+  }
+} @else {
+  <ui-entry-dialog
+    [open]="open()"
+    title="Ask Canopy"
+    [description]="description()"
+    size="wide"
+    [action]="roomy() ? dock : undefined"
+    [dirty]="false"
+    (dismissed)="dismissed.emit()"
+  >
+    <ng-container [ngTemplateOutlet]="body" />
+  </ui-entry-dialog>
+}
+
+<ng-template #body>
   <div class="garden-chat">
     @if (turns().length || asking()) {
       <ol class="chat-log" aria-label="Conversation">
@@ -46,7 +86,7 @@
                 <p class="chat-general">General advice, not taken from your garden’s records.</p>
               }
               @for (id of t.answer.plantIds.slice(0, 3); track id) {
-                <a class="btn" [routerLink]="['/plants', id]" (click)="dismissed.emit()"
+                <a class="btn" [routerLink]="['/plants', id]" (click)="followed()"
                   >Open {{ $count > 1 ? 'plant ' + ($index + 1) : 'this plant' }}</a
                 >
               }
@@ -83,10 +123,10 @@
       </div>
     }
     @if (chatError()) {
-      <p class="form-error" role="alert">
+      <p class="field-error" role="alert">
         {{ chatError() }}
         @if (needsModel()) {
-          <a routerLink="/settings" fragment="ai" (click)="dismissed.emit()">Connect a model</a>
+          <a routerLink="/settings/ai" (click)="followed()">Connect a model</a>
         }
       </p>
     }
@@ -144,7 +184,7 @@
       </div>
     </form>
   </div>
-</ui-entry-dialog>
+</ng-template>
 
 <ng-template #sent let-p>
   <figure class="chat-sent">

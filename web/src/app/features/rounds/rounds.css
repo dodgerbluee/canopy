@@ -3,37 +3,8 @@
 }
 .round-page {
   overflow-wrap: anywhere;
-  max-width: 840px;
   margin: auto;
   min-width: 0;
-}
-.round-header {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 16px;
-  margin-bottom: 24px;
-}
-.kicker {
-  font-size: 11px;
-  letter-spacing: 0.13em;
-  color: var(--text-muted);
-  margin: 0 0 8px;
-}
-h1 {
-  margin: 0;
-  font-size: 30px;
-  line-height: 1.2;
-  letter-spacing: -0.04em;
-}
-.round-date {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  color: var(--text-muted);
-  font-size: 12px;
-  white-space: nowrap;
 }
 .round-progress {
   display: flex;
@@ -41,7 +12,7 @@ h1 {
   justify-content: space-between;
   gap: 12px;
   margin-bottom: 12px;
-  font-size: 12px;
+  font-size: var(--fs-caption);
 }
 .round-progress a,
 .view-plant {
@@ -75,7 +46,7 @@ h1 {
   justify-items: center;
   gap: 12px;
   color: var(--text-muted);
-  font-size: 12px;
+  font-size: var(--fs-caption);
 }
 .round-identity {
   display: flex;
@@ -89,20 +60,20 @@ h1 {
   min-width: 0;
 }
 .round-identity h1 {
-  font-size: 26px;
+  font-size: var(--fs-h2);
   line-height: 1.2;
   letter-spacing: -0.035em;
   margin: 0;
   overflow-wrap: anywhere;
 }
 .round-identity p {
-  font-size: 13px;
+  font-size: var(--fs-caption);
   color: var(--text-muted);
   margin: 6px 0 0;
   overflow-wrap: anywhere;
 }
 .view-plant {
-  font-size: 12px;
+  font-size: var(--fs-caption);
   flex-shrink: 0;
 }
 .today-status {
@@ -116,7 +87,7 @@ h1 {
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  font-size: 12px;
+  font-size: var(--fs-caption);
   color: var(--text-muted);
   border-radius: var(--radius-pill);
   padding: 6px 9px;
@@ -147,7 +118,7 @@ h1 {
   cursor: pointer;
 }
 .round-action strong {
-  font-size: 15px;
+  font-size: var(--fs-small);
   line-height: 20px;
 }
 .water-action {
@@ -161,7 +132,7 @@ h1 {
 }
 .camera-note {
   color: var(--text-muted);
-  font-size: 11px;
+  font-size: var(--fs-caption);
   text-align: center;
   margin: 0;
   padding: 4px 16px 16px;
@@ -170,7 +141,7 @@ h1 {
   display: flex;
   align-items: flex-start;
   gap: 8px;
-  font-size: 12px;
+  font-size: var(--fs-caption);
   line-height: 1.6;
   color: var(--text-muted);
   padding: 12px 0;
@@ -186,13 +157,13 @@ h1 {
 }
 .round-notice p,
 .round-retry p {
-  font-size: 13px;
+  font-size: var(--fs-caption);
   color: var(--danger);
   line-height: 1.5;
   margin: 0 0 12px;
 }
 .round-retries h2 {
-  font-size: 16px;
+  font-size: var(--fs-body);
   margin: 0 0 12px;
 }
 .round-retry {
@@ -219,7 +190,7 @@ h1 {
   padding: 28px;
 }
 .round-empty h2 {
-  font-size: 22px;
+  font-size: var(--fs-h2);
   margin: 0;
 }
 .round-empty p {

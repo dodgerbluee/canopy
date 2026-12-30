@@ -40,7 +40,7 @@ export function needsLivingPlant(kind: string): boolean {
   >
     <form (ngSubmit)="save()" novalidate>
       @if (message()) {
-        <p class="form-error" role="alert">{{ message() }}</p>
+        <p class="field-error" role="alert">{{ message() }}</p>
       }
       @if (loading()) {
         <p role="status">Reading the linked plant…</p>

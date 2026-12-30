@@ -1,17 +1,12 @@
 <div class="planning-page">
-  <header class="planning-heading">
+  <plan-nav />
+  <header class="page-head">
     <div>
-      <p class="eyebrow">MAKE ROOM FOR WHAT’S NEXT</p>
-      <h1>Your next <em>growing season.</em></h1>
-      <p class="planning-intro">A little space for ideas. A clear path to getting them growing.</p>
+      <h1>New plantings</h1>
+      <p class="purpose">What you want to grow next, and when to start it.</p>
     </div>
-    <div class="planning-heading-actions">
-      <button
-        class="btn btn-ghost"
-        type="button"
-        [disabled]="!board()?.items?.length"
-        (click)="askPlan()"
-      >
+    <div class="page-actions">
+      <button class="btn" type="button" [disabled]="!board()?.items?.length" (click)="askPlan()">
         <ui-icon name="sparkles" [size]="17" />Help me plan
       </button>
       <button class="btn btn-primary" type="button" [disabled]="!context()" (click)="create()">
@@ -21,32 +16,12 @@
       </button>
     </div>
   </header>
-  <section class="planning-summary" aria-label="Planning at a glance">
-    <div>
-      <ui-icon name="sprout" [size]="21" /><span
-        ><strong>{{ board()?.items?.length ?? '—' }}</strong
-        ><small>{{ view() === 'wishlist' ? 'ideas' : 'plans' }} in this view</small></span
-      >
-    </div>
-    <div>
-      <ui-icon name="calendar" [size]="21" /><span
-        ><strong>{{ rangeLabel() }}</strong
-        ><small>A twelve-month perspective</small></span
-      >
-    </div>
-    <div>
-      @if (nextAction(); as next) {
-        <ui-icon name="check" [size]="21" /><span
-          ><strong>{{ next.action.title }}</strong
-          ><small>{{ dateLabel(next.action.scheduledOn) }} · {{ next.plan.name }}</small></span
-        >
-      } @else {
-        <ui-icon name="leaf" [size]="21" /><span
-          ><strong>At your pace</strong><small>Ideas can stay without a date.</small></span
-        >
-      }
-    </div>
-  </section>
+  @if (nextAction(); as next) {
+    <p class="planning-next">
+      <strong>Next: {{ next.action.title }}</strong>
+      {{ dateLabel(next.action.scheduledOn) }} · {{ next.plan.name }}
+    </p>
+  }
   <div class="planning-toolbar">
     <ui-tabs [selectedValue]="'planning-' + view()" (selectionChange)="selectView($event)"
       ><button type="button" uiTab value="planning-planned">Planned</button
@@ -64,7 +39,7 @@
           <ui-icon name="back" [size]="17" /></button
         ><button
           type="button"
-          class="range-label"
+          class="btn btn-ghost range-label"
           (click)="openRange()"
           [attr.aria-label]="'Choose planning horizon: ' + rangeLabel()"
         >
@@ -79,7 +54,7 @@
           <ui-icon name="arrow" [size]="17" />
         </button>
       </div>
-      <button type="button" class="btn filter-button" (click)="openFilters()">
+      <button type="button" class="btn" (click)="openFilters()">
         <ui-icon name="filter" [size]="17" />Filters
         @if (filterCount()) {
           <span class="filter-count">{{ filterCount() }}</span>
@@ -100,7 +75,7 @@
                 ? 'Cancelled plans'
                 : 'Completed plans'
         }}{{ method() ? ' · ' + methodLabels[method()] : '' }}</span
-      ><button type="button" (click)="clearFilters()">Clear filters</button>
+      ><button type="button" class="link-button" (click)="clearFilters()">Clear filters</button>
     </div>
   }
   @if (error()) {
@@ -128,13 +103,12 @@
       @if (b.items.length) {
         <div class="planning-legend">
           <span><i class="chosen-key"></i>Your chosen period</span
-          ><span><i class="source-key"></i>Regional source window</span
-          ><small>Windows guide decisions; they don’t guarantee growth or harvest.</small>
+          ><span><i class="source-key"></i>Regional source window</span>
         </div>
         <div class="planning-board" [class.wishlist-board]="view() === 'wishlist'">
           @if (view() === 'planned') {
             <div class="planning-axis" aria-hidden="true">
-              <span>YOUR FUTURE GARDEN</span>
+              <span></span>
               <div>
                 @for (month of months(); track month.value) {
                   <span [class.current-month]="month.value === b.today.slice(0, 7)"
@@ -340,7 +314,6 @@
       } @else if (!error()) {
         <div class="planning-empty-state">
           <span class="empty-garden-mark"><ui-icon name="sprout" [size]="40" /></span>
-          <p class="eyebrow">GOOD THINGS BEGIN WITH AN IDEA</p>
           <h2>
             {{
               filterCount()
@@ -490,7 +463,7 @@
     <ui-icon name="back" [size]="16" />Back to planning
   </button>
   @if (detailError()) {
-    <div class="form-error" role="alert">
+    <div class="field-error" role="alert">
       {{ detailError() }}
       @if (detail()) {
         <button class="btn" type="button" (click)="fetchDetail(detail()!.id)">
@@ -534,7 +507,6 @@
     </div>
     <ui-tabs
       class="planning-modal-tabs"
-      appearance="sections"
       [selectedValue]="detailTab()"
       (selectionChange)="detailTab.set($event)"
       ><button type="button" uiTab value="planning-overview">The plan</button
@@ -669,7 +641,7 @@
             plan.latestGuidance?.state === 'NEEDS_LOCATION'
           ) {
             <small
-              >Choose a growing region in <a routerLink="/year">Garden year</a> and your garden AI
+              >Choose a growing region in <a routerLink="/year">This season</a> and your garden AI
               connection in <a routerLink="/settings">Settings</a>. You can also set dates yourself
               in Edit.</small
             >
@@ -808,7 +780,7 @@
   (dismissed)="lifecycle.set(null)"
   ><p>{{ lifecycle()?.copy }}</p>
   @if (commandError()) {
-    <p class="form-error" role="alert">{{ commandError() }}</p>
+    <p class="field-error" role="alert">{{ commandError() }}</p>
   }
   <div class="form-actions">
     <button type="button" class="btn" [disabled]="commandBusy()" (click)="lifecycle.set(null)">

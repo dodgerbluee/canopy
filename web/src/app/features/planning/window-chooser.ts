@@ -59,7 +59,7 @@ import { isCivilDate } from './planning-form-data';
       </div>
     }
     @if (message()) {
-      <p class="form-error" role="alert">{{ message() }}</p>
+      <p class="field-error" role="alert">{{ message() }}</p>
     }
     @if (current(); as w) {
       <div>

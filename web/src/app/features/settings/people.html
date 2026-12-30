@@ -1,0 +1,185 @@
+<section class="settings-section" aria-labelledby="people-h">
+  <div class="section-head">
+    <h2 id="people-h" #heading tabindex="-1">People in this garden</h2>
+    @if (admin()) {
+      <button type="button" class="btn btn-primary" (click)="invite()">Invite someone</button>
+    }
+  </div>
+  @if (error()) {
+    <p class="field-error" role="alert">
+      {{ error() }} <button type="button" class="btn" (click)="load()">Retry</button>
+    </p>
+  }
+  @if (people(); as list) {
+    <ul class="plain-list" aria-label="People">
+      @for (p of list; track p.id) {
+        <li>
+          <ui-setting [title]="p.displayName" [detail]="p.username">
+            <ui-avatar lead [name]="p.displayName" [src]="p.avatar" [size]="40" />
+            @if (p.id === me()?.id) {
+              <span badge class="badge">You</span>
+            }
+            @if (p.instanceAdmin) {
+              <span badge class="badge badge-good">Instance admin</span>
+            }
+            @if (p.disabled) {
+              <span badge class="badge badge-bad">Disabled</span>
+            }
+            @if (editable(p)) {
+              <div class="actions">
+                <select
+                  class="input"
+                  [attr.aria-label]="'Role of ' + p.displayName"
+                  [disabled]="busy()"
+                  #role
+                  (change)="pick(p, role)"
+                >
+                  @for (r of roleChoices; track r.value) {
+                    <option [value]="r.value" [selected]="p.role === r.value">
+                      {{ roles[r.value] }}
+                    </option>
+                  }
+                </select>
+                @if (p.id !== me()?.id && !p.primary) {
+                  <button
+                    type="button"
+                    class="btn"
+                    [disabled]="busy()"
+                    (click)="formError.set(''); removing.set(p)"
+                  >
+                    Remove<span class="visually-only"> {{ p.displayName }}</span>
+                  </button>
+                }
+              </div>
+            } @else {
+              <span class="badge">{{ roles[p.role] }}</span>
+            }
+          </ui-setting>
+        </li>
+      }
+    </ul>
+  } @else if (!error()) {
+    <p class="caption" role="status">Loading people…</p>
+  }
+</section>
+
+@if (invites().length) {
+  <section class="settings-section" aria-labelledby="invites-h">
+    <div class="section-head">
+      <div>
+        <h2 id="invites-h">Open invites</h2>
+        <p class="caption">Each link works once. Canopy cannot show a link again.</p>
+      </div>
+    </div>
+    <ul class="plain-list" aria-label="Open invites">
+      @for (i of invites(); track i.id) {
+        <li>
+          <ui-setting
+            [title]="'Invite to join as ' + (i.role === 'ADMIN' ? 'an admin' : 'a user')"
+            [detail]="
+              'From ' + i.createdBy + ' · works until ' + (i.expiresAt | date: 'MMM d, h:mm a')
+            "
+          >
+            <button
+              type="button"
+              class="btn"
+              [disabled]="busy()"
+              (click)="formError.set(''); revoking.set(i)"
+            >
+              Cancel invite
+            </button>
+          </ui-setting>
+        </li>
+      }
+    </ul>
+  </section>
+}
+
+<ui-entry-dialog
+  #inviteDialog
+  [open]="inviting()"
+  title="Invite someone"
+  [description]="
+    link()
+      ? 'Send this link to one person. It works once, for seven days, and is shown only now.'
+      : 'They open your link and choose their own username and password.'
+  "
+  [busy]="busy()"
+  (dismissed)="inviting.set(false); link.set('')"
+>
+  @if (link()) {
+    <div class="form">
+      <label for="invite-link"
+        >Invite link<input
+          #field
+          id="invite-link"
+          class="input"
+          readonly
+          [value]="link()"
+          (click)="field.select()"
+      /></label>
+      <div class="form-actions">
+        <button type="button" class="btn" (click)="inviting.set(false); link.set('')">Done</button>
+        <button type="button" class="btn btn-primary" (click)="copyLink(field)">
+          <ui-icon name="copy" [size]="16" />Copy link
+        </button>
+      </div>
+    </div>
+  } @else {
+    <form class="form" (ngSubmit)="createLink()">
+      <fieldset [disabled]="busy()">
+        <legend>What can they do?</legend>
+        @for (r of roleChoices; track r.value) {
+          <label class="option"
+            ><input type="radio" name="role" [value]="r.value" [(ngModel)]="role" /><span
+              >{{ roles[r.value] }}<small>{{ r.detail }}</small></span
+            ></label
+          >
+        }
+      </fieldset>
+      @if (formError()) {
+        <p class="field-error" role="alert">{{ formError() }}</p>
+      }
+      <div class="form-actions">
+        <button type="button" class="btn" [disabled]="busy()" (click)="inviteDialog.requestClose()">
+          Cancel
+        </button>
+        <button type="submit" class="btn btn-primary" [disabled]="busy()">
+          {{ busy() ? 'Creating…' : 'Create link' }}
+        </button>
+      </div>
+    </form>
+  }
+</ui-entry-dialog>
+
+<ui-confirm
+  [open]="stepping()"
+  title="Stop being an admin?"
+  description="You will no longer invite people or change AI, soil sensors and agents. Only another admin can make you one again."
+  action="Become a user"
+  [busy]="busy()"
+  [error]="formError()"
+  (confirmed)="stepDown()"
+  (dismissed)="stepping.set(false)"
+/>
+<ui-confirm
+  [open]="!!removing()"
+  [title]="'Remove ' + (removing()?.displayName ?? '') + '?'"
+  description="Their account is deleted and they are signed out everywhere. What they recorded in the garden stays."
+  action="Remove"
+  [busy]="busy()"
+  [error]="formError()"
+  (confirmed)="remove()"
+  (dismissed)="removing.set(null)"
+/>
+<ui-confirm
+  [open]="!!revoking()"
+  title="Cancel this invite?"
+  description="The link stops working. You can create another at any time."
+  action="Cancel invite"
+  cancel="Keep it"
+  [busy]="busy()"
+  [error]="formError()"
+  (confirmed)="revoke()"
+  (dismissed)="revoking.set(null)"
+/>

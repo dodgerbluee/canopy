@@ -18,10 +18,10 @@ import {
   dueNote,
   factLabel,
   groupAgenda,
-  isCheck,
   kindLabel,
   localToday,
   missingFactsOf,
+  nextOnly,
   profileLabel,
   ruleCitations,
   type AgendaItem,
@@ -130,14 +130,12 @@ import {
               <li>
                 <h3 class="caption" style="margin:0 0 var(--sp-1)">{{ g.label }}</h3>
                 <ul class="stack" style="list-style:none; margin:0; padding:0">
-                  @for (o of g.items; track o.id) {
-                    <li class="card" [class.is-check]="isCheck(o)">
+                  @for (o of allDates() ? g.items : nextOnly(g); track o.id) {
+                    <li class="card">
                       <div class="row spread wrap">
                         <strong class="small">{{ ruleLabel(o.ruleKey) }}</strong>
                         <span class="row wrap">
-                          <span class="badge" [class.badge-check]="isCheck(o)">{{
-                            kindLabel(o)
-                          }}</span>
+                          <span class="badge">{{ kindLabel(o) }}</span>
                           <span class="badge num">{{ dueNote(o) }}</span>
                         </span>
                       </div>
@@ -150,6 +148,15 @@ import {
                     </li>
                   }
                 </ul>
+                @if (nextOnly(g).length < g.items.length) {
+                  <button type="button" class="btn dates" (click)="allDates.set(!allDates())">
+                    {{
+                      allDates()
+                        ? 'Show only the next date'
+                        : 'Show all ' + g.items.length + ' dates'
+                    }}
+                  </button>
+                }
               </li>
             }
           </ul>
@@ -159,14 +166,11 @@ import {
   `,
   styles: [
     `
+      .dates {
+        margin-top: var(--sp-2);
+      }
       .row.wrap {
         flex-wrap: wrap;
-      }
-      .is-check {
-        border-left: 3px solid var(--accent);
-      }
-      .badge-check {
-        font-style: italic;
       }
     `,
   ],
@@ -211,7 +215,8 @@ export class CareTab implements OnInit, OnDestroy {
   protected readonly profileLabel = profileLabel;
   protected readonly describe = describeRecurrence;
   protected readonly citations = ruleCitations;
-  protected readonly isCheck = isCheck;
+  protected readonly nextOnly = nextOnly;
+  protected readonly allDates = signal(false);
   protected readonly kindLabel = kindLabel;
   protected readonly dueNote = dueNote;
   protected readonly missingFactsOf = missingFactsOf;

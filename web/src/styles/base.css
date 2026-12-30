@@ -1,5 +1,6 @@
 @import './tokens.css';
 @import './select.css';
+@import './controls.css';
 
 /* ---------- type ---------- */
 @font-face {
@@ -60,22 +61,22 @@ h1 {
   letter-spacing: -0.01em;
 }
 h2 {
-  font-size: var(--fs-h2);
-  line-height: var(--lh-h2);
+  font-size: var(--fs-h3);
+  line-height: var(--lh-h3);
   font-weight: 650;
   margin: 0 0 var(--sp-3);
   letter-spacing: -0.015em;
 }
 h3 {
-  font-size: 19px;
-  line-height: 28px;
-  font-weight: 600;
+  font-size: var(--fs-body);
+  line-height: var(--lh-body);
+  font-weight: 650;
   margin: 0 0 var(--sp-2);
 }
 /* Card sections use h2 (heading order under the page h1); keep the smaller step. */
 .card h2 {
-  font-size: 19px;
-  line-height: 28px;
+  font-size: var(--fs-h3);
+  line-height: var(--lh-h3);
   font-weight: 600;
   margin: 0 0 var(--sp-2);
 }
@@ -106,8 +107,6 @@ p {
 }
 .eyebrow {
   font-size: var(--fs-caption);
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
   font-weight: 700;
   color: var(--text-muted);
   margin: 0 0 var(--sp-2);
@@ -124,61 +123,75 @@ a {
   border-radius: 2px;
 }
 
-/* ---------- buttons (min 44px touch target) ---------- */
+/* ---------- buttons ----------
+   One solid button per view for the main action, soft for everything else,
+   text-only for the quiet ones, red only where something is lost. */
 .btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: var(--sp-2);
-  min-height: var(--touch-min);
-  min-width: var(--touch-min);
+  min-height: var(--control-height);
+  min-width: var(--control-height);
   padding: 0 var(--sp-4);
   font-weight: 600;
   font-size: var(--fs-small);
+  line-height: var(--lh-small);
   border-radius: var(--radius-field);
-  border: 1px solid var(--border);
-  background: var(--surface-base);
+  border: 1px solid transparent;
+  background: var(--control);
   color: var(--text-primary);
   white-space: nowrap;
   transition:
     background var(--dur-control) var(--ease-out),
-    border-color var(--dur-control) var(--ease-out),
     transform var(--dur-control) var(--ease-out);
 }
 a.btn {
   text-decoration: none;
 }
 .btn:hover {
-  background: var(--surface-raised);
-  border-color: var(--text-muted);
+  background: var(--control-hover);
 }
 .btn:active {
   transform: translateY(1px);
 }
+.btn[aria-pressed='true'] {
+  border-color: var(--accent);
+}
 .btn-primary {
   background: var(--accent);
   color: var(--accent-fg);
-  border-color: transparent;
 }
 .btn-primary:hover {
   background: var(--accent-hover);
-  border-color: transparent;
 }
 .btn-danger {
-  background: transparent;
-  color: var(--danger);
-  border-color: var(--danger);
+  background: var(--danger);
+  color: var(--danger-fg);
 }
 .btn-danger:hover {
-  background: color-mix(in srgb, var(--danger) 12%, transparent);
+  background: color-mix(in srgb, var(--danger) 88%, var(--text-primary));
 }
 .btn-ghost {
   background: transparent;
-  border-color: transparent;
 }
 .btn-ghost:hover {
-  background: var(--surface-raised);
-  border-color: transparent;
+  background: var(--control);
+}
+/* An action inside a sentence or a quiet row. */
+.link-button {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-1);
+  min-height: var(--control-height);
+  color: var(--accent);
+  font-size: var(--fs-small);
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.link-button:hover {
+  color: var(--accent-hover);
 }
 .btn[disabled],
 .btn[aria-disabled='true'] {
@@ -191,8 +204,8 @@ a.btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-height: var(--touch-min);
-  min-width: var(--touch-min);
+  min-height: var(--control-height);
+  min-width: var(--control-height);
   border-radius: var(--radius-field);
   border: 1px solid transparent;
   color: var(--text-muted);
@@ -229,8 +242,10 @@ a.btn {
 select.input,
 textarea.input {
   width: 100%;
-  min-height: var(--touch-min);
+  min-height: var(--control-height);
   padding: var(--sp-2) var(--sp-3);
+  font-size: var(--fs-small);
+  font-weight: 400;
   color: var(--text-primary);
   background: var(--surface-base);
   border: 1px solid var(--border);
@@ -248,13 +263,25 @@ textarea.input:hover {
 textarea.input {
   resize: vertical;
 }
+input[type='file']::file-selector-button {
+  min-height: 28px;
+  margin: 0 var(--sp-3) 0 0;
+  padding: 0 var(--sp-3);
+  border: 0;
+  border-radius: calc(var(--radius-field) - 2px);
+  background: var(--control);
+  color: var(--text-primary);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
 /* select.input padding/arrow treatment lives in styles/select.css */
 .input[aria-invalid='true'] {
   border-color: var(--danger);
 }
 input[type='date'].input,
 input[type='time'].input {
-  min-height: var(--touch-min);
+  min-height: var(--control-height);
 }
 
 /* ---------- surfaces (ornament uses --border-decorative, controls do not) ---------- */
@@ -281,11 +308,11 @@ input[type='time'].input {
   display: inline-flex;
   align-items: center;
   gap: var(--sp-1);
-  min-height: var(--touch-min);
+  min-height: var(--control-height);
   padding: 0 var(--sp-3);
   border-radius: var(--radius-pill);
-  border: 1px solid var(--border);
-  background: transparent;
+  border: 1px solid transparent;
+  background: var(--control);
   color: var(--text-primary);
   font-size: var(--fs-small);
   font-weight: 600;
@@ -293,11 +320,15 @@ input[type='time'].input {
     background var(--dur-control) var(--ease-out),
     border-color var(--dur-control) var(--ease-out);
 }
+a.chip {
+  text-decoration: none;
+}
 .chip:hover {
-  background: var(--surface-raised);
+  background: var(--control-hover);
 }
 .chip[aria-pressed='true'],
-.chip[aria-selected='true'] {
+.chip[aria-selected='true'],
+.chip:has(input:checked) {
   background: var(--accent);
   color: var(--accent-fg);
   border-color: transparent;
@@ -331,11 +362,20 @@ input[type='time'].input {
   gap: var(--sp-1);
   padding: 2px var(--sp-2);
   border-radius: var(--radius-pill);
-  border: 1px solid var(--border-decorative);
-  background: var(--surface-raised);
+  background: var(--control);
   color: var(--text-primary);
   font-size: var(--fs-caption);
-  font-weight: 700;
+  line-height: var(--lh-caption);
+  font-weight: 650;
+  white-space: nowrap;
+}
+.badge-good {
+  background: var(--good-surface);
+  color: var(--good);
+}
+.badge-bad {
+  background: color-mix(in srgb, var(--danger) 10%, var(--surface-base));
+  color: var(--danger);
 }
 
 /* ---------- skeleton (retains layout/aspect) ---------- */
@@ -356,12 +396,22 @@ input[type='time'].input {
 }
 
 /* ---------- toasts (polite, never steal focus) ---------- */
-.toast-region {
+.toasts {
   position: fixed;
-  bottom: var(--sp-6);
-  left: 50%;
+  inset: auto auto var(--sp-6) 50%;
   transform: translateX(-50%);
   z-index: 1200;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  overflow: visible;
+  background: none;
+  color: inherit;
+  display: grid;
+  gap: var(--sp-2);
+  pointer-events: none;
+}
+.toast-region {
   display: grid;
   gap: var(--sp-2);
 }
@@ -377,6 +427,12 @@ input[type='time'].input {
 }
 .toast-error {
   border-color: var(--danger);
+}
+
+/* A dialog's own buttons are at the bottom: stay clear of them. */
+body:has(.dialog-panel) .toasts {
+  top: var(--sp-4);
+  bottom: auto;
 }
 
 /* ---------- dialog (shared shell: fixed header, contained-scroll body) ---------- */
@@ -462,7 +518,7 @@ input[type='time'].input {
 
 /* ---------- entry forms (modal data entry: shared spacing/look) ----------
    24px between sections, 16px between fields, 8px hint gaps, 44px controls.
-   Action row: Cancel first (left), primary last (right). Native selects and
+   Action row, on the right: Cancel first, then the main action. Native selects and
    radios stay as-is; these classes only set layout. */
 .entry-form {
   display: grid;
@@ -486,6 +542,9 @@ input[type='time'].input {
   margin-top: var(--sp-2);
   /* grid gap already gives 8px; kill the base 4px bottom margin */
   margin-bottom: 0;
+}
+.entry-form .form-section > :is(.field, .form-grid, .ql-pair, .switch-row):not(:first-child) {
+  margin-top: var(--sp-2);
 }
 .entry-form .form-section > .field-label:first-child {
   margin-top: 0;
@@ -511,7 +570,7 @@ input[type='time'].input {
   margin: 0 0 var(--sp-2);
 }
 /* native check/radio labels keep their control attached and single-spaced */
-.entry-form .form-section > label:has(input[type='checkbox']),
+.entry-form .form-section > label:not(.switch-row, .check):has(input[type='checkbox']),
 .entry-form .form-section > label:has(input[type='radio']) {
   display: flex;
   align-items: center;
@@ -534,14 +593,10 @@ input[type='time'].input {
   gap: var(--sp-2);
   justify-content: flex-end;
 }
-/* Cancel pushes left, primary and any secondary group stay right */
-.form-actions > .btn:not(.btn-primary):first-child {
-  margin-inline-end: auto;
-}
 /* long forms: the action row stays usable while the body scrolls.
    Scoped to actual entry footers only; nested .form-actions stay plain. */
 .entry-form > .form-actions,
-.entry-form > form > .form-actions,
+.entry-form > :is(form, .form) > .form-actions,
 form.entry-form > .form-actions {
   position: sticky;
   bottom: calc(var(--sp-6) * -1);
@@ -555,7 +610,7 @@ form.entry-form > .form-actions {
     grid-template-columns: minmax(0, 1fr);
   }
   .entry-form > .form-actions,
-  .entry-form > form > .form-actions,
+  .entry-form > :is(form, .form) > .form-actions,
   form.entry-form > .form-actions {
     bottom: calc(var(--sp-4) * -1);
     margin: 0 calc(var(--sp-4) * -1) calc(var(--sp-4) * -1);
@@ -565,6 +620,17 @@ form.entry-form > .form-actions {
   .entry-form > form {
     margin: 0;
     padding: 0;
+  }
+}
+
+/* A confirmation has nothing between its question and its buttons. */
+.entry-form > .form-actions:first-child {
+  margin-top: calc(var(--sp-6) * -1);
+  border-top: 0;
+}
+@media (max-width: 767px) {
+  .entry-form > .form-actions:first-child {
+    margin-top: calc(var(--sp-4) * -1);
   }
 }
 
@@ -589,8 +655,8 @@ form.entry-form > .form-actions {
 }
 .menu-panel {
   background: var(--surface-base);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-field);
+  border: 1px solid var(--border-decorative);
+  border-radius: var(--radius-card);
   box-shadow: var(--shadow);
   padding: var(--sp-1);
 }
@@ -608,6 +674,29 @@ form.entry-form > .form-actions {
   font-size: var(--fs-small);
   text-align: start;
   cursor: pointer;
+}
+a.menu-item {
+  text-decoration: none;
+}
+.menu-item > ui-icon {
+  color: var(--text-muted);
+}
+.menu-label {
+  padding: var(--sp-2) var(--sp-3);
+  color: var(--text-muted);
+  font-size: var(--fs-caption);
+  line-height: var(--lh-caption);
+  overflow-wrap: anywhere;
+}
+.menu-line {
+  height: 1px;
+  margin: var(--sp-1) 0;
+  background: var(--border-decorative);
+}
+.ui-menu.is-up > .menu-panel {
+  top: auto;
+  bottom: calc(100% + var(--sp-2));
+  inset-inline: 0 auto;
 }
 .menu-item:hover,
 .menu-item.is-active {
@@ -631,6 +720,13 @@ form.entry-form > .form-actions {
   position: sticky;
   top: 0;
   height: 100dvh;
+  z-index: 60;
+}
+/* The places scroll; the brand and the account button stay put. */
+.shell-nav > nav {
+  flex: 1;
+  align-content: start;
+  min-height: 0;
   overflow-y: auto;
 }
 /* The forest nav is dark in both themes: text inside it must ride the
@@ -711,10 +807,41 @@ form.entry-form > .form-actions {
   background: transparent;
   color: var(--nav-muted);
 }
+.purpose {
+  color: var(--text-muted);
+}
 .nav-foot {
   margin-top: auto;
   padding-top: var(--sp-4);
   border-top: 1px solid var(--nav-hairline);
+}
+
+/* The account button: a row at the foot of the rail, just the face where
+   there is no room for a name. */
+.account-trigger {
+  width: 100%;
+  min-height: 48px;
+  padding: 0 var(--sp-2);
+  border-radius: var(--radius-field);
+  color: var(--nav-brand);
+  font-size: var(--fs-small);
+  font-weight: 600;
+}
+.account-trigger:is(:hover, [aria-expanded='true']) {
+  background: var(--nav-hover);
+}
+.account-trigger:focus-visible {
+  outline-color: var(--nav-accent);
+}
+@media (max-width: 1199px) {
+  .account-trigger {
+    display: grid;
+    place-items: center;
+    min-width: var(--touch-min);
+  }
+  .account-trigger :is(.who-name, .who-more) {
+    display: none;
+  }
 }
 
 .shell-main {
@@ -780,6 +907,12 @@ form.entry-form > .form-actions {
     font-size: var(--fs-h2);
     line-height: var(--lh-h2);
   }
+  /* iOS zooms the page when a focused field is smaller than this. */
+  .input,
+  select.input,
+  textarea.input {
+    font-size: var(--fs-body);
+  }
   .bottom-nav {
     display: flex;
     position: fixed;
@@ -816,7 +949,7 @@ form.entry-form > .form-actions {
     background: var(--surface-raised);
     color: var(--accent);
   }
-  .toast-region {
+  .toasts {
     bottom: calc(76px + env(safe-area-inset-bottom));
   }
   .fab {

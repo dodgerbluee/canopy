@@ -154,7 +154,7 @@ describe('CareTab', () => {
     expect(text).toContain('Every 7 days (from plan start)');
     expect(text).toContain('Orchard Press, 2023');
     expect(text).toContain('Today');
-    expect(text).toContain('check');
+    expect(text).toContain('Check');
     expect(text).toContain('Needs context: placement');
     // the mini agenda is scoped to this plant
     const calls = (fetch as ReturnType<typeof vi.fn>).mock.calls as [string, RequestInit][];

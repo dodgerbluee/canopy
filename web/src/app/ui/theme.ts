@@ -8,11 +8,13 @@ export class UiTheme {
   private readonly key = 'canopy-theme';
   private readonly systemQuery = matchMedia('(prefers-color-scheme: dark)');
   readonly theme = signal<Theme>(this.saved() ?? this.system());
+  /** What was asked for, which may be to follow the device. */
+  readonly choice = signal<Theme | 'system'>(this.saved() ?? 'system');
 
   constructor() {
     this.apply();
     const changed = () => {
-      if (this.saved() === null) {
+      if (this.choice() === 'system') {
         this.theme.set(this.system());
         this.apply();
       }
@@ -28,6 +30,7 @@ export class UiTheme {
     } catch {
       // Browser privacy settings may disable storage; the current choice still applies.
     }
+    this.choice.set(t);
     this.theme.set(t === 'system' ? this.system() : t);
     this.apply();
   }

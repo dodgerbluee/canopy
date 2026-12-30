@@ -11,7 +11,6 @@ import {
   viewChild,
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { RouterLink } from '@angular/router';
 import {
   AIConnectionsDocument,
   SaveAIConnectionDocument,
@@ -28,8 +27,11 @@ import {
 } from '@canopy/contracts';
 import { GraphQLClient } from '../../core/graphql/client';
 import { requestId } from '../../core/request-id';
+import { UiConfirm } from '../../ui/confirm';
 import { UiEntryDialog } from '../../ui/entry-dialog';
+import { UiSetting } from '../../ui/setting';
 import { resultData } from '../calendar/calendar-data';
+import { UiReveal } from '../../ui/reveal';
 type Settings = AIConnectionSettingsFieldsFragment;
 type Connection = AIConnectionFieldsFragment;
 type TestResult = NonNullable<TestAIConnectionMutation['testAIConnection']['result']>;
@@ -79,7 +81,7 @@ const EXAMPLES: { name: string; endpoint: string; protocol: AIProviderProtocol; 
   ];
 @Component({
   selector: 'ai-connection-status',
-  imports: [FormsModule, RouterLink, UiEntryDialog],
+  imports: [UiReveal, FormsModule, UiConfirm, UiEntryDialog, UiSetting],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './ai-status.html',
   styleUrl: './ai-status.css',

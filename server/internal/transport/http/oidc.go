@@ -26,7 +26,7 @@ func (a *Auth) handleOIDCSave(w http.ResponseWriter, r *http.Request) {
 	}
 	cfg, err := a.oidc.Save(r.Context(), p.OwnerID, p.UserID, in)
 	if err != nil {
-		if !errors.Is(err, identity.ErrAccess) && !errors.Is(err, identity.ErrConflict) {
+		if !errors.Is(err, identity.ErrAccess) && !errors.Is(err, identity.ErrConflict) && !errors.Is(err, identity.ErrNeedsPassword) {
 			platform.WriteProblem(w, r, a.log, 400, "INVALID_CONNECTION", "Check the issuer, client ID and secret. Changing issuer or client ID requires entering the secret again. SSO requires an HTTPS public URL.")
 			return
 		}
@@ -42,7 +42,7 @@ func (a *Auth) handleOIDCTest(w http.ResponseWriter, r *http.Request) {
 		platform.WriteProblem(w, r, a.log, 400, "CONNECTION_FAILED", "Discovery failed. Check the issuer, TLS certificate and connection settings.")
 		return
 	}
-	writeJSON(w, 200, map[string]string{"message": "Discovery succeeded. Connect your account to verify client credentials and the complete sign-in flow."})
+	writeJSON(w, 200, map[string]string{"message": "Canopy can reach this provider. To check the whole sign-in, connect your own account."})
 }
 func (a *Auth) oidcCookie(w http.ResponseWriter, value string, remove bool) {
 	age := 300
@@ -104,10 +104,13 @@ func (a *Auth) handleOIDCCallback(w http.ResponseWriter, r *http.Request) {
 		if errors.Is(err, identity.ErrNotLinked) {
 			code = "unlinked"
 		}
+		if errors.Is(err, identity.ErrInvite) {
+			code = "invite"
+		}
 		destination := "/login?oidc=" + code
 		if current, cookieErr := r.Cookie(a.cfg.CookieName); cookieErr == nil {
 			if _, sessionErr := a.sessions.Verify(r.Context(), current.Value); sessionErr == nil {
-				destination = "/settings?oidc=failed"
+				destination = "/settings/account?oidc=failed"
 			}
 		}
 		http.Redirect(w, r, destination, 303)
@@ -115,7 +118,7 @@ func (a *Auth) handleOIDCCallback(w http.ResponseWriter, r *http.Request) {
 	}
 	a.log.Info("auth.oidc_verified", "user_id", u.ID, "linked", linked)
 	if linked {
-		http.Redirect(w, r, "/settings?oidc=linked", 303)
+		http.Redirect(w, r, "/settings/account?oidc=linked", 303)
 		return
 	}
 	a.setCookie(w, sess.Token)

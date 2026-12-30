@@ -9,19 +9,18 @@ import {
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
-import {
-  GardenKnowledgeDocument,
-  GardenWatchDocument,
-  RefreshGardenKnowledgeDocument,
-} from '@canopy/contracts';
+import { GardenKnowledgeDocument, RefreshGardenKnowledgeDocument } from '@canopy/contracts';
 import { GraphQLClient } from '../../core/graphql/client';
 import { UiEntryDialog } from '../../ui/entry-dialog';
 import { UiIcon, type UiIconName } from '../../ui/icon';
 import { counted } from '../../ui/counted';
 import { resultData } from '../calendar/calendar-data';
 import { YearPlantings } from '../planning/year-plantings';
+import { names } from '../garden/watch-data';
 import { GardenOverview } from './garden-overview';
-import { GardenChatDialog } from '../assistant/garden-chat';
+import { AssistantNote } from '../assistant/assistant-note';
+import { promptsFor } from '../assistant/garden-assistant';
+import { PlanNav } from '../plan/plan-nav';
 import { GardenSettings } from './garden-settings';
 import {
   seasonalKinds as kinds,
@@ -40,10 +39,10 @@ import {
     UiIcon,
     UiEntryDialog,
     GardenSettings,
-
     GardenOverview,
     YearPlantings,
-    GardenChatDialog,
+    AssistantNote,
+    PlanNav,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './seasons.html',
@@ -61,7 +60,6 @@ export class SeasonsPage {
   private read?: AbortController;
   private generation = 0;
   private timer?: ReturnType<typeof setTimeout>;
-  readonly settingsPanel = viewChild<GardenSettings>('settingsPanel');
   readonly detailDialog = viewChild<UiEntryDialog>('detailDialog');
   readonly garden = signal<Garden | null>(null);
   readonly year = signal(new Date().getFullYear());
@@ -98,14 +96,8 @@ export class SeasonsPage {
   readonly refreshing = signal(false);
   readonly refreshError = signal('');
   private readonly refreshKeys = new Map<string, string>();
-  readonly chatDialog = viewChild<GardenChatDialog>('chatDialog');
-  readonly chatOpen = signal(false);
-  /** Why chat cannot run. Empty while unknown: the chat explains itself then. */
-  readonly chatUnavailable = signal('');
+  readonly prompts = promptsFor('plan');
   readonly brokenImages = signal(new Set<string>());
-  readonly ready = computed(
-    () => this.garden()?.plants.filter((p) => p.state === 'READY').length ?? 0,
-  );
   readonly rows = computed(
     () =>
       this.garden()
@@ -123,6 +115,9 @@ export class SeasonsPage {
         }) ?? [],
   );
   readonly overviewPlants = computed(() => this.rows().map((row) => row.plant));
+  readonly ready = computed(
+    () => this.garden()?.plants.filter((p) => p.state === 'READY').length ?? 0,
+  );
   readonly activityCount = computed(
     () =>
       this.garden()?.records.reduce(
@@ -130,6 +125,19 @@ export class SeasonsPage {
         0,
       ) ?? 0,
   );
+  /** Plants with work, not only growth or bloom, in this calendar month. */
+  readonly verdict = computed(() => {
+    const now = new Date();
+    const month = now.toLocaleDateString('en-US', { month: 'long' });
+    const work = new Set(['HARVEST', 'FERTILIZE', 'WATER_CHECK', 'PRUNE', 'PROTECT']);
+    const plants = (this.garden()?.plants ?? []).filter((p) =>
+      p.facts.some((f) => work.has(f.kind) && f.months.includes(now.getMonth() + 1)),
+    );
+    if (!this.garden()?.settings.enabled)
+      return 'Choose your growing region and Canopy can plan your year.';
+    if (!plants.length) return `No seasonal care is listed for ${month}.`;
+    return `${month}: ${names(plants.map((p) => p.name))} ${plants.length === 1 ? 'has' : 'have'} something to do.`;
+  });
   constructor() {
     inject(DestroyRef).onDestroy(() => {
       this.alive = false;
@@ -137,16 +145,6 @@ export class SeasonsPage {
       clearTimeout(this.timer);
     });
     void this.load();
-    void this.loadChatStatus();
-  }
-  /** Chat needs a model, not regional guidance, so it has its own check. */
-  private async loadChatStatus(): Promise<void> {
-    try {
-      const { gardenWatch } = resultData(await this.gql.query(GardenWatchDocument, {}));
-      if (this.alive) this.chatUnavailable.set(gardenWatch.settings.briefUnavailableReason ?? '');
-    } catch {
-      // Unknown is not unavailable.
-    }
   }
   async load(background = false): Promise<void> {
     const n = ++this.generation;
@@ -258,7 +256,6 @@ export class SeasonsPage {
   }
   settingsSaved(): void {
     this.closeDetail();
-    this.chatDialog()?.reset();
     void this.load(true);
   }
 }

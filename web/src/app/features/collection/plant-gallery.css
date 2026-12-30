@@ -11,7 +11,6 @@
 }
 .gallery-heading h2 {
   margin: 0 0 6px;
-  font-size: 24px;
 }
 .gallery-heading p {
   margin: 0;
@@ -57,7 +56,7 @@
   width: 44px;
   height: 44px;
   border: 0;
-  border-radius: 10px;
+  border-radius: var(--radius-field);
   background: #101513b8;
   color: white;
   cursor: pointer;
@@ -68,11 +67,11 @@
   position: absolute;
   bottom: 8px;
   left: 8px;
-  border-radius: 6px;
+  border-radius: var(--radius-field);
   padding: 4px 8px;
   background: #101513cc;
   color: white;
-  font-size: 11px;
+  font-size: var(--fs-caption);
 }
 .gallery-selected {
   left: auto;
@@ -88,17 +87,17 @@
   margin-bottom: 16px;
   padding: 12px;
   border: 1px solid var(--border-decorative);
-  border-radius: 12px;
+  border-radius: var(--radius-card);
 }
 .gallery-compare-bar p {
   margin: 0;
-  font-size: 13px;
+  font-size: var(--fs-caption);
 }
 .gallery-empty {
   padding: 48px 20px;
   text-align: center;
   background: var(--surface-raised);
-  border-radius: 16px;
+  border-radius: var(--radius-hero);
 }
 @media (max-width: 560px) {
   .gallery-grid {

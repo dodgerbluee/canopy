@@ -839,6 +839,10 @@ func TestBackupRestoresUsersAndDisablesSSOUntilReviewed(t *testing.T) {
 	if _, err := e.pool.Exec(e.ctx, "INSERT INTO oidc_identities(issuer,subject,user_id) VALUES('https://auth.example.com','helper-subject',$1)", member); err != nil {
 		t.Fatal(err)
 	}
+	// An archive from before instance admins existed carries no value for them.
+	if _, err := e.pool.Exec(e.ctx, "UPDATE auth_users SET instance_admin=NULL WHERE owner_id=$1", owner); err != nil {
+		t.Fatal(err)
+	}
 	sum, err := e.svc.Backup(e.ctx, BackupOptions{Dest: t.TempDir()})
 	if err != nil {
 		t.Fatal(err)
@@ -846,6 +850,10 @@ func TestBackupRestoresUsersAndDisablesSSOUntilReviewed(t *testing.T) {
 	b := blankEnv(t)
 	if _, err = b.svc.Restore(b.ctx, RestoreOptions{Archive: sum.Archive, Ledger: sum.Ledger}); err != nil {
 		t.Fatal(err)
+	}
+	var ownerAdmin, memberAdmin bool
+	if err = b.pool.QueryRow(b.ctx, "SELECT (SELECT instance_admin FROM auth_users WHERE id=$1),(SELECT instance_admin FROM auth_users WHERE id=$2)", owner, member).Scan(&ownerAdmin, &memberAdmin); err != nil || !ownerAdmin || memberAdmin {
+		t.Fatalf("instance admins after an old archive: owner=%v member=%v err=%v", ownerAdmin, memberAdmin, err)
 	}
 	var name string
 	if err = b.pool.QueryRow(b.ctx, "SELECT username FROM auth_users WHERE id=$1", owner).Scan(&name); err != nil || name != "renamed-owner" {

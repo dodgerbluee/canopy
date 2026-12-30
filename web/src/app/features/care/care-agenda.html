@@ -1,15 +1,10 @@
+<plan-nav />
 <header class="page-head">
   <div>
-    <p class="eyebrow">Checks and actions, in the plan's own words</p>
-    <h1 class="editorial">Care agenda</h1>
-    <p class="caption">
-      Grouped against today in your timezone. Every row states its date and reason as recorded — the
-      agenda never invents a schedule.
-    </p>
+    <h1>Scheduled care</h1>
+    <p class="purpose">Checks and jobs from your care plans, by date.</p>
   </div>
-  <div class="row wrap head-actions">
-    <a class="btn btn-primary" routerLink="/plants">Plan a plant</a>
-  </div>
+  <a class="btn" routerLink="/plants">Plan a plant</a>
 </header>
 
 <!-- Complete / Snooze / Skip all render in the shared entry dialog instead of
@@ -31,7 +26,9 @@
           @if (unitsFor(o.activityKind).length) {
             <div class="form-grid">
               <div class="field">
-                <label class="field-label" for="cq-{{ o.id }}">Quantity (optional)</label>
+                <label class="field-label" for="cq-{{ o.id }}"
+                  >Quantity <span class="optional">optional</span></label
+                >
                 <input
                   id="cq-{{ o.id }}"
                   class="input"
@@ -51,7 +48,9 @@
             </div>
           }
           <div class="field">
-            <label class="field-label" for="cn-{{ o.id }}">Note (optional)</label>
+            <label class="field-label" for="cn-{{ o.id }}"
+              >Note <span class="optional">optional</span></label
+            >
             <input id="cn-{{ o.id }}" class="input" name="note" />
           </div>
         </div>
@@ -81,18 +80,11 @@
         </div>
       </form>
     } @else {
-      <!-- confirmation-only step: no automatic mutation, the row's own words
-           stay in the description above -->
-      <div class="form-section">
-        <p class="caption">
-          Only this one date is passed over — the plan continues from the next one.
-        </p>
-        <div class="form-actions">
-          <button type="button" class="btn" (click)="requestCancel()">Cancel</button>
-          <button type="button" class="btn btn-danger" [disabled]="busy()" (click)="confirmSkip(o)">
-            {{ busy() ? 'Skipping…' : 'Confirm skip' }}
-          </button>
-        </div>
+      <div class="form-actions">
+        <button type="button" class="btn" (click)="requestCancel()">Cancel</button>
+        <button type="button" class="btn btn-danger" [disabled]="busy()" (click)="confirmSkip(o)">
+          {{ busy() ? 'Skipping…' : 'Confirm skip' }}
+        </button>
       </div>
     }
   }
@@ -126,18 +118,22 @@
     <section class="agenda-group" [attr.aria-label]="g.label">
       <div class="section-heading">
         <h2>{{ g.label }}</h2>
-        <span class="badge num">{{ g.items.length }}</span>
+        @if (nextOnly(g).length < g.items.length) {
+          <button type="button" class="btn" (click)="allDates.set(!allDates())">
+            {{ allDates() ? 'Show only the next date' : 'Show all ' + g.items.length + ' dates' }}
+          </button>
+        }
       </div>
       <ul class="agenda-list">
-        @for (o of g.items; track o.id) {
-          <li class="card agenda-row" [class.is-check]="isCheck(o)">
+        @for (o of allDates() ? g.items : nextOnly(g); track o.id) {
+          <li class="card agenda-row">
             <div class="row spread wrap">
               <div class="agenda-title">
                 <strong class="small">{{ ruleLabel(o.ruleKey) }}</strong>
                 <span class="caption"> · {{ plantName(o.plantId) }}</span>
               </div>
               <span class="row wrap agenda-facts">
-                <span class="badge" [class.badge-check]="isCheck(o)">{{ kindLabel(o) }}</span>
+                <span class="badge">{{ kindLabel(o) }}</span>
                 <span class="badge num">{{ dueNote(o) }}</span>
               </span>
             </div>
@@ -153,7 +149,8 @@
             <div class="row wrap agenda-actions">
               <button
                 type="button"
-                class="btn btn-primary"
+                class="btn"
+                [class.btn-primary]="g.key !== 'upcoming'"
                 [disabled]="busy()"
                 (click)="startComplete(o)"
               >
@@ -177,7 +174,6 @@
         {{ store.loading() ? 'Loading…' : 'Load more' }}
       </button>
     }
-    <span class="caption num">{{ store.items().length }} shown</span>
   </div>
 }
 

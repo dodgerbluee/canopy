@@ -65,6 +65,16 @@ export function groupAgenda(items: AgendaItem[], today: string): AgendaGroup[] {
   return groups.filter((g) => g.items.length > 0);
 }
 
+/** Repeating care shows its next date only; the calendar has the rest. */
+export function nextOnly(g: AgendaGroup): AgendaItem[] {
+  if (g.key !== 'upcoming') return g.items;
+  const seen = new Set<string>();
+  return g.items.filter((o) => {
+    const key = `${o.plantId}:${o.ruleKey}`;
+    return !seen.has(key) && !!seen.add(key);
+  });
+}
+
 /** Checks and actions must be visibly distinct: a check is an observation
  * with no quantity, an action creates a dated activity. */
 export function isCheck(o: AgendaItem): boolean {
@@ -78,8 +88,8 @@ export function ruleLabel(key: string): string {
 }
 
 export function kindLabel(o: AgendaItem): string {
-  if (o.kind === 'CHECK') return 'check';
-  return (o.activityKind ?? 'action').toLowerCase();
+  const kind = o.kind === 'CHECK' ? 'check' : (o.activityKind ?? 'action').toLowerCase();
+  return kind[0].toUpperCase() + kind.slice(1).replaceAll('_', ' ');
 }
 
 /** A calendar day as people write it; the year only when it is not this one. */

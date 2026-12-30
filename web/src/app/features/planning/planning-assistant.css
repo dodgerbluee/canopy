@@ -7,7 +7,7 @@
   align-items: center;
   gap: 10px;
   min-height: 44px;
-  font-size: 14px;
+  font-size: var(--fs-small);
 }
 .assistant-plans input {
   accent-color: var(--accent);
@@ -28,7 +28,7 @@
 .assistant-copy {
   white-space: pre-wrap;
   overflow-wrap: anywhere;
-  font-size: 14px;
+  font-size: var(--fs-small);
   line-height: 1.9;
   margin: 0;
 }
@@ -39,16 +39,16 @@
   border-top: 1px solid var(--border-decorative);
 }
 .assistant-source a {
-  font-size: 14px;
+  font-size: var(--fs-small);
   overflow-wrap: anywhere;
 }
 .assistant-source small {
   color: var(--text-muted);
-  font-size: 12px;
+  font-size: var(--fs-caption);
   line-height: 1.7;
 }
 .assistant-source p {
-  font-size: 13px;
+  font-size: var(--fs-caption);
   line-height: 1.8;
   margin: 0;
 }

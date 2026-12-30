@@ -23,6 +23,7 @@ import { UiIcon } from '../../ui/icon';
 import { UiTabs, UiTab } from '../../ui/tabs';
 import { UiToasts } from '../../ui/toast';
 import { fmtMinor } from '../purchases/money';
+import { PlanNav } from '../plan/plan-nav';
 import { PlanEditor } from './plan-editor';
 import { PlanningAssistant, type ReviewedPlanningNote } from './planning-assistant';
 import { GardenEditor } from './garden-editor';
@@ -73,6 +74,7 @@ type Lifecycle = {
     PlanningAssistant,
     ActionCompletion,
     WindowChooser,
+    PlanNav,
   ],
   providers: [PlanningApi],
   changeDetection: ChangeDetectionStrategy.OnPush,

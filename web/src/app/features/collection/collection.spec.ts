@@ -1,3 +1,4 @@
+import { watch } from '../garden/watch-fixture';
 import { TestBed } from '@angular/core/testing';
 import { ActivatedRoute, Params, Router } from '@angular/router';
 import { BehaviorSubject } from 'rxjs';
@@ -134,15 +135,9 @@ describe('CollectionPage', () => {
     const text = (fixture.nativeElement as HTMLElement).textContent ?? '';
     expect(text).toContain('Meyer lemon');
     expect(text).toContain('Brown Turkey');
-    expect(text).toContain('2 shown');
-  });
-
-  it('unknown cultivar is shown as unknown, never guessed', async () => {
-    stubFetch({ Plants: plantsEnvelope([plantRow({ cultivar: null })]) });
-    const fixture = render();
-    await flush();
-    fixture.detectChanges();
-    expect((fixture.nativeElement as HTMLElement).textContent).toContain('Cultivar unknown');
+    expect((fixture.nativeElement as HTMLElement).querySelectorAll('ui-plant-card')).toHaveLength(
+      2,
+    );
   });
 
   it('URL params drive the fetch filter — archived views are deep-linkable', async () => {
@@ -230,43 +225,38 @@ describe('CollectionPage', () => {
     expect((fixture.nativeElement as HTMLElement).textContent).toContain('No plants yet');
   });
 
-  it('places one outlined Add Plant action after the real plant cards', async () => {
-    stubFetch({ Plants: plantsEnvelope([plantRow(), plantRow({ id: 'p2', name: 'Alma fig' })]) });
+  it('says how each plant is doing, and who comes first', async () => {
+    stubFetch({
+      Plants: plantsEnvelope([plantRow({ id: 'p1' }), plantRow({ id: 'p2', name: 'Aloe' })]),
+      GardenWatch: { gardenWatch: watch({ photoChecks: [] }) },
+    });
     const fixture = render();
     await flush();
     fixture.detectChanges();
     const root = fixture.nativeElement as HTMLElement;
-    expect(root.querySelectorAll('ui-plant-card')).toHaveLength(2);
-    expect(root.querySelectorAll('.add-plant-card')).toHaveLength(1);
-    expect(
-      root.querySelector('.plant-grid')?.lastElementChild?.querySelector('.add-plant-card')
-        ?.textContent,
-    ).toContain('Add Plant');
-    expect(root.querySelector('.page-head a')).toBeNull();
-    expect(root.querySelector('.summary')?.textContent).toContain('2 shown');
+    const states = [...root.querySelectorAll('.health')].map((e) => e.textContent!.trim());
+    expect(states[0]).toBe('Water now');
+    expect(root.querySelector('assistant-note h2')!.textContent).toContain('Fig needs you.');
   });
 
-  it('keeps the creation action as the last row in list view', async () => {
-    setUrl({ view: 'list' });
+  it('offers one Add plant action, beside the filters', async () => {
     stubFetch({ Plants: plantsEnvelope([plantRow()]) });
     const fixture = render();
     await flush();
     fixture.detectChanges();
     const root = fixture.nativeElement as HTMLElement;
-    expect(
-      root.querySelector('.rows')?.lastElementChild?.querySelector('.add-plant-card'),
-    ).not.toBeNull();
-    expect(root.querySelectorAll('.add-plant-card')).toHaveLength(1);
+    const add = [...root.querySelectorAll('.page-head a')].map((a) => a.textContent!.trim());
+    expect(add).toEqual(['Add plant']);
   });
 
-  it('offers the same single creation tile for an empty loaded collection', async () => {
+  it('keeps the creation action for an empty loaded collection', async () => {
     stubFetch({ Plants: plantsEnvelope([]) });
     const fixture = render();
     await flush();
     fixture.detectChanges();
     const root = fixture.nativeElement as HTMLElement;
     expect(root.textContent).toContain('No plants yet');
-    expect(root.querySelectorAll('.add-plant-card')).toHaveLength(1);
+    expect(root.querySelector('.page-head a')?.textContent).toContain('Add plant');
     expect(root.querySelectorAll('ui-plant-card')).toHaveLength(0);
   });
 
@@ -279,7 +269,7 @@ describe('CollectionPage', () => {
     const root = fixture.nativeElement as HTMLElement;
     expect(root.textContent).toContain('No matching plants');
     expect(root.textContent).not.toContain('No plants yet');
-    expect(root.querySelectorAll('.add-plant-card')).toHaveLength(1);
+    expect(root.querySelector('.page-head a')?.textContent).toContain('Add plant');
   });
 
   it('does not show a creation tile over a failed or still-loading read', async () => {

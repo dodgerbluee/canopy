@@ -1,25 +1,6 @@
 /* Purchases screen (UI01.d): editorial head, calm toolbar, ledger table that
  * reflows to stacked cards on narrow screens. Design tokens only. */
 
-.page-head {
-  display: flex;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: var(--sp-4);
-  flex-wrap: wrap;
-  margin-bottom: var(--sp-6);
-}
-.page-head h1 {
-  margin: var(--sp-2) 0;
-}
-.page-head p {
-  margin: 0;
-  max-width: 46ch;
-}
-.head-actions {
-  align-items: center;
-}
-
 /* ---------- spending summary ---------- */
 .spend-card {
   max-width: 640px;
@@ -37,13 +18,11 @@
 }
 .spend-grid dt {
   font-size: var(--fs-caption);
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
   font-weight: 700;
 }
 .spend-grid dd {
   margin: 0;
-  font-size: 26px;
+  font-size: var(--fs-h2);
   font-weight: 600;
   letter-spacing: -0.02em;
 }
@@ -95,8 +74,6 @@
   font-weight: 500;
   border-bottom: 1px solid var(--border-decorative);
   font-size: var(--fs-caption);
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
 }
 .p-table tbody tr {
   border-bottom: 1px solid var(--border-decorative);

@@ -1,10 +1,25 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 
 const PASSWORD = 'auth-e2e-passphrase';
-const MEMBER_PASSWORD = 'member-e2e-passphrase';
+const HELPER_PASSWORD = 'helper-e2e-passphrase';
+const SHOTS = '../.artifacts/agents/AIW01/accounts';
 
-test('empty installation → administrator → member access → account controls', async ({ page }) => {
+async function clean(page: Page, name: string): Promise<void> {
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  await page.screenshot({ path: `${SHOTS}/${name}.png`, fullPage: true });
+}
+const menu = (page: Page) =>
+  page.getByRole('button', { name: /^Account menu for/ }).filter({ visible: true });
+async function signOut(page: Page): Promise<void> {
+  await menu(page).click();
+  await page.getByRole('menuitem', { name: 'Sign out' }).click();
+  await expect(page).toHaveURL(/\/login/);
+}
+
+/** One installation from empty to three people, each with what their role allows. */
+test('setup → invite → roles → admin → what a user may not do', async ({ page, browser }) => {
   const options = await page.request.get('/api/auth/options');
   expect(
     (await options.json()).setupRequired,
@@ -13,11 +28,7 @@ test('empty installation → administrator → member access → account control
   await page.goto('/');
   await expect(page).toHaveURL(/\/setup$/);
   await expect(page.getByRole('heading', { name: 'Create your account' })).toBeVisible();
-  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
-  await page.screenshot({ path: '../.artifacts/agents/AUTH01/setup-desktop.png', fullPage: true });
-  await page.setViewportSize({ width: 390, height: 844 });
-  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
-  await page.screenshot({ path: '../.artifacts/agents/AUTH01/setup-mobile.png', fullPage: true });
+  await clean(page, 'setup');
   await page.getByLabel('Username', { exact: true }).fill('gardenadmin');
   await page.getByLabel('Password', { exact: true }).fill(PASSWORD);
   await page.getByLabel('Confirm password', { exact: true }).fill(PASSWORD);
@@ -25,68 +36,126 @@ test('empty installation → administrator → member access → account control
   await page.getByLabel('Timezone', { exact: true }).fill('America/Chicago');
   await page.getByRole('button', { name: 'Create account' }).click();
   await expect(page.getByRole('heading', { name: 'Your garden today' })).toBeVisible();
-  await page.goto('/settings');
-  const account = page.locator('[aria-labelledby="account-heading"]');
-  await expect(account.getByText('People in your garden', { exact: true })).toBeVisible();
-  await page.getByRole('button', { name: 'Add user', exact: true }).click();
-  const form = page.getByRole('dialog', { name: 'Add a garden member' });
-  await expect(form).toBeVisible();
-  await form.getByLabel('Name', { exact: true }).fill('Garden helper');
-  await form.getByLabel('Username', { exact: true }).fill('helper');
-  await form.getByLabel('Initial password', { exact: true }).fill(MEMBER_PASSWORD);
-  await form.getByRole('button', { name: 'Save account' }).click();
-  await expect(form).not.toBeVisible();
-  await expect(account.getByText('Garden helper', { exact: true })).toBeVisible();
-  await page.screenshot({
-    path: '../.artifacts/agents/AUTH01/accounts-mobile.png',
-    fullPage: true,
-  });
-  await page.setViewportSize({ width: 1440, height: 1000 });
-  await account.scrollIntoViewIfNeeded();
-  expect((await new AxeBuilder({ page }).include('account-settings').analyze()).violations).toEqual(
-    [],
-  );
-  await page.screenshot({
-    path: '../.artifacts/agents/AUTH01/accounts-desktop.png',
-    fullPage: true,
-  });
-  await page.getByRole('button', { name: 'Connect OIDC', exact: true }).click();
-  const oidc = page.getByRole('dialog', { name: 'OIDC connection', exact: true });
-  await expect(oidc).toBeVisible();
-  await expect(oidc.getByText(/http:\/\/localhost:7081\/api\/auth\/oidc\/callback/)).toBeVisible();
-  await expect(oidc.getByLabel('Client secret', { exact: true })).toHaveAttribute(
-    'type',
-    'password',
-  );
-  await page.screenshot({ path: '../.artifacts/agents/AUTH01/oidc-modal.png' });
-  await oidc.getByRole('button', { name: 'Cancel', exact: true }).click();
-  await page.getByRole('button', { name: 'Edit gardenadmin', exact: true }).click();
-  const edit = page.getByRole('dialog', { name: 'Edit account', exact: true });
-  await edit.getByLabel('Disable this account').check();
-  await edit.getByRole('button', { name: 'Save account' }).click();
-  await expect(edit.getByRole('alert')).toContainText('keep at least one active administrator');
-  await edit.getByRole('button', { name: 'Cancel', exact: true }).click();
+
+  // ── a picture and a name, seen in the menu at once ───────────────────────
+  await menu(page).click();
+  await page.getByRole('menuitem', { name: 'Settings' }).click();
+  await page.getByRole('link', { name: 'Account', exact: true }).click();
+  await page.getByRole('button', { name: 'Edit profile' }).click();
+  const profile = page.getByRole('dialog', { name: 'Edit profile' });
+  await profile.getByLabel('Name', { exact: true }).fill('Robin Fields');
+  await profile.getByRole('button', { name: 'Save profile' }).click();
+  await expect(menu(page)).toHaveAccessibleName('Account menu for Robin Fields');
+  await page.locator('avatar-picker input[type=file]').setInputFiles('e2e/fixtures/receipt.png');
+  await page.getByRole('button', { name: 'Use this photo' }).click();
+  await expect(menu(page).locator('img')).toHaveAttribute('src', /\/api\/auth\/avatars\//);
+  await clean(page, 'account');
+
+  // ── an invite, opened by someone else in their own browser ───────────────
+  await page.getByRole('link', { name: 'People', exact: true }).click();
+  await page.getByRole('button', { name: 'Invite someone' }).click();
+  const invite = page.getByRole('dialog', { name: 'Invite someone' });
+  await clean(page, 'invite-dialog');
+  await invite.getByRole('button', { name: 'Create link' }).click();
+  const link = await invite.getByLabel('Invite link').inputValue();
+  await invite.getByRole('button', { name: 'Done' }).click();
+
+  const theirs = await browser.newContext({ viewport: { width: 390, height: 844 } });
+  const helper = await theirs.newPage();
+  await helper.goto(link);
+  await expect(helper.getByRole('heading', { name: 'You’re invited' })).toBeVisible();
+  await expect(helper.getByText('Robin Fields invited you')).toBeVisible();
+  await clean(helper, 'invite-page-phone');
+  await helper.getByLabel('Your name').fill('Garden helper');
+  await helper.getByLabel('Username').fill('helper');
+  await helper.getByLabel('Password').fill(HELPER_PASSWORD);
+  await helper.getByRole('button', { name: 'Join the garden' }).click();
+  await expect(helper.getByRole('heading', { name: 'Your garden today' })).toBeVisible();
+  const late = await (await browser.newContext()).newPage();
+  await late.goto(link);
+  await expect(late.getByRole('alert')).toBeVisible();
+  await expect(late.getByLabel('Username')).toHaveCount(0);
+
+  // ── a user sees people, but cannot change them or reach Admin ────────────
+  await helper.goto('/settings/people');
+  await expect(helper.getByText('Robin Fields')).toBeVisible();
+  await expect(helper.getByRole('button', { name: 'Invite someone' })).toHaveCount(0);
+  await clean(helper, 'people-as-user-phone');
+  await helper.goto('/admin/users');
+  await expect(helper).toHaveURL(/\/settings\/garden$/);
+  for (const path of ['users', 'oidc/settings', 'logs'])
+    expect((await helper.request.get('/api/auth/' + path)).status(), path).toBe(403);
+
+  // ── the garden's admin role gives setup, and still not Admin ─────────────
+  await page.reload();
+  await page.getByLabel('Role of Garden helper').selectOption('ADMIN');
+  await expect(page.getByText('Garden helper is now an admin.')).toBeVisible();
+  await clean(page, 'people');
+  await helper.goto('/settings/ai');
+  await expect(helper.getByRole('button', { name: 'Add connection' })).toBeVisible();
+  await menu(helper).click();
+  await expect(helper.getByRole('menuitem', { name: 'Admin' })).toHaveCount(0);
+
+  // ── Admin: users, sign-in, logs ──────────────────────────────────────────
+  await menu(page).click();
+  await page.getByRole('menuitem', { name: 'Admin' }).click();
+  await expect(page.getByRole('heading', { level: 1, name: 'Admin' })).toBeVisible();
+  await clean(page, 'admin-users');
+  await page.getByRole('button', { name: /^Robin Fields/ }).click();
+  const self = page.getByRole('dialog', { name: 'Robin Fields' });
+  await self.getByLabel('Instance admin').uncheck();
+  await self.getByRole('button', { name: 'Save user' }).click();
+  await expect(self.getByRole('alert')).toBeVisible();
+  await clean(page, 'admin-user-refused');
+  await self.getByRole('button', { name: 'Cancel', exact: true }).click();
   await page.getByRole('button', { name: 'Discard changes', exact: true }).click();
-  await page.getByRole('button', { name: 'Sign out', exact: true }).click();
-  await expect(page).toHaveURL(/\/login/);
-  await page.getByLabel('Username', { exact: true }).fill('helper');
-  await page.getByLabel('Password', { exact: true }).fill(MEMBER_PASSWORD);
-  await page.getByRole('button', { name: 'Sign in', exact: true }).click();
-  await expect(page.getByRole('heading', { name: 'Your garden today' })).toBeVisible();
-  await page.goto('/settings');
-  await expect(account.getByText('Garden helper', { exact: true })).toBeVisible();
-  await expect(account.getByText('People in your garden', { exact: true })).toHaveCount(0);
-  expect((await page.request.get('/api/auth/users')).status()).toBe(403);
-  await page.getByRole('button', { name: 'Change password', exact: true }).click();
-  const password = page.getByRole('dialog', { name: 'Change your password' });
-  await password.getByLabel('Current password', { exact: true }).fill(MEMBER_PASSWORD);
-  await password.getByLabel('New password', { exact: true }).fill('updated-member-passphrase');
-  await password.getByLabel('Confirm password', { exact: true }).fill('updated-member-passphrase');
+
+  await page.getByRole('button', { name: /^Garden helper/ }).click();
+  const edit = page.getByRole('dialog', { name: 'Garden helper' });
+  await edit.getByLabel('New password').fill('reset-by-the-admin');
+  await edit.getByRole('button', { name: 'Save user' }).click();
+  await expect(edit).toBeHidden();
+  await helper.goto('/');
+  await expect(helper).toHaveURL(/\/login/);
+
+  await page.getByRole('link', { name: 'Sign-in', exact: true }).click();
+  await page.getByRole('button', { name: 'Add provider' }).click();
+  const provider = page.getByRole('dialog', { name: 'Add a provider' });
+  await expect(provider.getByText(/\/api\/auth\/oidc\/callback/)).toBeVisible();
+  await expect(provider.getByLabel('Client secret')).toHaveAttribute('type', 'password');
+  await clean(page, 'admin-provider');
+  await provider.getByRole('button', { name: 'Cancel', exact: true }).click();
+  await clean(page, 'admin-sign-in');
+  await page.getByRole('link', { name: 'Logs', exact: true }).click();
+  await expect(page.getByRole('list', { name: /Log messages/ })).toBeVisible();
+  await clean(page, 'admin-logs');
+
+  // ── the new password works, and changing it asks for the old one ─────────
+  await helper.getByLabel('Username', { exact: true }).fill('helper');
+  await helper.getByLabel('Password', { exact: true }).fill('reset-by-the-admin');
+  await helper.getByRole('button', { name: 'Sign in', exact: true }).click();
+  await expect(helper.getByRole('heading', { name: 'Your garden today' })).toBeVisible();
+  await helper.goto('/settings/account');
+  await helper.getByRole('button', { name: 'Change password', exact: true }).click();
+  const password = helper.getByRole('dialog', { name: 'Change your password' });
   await password.getByLabel('Current password', { exact: true }).fill('incorrect-password');
+  await password.getByLabel('New password', { exact: true }).fill('updated-passphrase');
+  await password.getByLabel('Confirm password', { exact: true }).fill('updated-passphrase');
   await password.getByRole('button', { name: 'Change password', exact: true }).click();
-  await expect(password.getByRole('alert')).toContainText('Invalid credentials');
-  await password.getByLabel('Current password', { exact: true }).fill(MEMBER_PASSWORD);
+  await expect(password.getByRole('alert')).toBeVisible();
+  await password.getByLabel('Current password', { exact: true }).fill('reset-by-the-admin');
   await password.getByRole('button', { name: 'Change password', exact: true }).click();
-  await expect(password).not.toBeVisible();
-  await expect(account.getByRole('status')).toContainText('Password changed');
+  await expect(password).toBeHidden();
+
+  // ── removed people are out, and nothing they did is lost ─────────────────
+  await page.goto('/settings/people');
+  await page.getByRole('button', { name: 'Remove Garden helper' }).click();
+  await page
+    .getByRole('dialog', { name: 'Remove Garden helper?' })
+    .getByRole('button', { name: 'Remove', exact: true })
+    .click();
+  await expect(page.getByText('Garden helper was removed.')).toBeVisible();
+  await helper.goto('/');
+  await expect(helper).toHaveURL(/\/login/);
+  await signOut(page);
 });

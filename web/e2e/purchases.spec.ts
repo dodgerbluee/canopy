@@ -39,11 +39,11 @@ test('one $100 receipt split across two figs: exact reconciliation, ledger, spen
   await expect(page.getByRole('dialog', { name: 'New purchase', exact: true })).toBeVisible();
 
   // ── the $100 receipt: 100.00 = 45.00 + 45.00 items + 5.00 tax + 5.00 shipping
-  await page.getByLabel('Seller (optional)').fill('E2E Fig Nursery');
-  await page.getByLabel('Purchased on (optional)').fill('2026-03-10');
+  await page.getByLabel('Seller optional').fill('E2E Fig Nursery');
+  await page.getByLabel('Purchased on optional').fill('2026-03-10');
   await page.getByLabel('Total paid').fill('100.00');
-  await page.getByLabel('Tax (optional)').fill('5.00');
-  await page.getByLabel('Shipping (optional)').fill('5.00');
+  await page.getByLabel('Tax optional').fill('5.00');
+  await page.getByLabel('Shipping optional').fill('5.00');
 
   await page.locator('#l0-d').fill('Fig tree A');
   await page.locator('#l0-t').fill('45.00');

@@ -39,7 +39,13 @@ export type UiIconName =
   | 'settings'
   | 'inbox'
   | 'chevrons'
-  | 'ellipsis';
+  | 'ellipsis'
+  | 'expand'
+  | 'dock'
+  | 'sign-out'
+  | 'chevron'
+  | 'people'
+  | 'copy';
 
 export const ICON_PATHS: Record<UiIconName, string> = {
   pencil: 'm16 3 5 5M4 20l4-1L21 6a2 2 0 0 0-4-4L4 15l-1 6Z',
@@ -81,6 +87,13 @@ export const ICON_PATHS: Record<UiIconName, string> = {
   chevrons: 'm8 9 4-4 4 4m-8 6 4 4 4-4',
   // Same 24×24 grid and round caps as the `image` glyph's dot: three dots.
   ellipsis: 'M5 12h.01M12 12h.01M19 12h.01',
+  expand: 'M14 4h6v6M20 4l-7 7M10 20H4v-6M4 20l7-7',
+  dock: 'M3 4h18v16H3ZM15 4v16',
+  'sign-out': 'M10 4H4v16h6M14 8l4 4-4 4M18 12H9',
+  chevron: 'm9 6 6 6-6 6',
+  people:
+    'M13 8a4 4 0 1 1-8 0 4 4 0 0 1 8 0M2 20c0-4 3-6 7-6s7 2 7 6M16 4.5a4 4 0 0 1 0 7M18 14.5c2.5.7 4 2.5 4 5.5',
+  copy: 'M8 8h12v12H8ZM16 8V4H4v12h4',
 };
 
 /**

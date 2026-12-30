@@ -1,10 +1,4 @@
 @media (max-width: 1000px) {
-  .seasons-heading {
-    align-items: flex-start;
-  }
-  .seasons-heading h1 {
-    font-size: 36px;
-  }
   .heading-actions {
     max-width: 180px;
     justify-content: flex-end;
@@ -16,29 +10,15 @@
   .year-overview p {
     min-width: 180px;
   }
-  .knowledge-setup {
-    align-items: flex-start;
-    flex-wrap: wrap;
-  }
-  .knowledge-setup .btn {
-    margin-left: 40px;
-  }
 }
 @media (max-width: 600px) {
-  .seasons-heading {
-    display: block;
-    margin-bottom: 20px;
-  }
   .heading-actions {
     max-width: none;
     justify-content: flex-start;
     margin-top: 20px;
   }
-  .seasons-heading h1 {
-    font-size: 35px;
-  }
   .intro {
-    font-size: 12px;
+    font-size: var(--fs-caption);
   }
   .year-overview {
     gap: 12px;
@@ -48,22 +28,15 @@
     flex-basis: 100%;
   }
   .year-selector h2 {
-    font-size: 27px;
+    font-size: var(--fs-h2);
   }
   .research-button {
     margin-left: auto;
     padding: 8px 10px;
   }
-  .knowledge-setup {
-    padding: 18px;
-    gap: 12px;
-  }
-  .knowledge-setup .btn {
-    margin-left: 0;
-  }
   .legend-item {
     min-height: 40px;
-    font-size: 11px;
+    font-size: var(--fs-caption);
   }
   .season-search {
     width: 100%;
@@ -72,7 +45,7 @@
     flex: 1;
   }
   .season-explanation {
-    font-size: 11px;
+    font-size: var(--fs-caption);
   }
 }
 
@@ -108,10 +81,10 @@
     height: 36px;
   }
   .plant-identity strong {
-    font-size: 12px;
+    font-size: var(--fs-caption);
   }
   .plant-records {
-    font-size: 10px;
+    font-size: var(--fs-caption);
   }
 }
 

@@ -39,7 +39,7 @@ import { UiIcon } from '../../ui/icon';
       border-radius: var(--radius-pill);
       color: var(--text-muted);
       text-decoration: none;
-      font-size: 12px;
+      font-size: var(--fs-caption);
     }
     a[aria-current] {
       background: var(--accent);

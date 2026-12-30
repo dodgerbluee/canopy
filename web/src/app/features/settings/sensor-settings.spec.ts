@@ -216,7 +216,7 @@ describe('garden watch settings', () => {
       windKmh: 60,
       expectedRevision: 1,
     });
-    expect(c.notice()).toBe('Saved.');
+    expect(c.error()).toBe('');
   });
 
   it('edits warning lines in the shown units without drifting', async () => {

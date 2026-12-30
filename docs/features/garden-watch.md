@@ -1,6 +1,6 @@
 # Garden watch
 
-Garden watch reads the forecast, soil probes, care history and new photos together. It appears on **Today**, on its own **Garden watch** page, on each plant, in Ask your garden, in Home Assistant and through the `garden_watch` MCP tool.
+Garden watch reads the forecast, soil probes, care history and new photos together. It appears on **Today** as jobs in order of urgency, on **Garden** with the AI brief, watering for every plant, soil, weather, photo findings and trends, on each plant's **Health** tab, in **Ask Canopy**, in Home Assistant and through the `garden_watch` MCP tool.
 
 ## How advice is made
 
@@ -54,7 +54,7 @@ Warning lines are in Settings → Garden watch. Until you save a choice there, u
 | --- | --- | --- |
 | Photo check | After a photo is processed | Compared with an earlier photo when there is one, and told about the plant's last five findings, your notes and the caption. Findings carry a confidence and a next step. |
 | Daily brief | Each morning, garden time | Every lookout and trend must cite a signal Canopy measured. Uncited ones are dropped. Sentences quoting temperatures, percentages or frost that are not in the evidence are removed, and an urgent measured warning always stays first. |
-| Ask your garden | When asked | Cited sources must exist in your records. |
+| Ask Canopy | When asked | Cited sources must exist in your records. |
 | Ask about a photo | When asked from a plant's page | The photo must be in your garden. Only that photo, its plant's records and your question are sent, to the photo model. |
 
 **After you add a photo**, the plant's page shows *Checking this photo…* and then the finding, without a reload. It looks every few seconds at first, then less often, and stops waiting after 90 seconds if no check was queued, for example for an old photo. A new finding speaks for its plant, with two exceptions: an unclear photo never hides an open finding, and *Needs attention* stays beside a healthier photo until you mark it as handled. An alert about a photo in your inbox opens that plant.
@@ -63,7 +63,7 @@ Times beside the advice are on the garden's clock, not the device's. The journal
 
 The conversation stays while Canopy is open, even if you close it during a slow answer. Signing out or reloading the page clears it. Watering a plant after the brief was written is pointed out beside the brief, and the advice it answers is retired.
 
-A brief never hides an urgent measured warning. Today lists every one first, in its measured wording, with the brief's advice for it underneath. A dry probe whose plant is already in the watering list beside it is said there instead. Nothing the model writes becomes a record or completes care.
+A brief never hides an urgent measured warning. Today gives every one its own job, ahead of anything milder and in its measured wording, with the brief's advice for it underneath. A dry probe whose plant already has a watering job is said there instead. A mild photo finding joins the job already waiting at that plant, and gets its own turn once that is done. Nothing the model writes becomes a record or completes care.
 
 **Cost and privacy.** With no choice made, photo checks and briefs run only when the assigned model is on your own hardware. A hosted model needs you to turn them on in Settings → Garden watch. Daily limits are 40 photo checks, 8 briefs and 100 questions; hosted models also share the monthly ceiling, `CANOPY_AI_MONTH_CEILING_MICRO_USD`.
 

@@ -1,9 +1,9 @@
 <div class="calendar-page">
-  <div class="calendar-heading">
+  <plan-nav />
+  <div class="page-head">
     <div>
-      <p class="kicker">YOUR GARDEN, OVER TIME</p>
-      <h1>Calendar<span class="heading-dot">.</span></h1>
-      <p class="intro">Little moments. A growing story.</p>
+      <h1>Calendar</h1>
+      <p class="purpose">What happened in your garden, and what you have planned.</p>
     </div>
     <button class="btn btn-primary" type="button" (click)="addRain()" [disabled]="!selectedDay()">
       <ui-icon name="rain" [size]="18" />Add rain
@@ -26,9 +26,9 @@
           (ngModelChange)="search.set($event)"
       /></label>
       <div class="filter-links">
-        <button type="button" (click)="chooseAll(true)">Select all</button
+        <button type="button" class="link-button" (click)="chooseAll(true)">Select all</button
         ><span aria-hidden="true">·</span
-        ><button type="button" (click)="chooseAll(false)">Clear</button>
+        ><button type="button" class="link-button" (click)="chooseAll(false)">Clear</button>
       </div>
       <div class="plant-checks">
         @for (plant of filteredPlants(); track plant.id) {
@@ -217,7 +217,6 @@
       <section class="day-panel" aria-labelledby="selected-day-title">
         <div class="day-heading">
           <div>
-            <p class="kicker">THE DAY’S DETAILS</p>
             <h2 id="selected-day-title">{{ selectedLabel() }}</h2>
           </div>
           <span class="count">{{ dayEvents().length }}</span>
@@ -307,7 +306,7 @@
   [busy]="saving()"
   (dismissed)="rainOpen.set(false)"
 >
-  <form class="rain-form" (ngSubmit)="saveRain()">
+  <form class="form" (ngSubmit)="saveRain()">
     <label for="rain-day"
       >Date<input
         id="rain-day"
@@ -319,9 +318,9 @@
         (ngModelChange)="rainDay.set($event)"
         [disabled]="saving()"
     /></label>
-    <div class="rain-depth">
+    <div class="form-row">
       <label for="rain-amount"
-        >Amount <span class="optional">optional</span
+        ><span>Amount <span class="optional">optional</span></span
         ><input
           id="rain-amount"
           name="amount"
@@ -348,7 +347,7 @@
     </div>
     <p class="field-hint">A rough estimate is fine. Leave blank if you don’t know.</p>
     <label for="rain-note"
-      >Note <span class="optional">optional</span
+      ><span>Note <span class="optional">optional</span></span
       ><textarea
         id="rain-note"
         name="note"
@@ -362,7 +361,7 @@
       ></textarea>
     </label>
     @if (saveError()) {
-      <p class="form-error" role="alert">{{ saveError() }}</p>
+      <p class="field-error" role="alert">{{ saveError() }}</p>
     }
     <div class="form-actions">
       <button type="button" class="btn" [disabled]="saving()" (click)="rainDialog.requestClose()">
@@ -384,8 +383,8 @@
 >
   <div class="mobile-filters">
     <div class="filter-links">
-      <button type="button" (click)="chooseAll(true)">Select all</button
-      ><button type="button" (click)="chooseAll(false)">Clear</button>
+      <button type="button" class="link-button" (click)="chooseAll(true)">Select all</button
+      ><button type="button" class="link-button" (click)="chooseAll(false)">Clear</button>
     </div>
     @for (plant of plants(); track plant.id) {
       <label class="plant-check"
@@ -447,7 +446,7 @@
   (dismissed)="removeTarget.set(null)"
 >
   @if (removeError()) {
-    <p class="form-error" role="alert">{{ removeError() }}</p>
+    <p class="field-error" role="alert">{{ removeError() }}</p>
   }
   <div class="form-actions">
     <button type="button" class="btn" [disabled]="saving()" (click)="removeDialog.requestClose()">

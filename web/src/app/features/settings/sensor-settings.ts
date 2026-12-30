@@ -28,12 +28,15 @@ import {
   type SensorSourcesQuery,
 } from '@canopy/contracts';
 import { GraphQLClient } from '../../core/graphql/client';
+import { UiConfirm } from '../../ui/confirm';
 import { UiEntryDialog } from '../../ui/entry-dialog';
+import { UiSetting } from '../../ui/setting';
 import { UiToasts } from '../../ui/toast';
 import { loadGardenPlants } from '../assistant/plants';
 import { resultData } from '../calendar/calendar-data';
 import { GardenTimePipe } from '../garden/garden-time';
 import { message, throwProblems, type Sensor } from '../garden/watch-data';
+import { UiReveal } from '../../ui/reveal';
 
 type Source = SensorSourcesQuery['sensorSources'][number];
 type Candidate = DiscoverSoilSensorsMutation['discoverSoilSensors']['sensors'][number];
@@ -41,10 +44,9 @@ type Candidate = DiscoverSoilSensorsMutation['discoverSoilSensors']['sensors'][n
 /** Soil probes: Home Assistant first, a direct Ecowitt gateway as the fallback. */
 @Component({
   selector: 'sensor-settings',
-  imports: [FormsModule, GardenTimePipe, UiEntryDialog],
+  imports: [UiReveal, FormsModule, GardenTimePipe, UiConfirm, UiEntryDialog, UiSetting],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './sensor-settings.html',
-  styleUrl: './sensor-settings.css',
 })
 export class SensorSettings {
   private readonly gql = inject(GraphQLClient);

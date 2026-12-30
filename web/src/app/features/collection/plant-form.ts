@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, inject, signal, viewChild } from '@angular/core';
+import { unanswered } from '../../core/graphql/unanswered';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import {
@@ -92,7 +93,7 @@ const ERROR_SLOTS: Record<string, 'first' | 'more'> = {
       } @else if (mode() === 'edit' && loadState() === 'missing') {
         <section class="card" role="alert" style="max-width:560px">
           <h2>Plant not found</h2>
-          <p class="caption">It may have been removed, or it belongs to another workspace.</p>
+          <p class="caption">It may have been removed, or it belongs to another garden.</p>
           <div>
             <button type="button" class="btn btn-primary" (click)="dismiss()">
               Back to collection
@@ -114,7 +115,7 @@ const ERROR_SLOTS: Record<string, 'first' | 'more'> = {
         @if (notices().length) {
           <section class="form-section" role="alert">
             @for (n of notices(); track n) {
-              <p class="caption" style="margin:0">{{ n }}</p>
+              <p class="field-error" style="margin:0">{{ n }}</p>
             }
           </section>
         }
@@ -206,25 +207,19 @@ const ERROR_SLOTS: Record<string, 'first' | 'more'> = {
           >
             <summary>More details</summary>
             <section class="form-section" aria-label="Plant details">
-              <label class="field-label" for="f-sci">Scientific name</label>
-              <input
-                id="f-sci"
-                class="input"
-                formControlName="scientificName"
-                placeholder="optional"
-              />
+              <label class="field-label" for="f-sci"
+                >Scientific name <span class="optional">optional</span></label
+              >
+              <input id="f-sci" class="input" formControlName="scientificName" />
 
               <label class="field-label" for="f-cult">Cultivar</label>
-              <input
-                id="f-cult"
-                class="input"
-                formControlName="cultivar"
-                placeholder="leave blank if unknown"
-              />
+              <input id="f-cult" class="input" formControlName="cultivar" placeholder="Unknown" />
               <p class="field-hint">Blank means “unknown” — it is never guessed.</p>
 
-              <label class="field-label" for="f-root">Rootstock</label>
-              <input id="f-root" class="input" formControlName="rootstock" placeholder="optional" />
+              <label class="field-label" for="f-root"
+                >Rootstock <span class="optional">optional</span></label
+              >
+              <input id="f-root" class="input" formControlName="rootstock" />
 
               <div class="form-grid">
                 <div>
@@ -241,7 +236,7 @@ const ERROR_SLOTS: Record<string, 'first' | 'more'> = {
                     class="input"
                     formControlName="count"
                     inputmode="numeric"
-                    placeholder="blank = unknown"
+                    placeholder="Unknown"
                   />
                   @if (err('count')) {
                     <p class="field-error" id="e-count">{{ err('count') }}</p>
@@ -262,13 +257,14 @@ const ERROR_SLOTS: Record<string, 'first' | 'more'> = {
                   <input id="f-planted" class="input" type="date" formControlName="plantedOn" />
                 </div>
                 <div>
-                  <label class="field-label" for="f-age">Estimated age (years)</label>
+                  <label class="field-label" for="f-age"
+                    >Estimated age (years) <span class="optional">optional</span></label
+                  >
                   <input
                     id="f-age"
                     class="input"
                     formControlName="estimatedAgeYears"
                     inputmode="decimal"
-                    placeholder="optional"
                   />
                   @if (err('estimatedAgeYears')) {
                     <p class="field-error" id="e-age">
@@ -286,7 +282,7 @@ const ERROR_SLOTS: Record<string, 'first' | 'more'> = {
                       class="input"
                       formControlName="potVolumeLiters"
                       inputmode="decimal"
-                      placeholder="blank = unknown"
+                      placeholder="Unknown"
                     />
                     @if (err('potVolumeLiters')) {
                       <p class="field-error" id="e-pot">{{ err('potVolumeLiters') }}</p>
@@ -316,13 +312,10 @@ const ERROR_SLOTS: Record<string, 'first' | 'more'> = {
                 </p>
                 <div class="form-grid">
                   <div>
-                    <label class="field-label" for="f-seller">Seller</label>
-                    <input
-                      id="f-seller"
-                      class="input"
-                      formControlName="seller"
-                      placeholder="optional"
-                    />
+                    <label class="field-label" for="f-seller"
+                      >Seller <span class="optional">optional</span></label
+                    >
+                    <input id="f-seller" class="input" formControlName="seller" />
                   </div>
                   <div>
                     <label class="field-label" for="f-acq">Acquired on</label>
@@ -336,7 +329,7 @@ const ERROR_SLOTS: Record<string, 'first' | 'more'> = {
                 @if (availableTags().length) {
                   <div class="row wrap" role="group" aria-label="Existing tags">
                     @for (t of availableTags(); track t.id) {
-                      <label class="chip chip-check">
+                      <label class="chip">
                         <input
                           type="checkbox"
                           [checked]="selectedTags().includes(t.id)"
@@ -435,19 +428,13 @@ const ERROR_SLOTS: Record<string, 'first' | 'more'> = {
         padding-top: 20px;
         margin-top: 8px;
       }
-      .plant-management summary {
-        cursor: pointer;
-        color: var(--text-muted);
-        font-size: 13px;
-        padding: 8px 0;
-      }
       .plant-management .caption {
         margin: 12px 0;
       }
       .archive-confirmation {
         padding: 16px;
         border: 1px solid var(--border-decorative);
-        border-radius: 12px;
+        border-radius: var(--radius-card);
       }
       .archive-confirmation p {
         margin-top: 0;
@@ -456,28 +443,8 @@ const ERROR_SLOTS: Record<string, 'first' | 'more'> = {
         border-top: 1px solid var(--border-decorative);
         padding-top: var(--sp-2);
       }
-      .more-details > summary {
-        cursor: pointer;
-        min-height: var(--touch-min);
-        align-content: center;
-        font-weight: 600;
-      }
       .more-details > .form-section + .form-section {
         margin-top: var(--sp-6);
-      }
-      .chip-check {
-        display: inline-flex;
-        gap: var(--sp-2);
-        align-items: center;
-        cursor: pointer;
-      }
-      .chip-check input {
-        accent-color: var(--accent);
-      }
-      .field-error {
-        color: var(--danger);
-        font-size: 13px;
-        margin: var(--sp-1) 0 0;
       }
       .row.wrap {
         flex-wrap: wrap;
@@ -486,9 +453,6 @@ const ERROR_SLOTS: Record<string, 'first' | 'more'> = {
          live in styles/base.css and reach the projected content through the
          dialog shell; nothing here overrides their spacing */
       .form-section h2 {
-        font-size: 19px;
-        line-height: 28px;
-        font-weight: 600;
         margin: 0;
       }
     `,
@@ -642,12 +606,16 @@ export class PlantForm {
       this.session.markExpired();
       return;
     }
-    const problems = (res.kind === 'ok' ? res.data?.createTag?.problems : []) ?? [];
+    if (res.kind !== 'ok' || unanswered(res, 'createTag')) {
+      this.showErrors({ ...this.serverErr(), newTag: 'The tag could not be added. Try again.' });
+      return;
+    }
+    const problems = res.data?.createTag?.problems ?? [];
     if (problems.length > 0) {
       this.showErrors({ ...this.serverErr(), newTag: problems[0].message });
       return;
     }
-    const tag = res.kind === 'ok' ? res.data?.createTag?.tag : undefined;
+    const tag = res.data?.createTag?.tag;
     if (tag) {
       this.availableTags.update((ts) =>
         ts.some((x) => x.id === tag.id) ? ts : [...ts, { id: tag.id, label: tag.label }],
@@ -822,6 +790,11 @@ export class PlantForm {
       this.notices.set(['Could not reach the server. Nothing was saved.']);
       return;
     }
+    const silent = unanswered(res, 'updatePlant');
+    if (silent) {
+      this.notices.set([silent]);
+      return;
+    }
     const payload = res.data?.updatePlant;
     const problems = (payload?.problems ?? []) as PayloadProblem[];
     if (problems.length > 0) {
@@ -862,13 +835,16 @@ export class PlantForm {
         this.session.markExpired();
         return;
       }
-      const problems = (res.kind === 'ok' ? res.data?.createLocation?.problems : []) ?? [];
+      if (res.kind !== 'ok' || unanswered(res, 'createLocation')) {
+        this.showErrors({ newLocation: 'The place could not be added. Try again.' });
+        return;
+      }
+      const problems = res.data?.createLocation?.problems ?? [];
       if (problems.length > 0) {
         this.showErrors({ newLocation: problems[0].message });
         return;
       }
-      locationId =
-        res.kind === 'ok' ? (res.data?.createLocation?.location?.id ?? locationId) : locationId;
+      locationId = res.data?.createLocation?.location?.id ?? locationId;
     }
 
     // Context is only sent when the user actually said something about it:
@@ -916,6 +892,11 @@ export class PlantForm {
     }
     if (res.kind !== 'ok') {
       this.notices.set(['Could not reach the server. Nothing was saved.']);
+      return;
+    }
+    const silent = unanswered(res, 'createPlant');
+    if (silent) {
+      this.notices.set([silent]);
       return;
     }
     const payload = res.data?.createPlant;

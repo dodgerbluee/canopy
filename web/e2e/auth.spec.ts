@@ -40,23 +40,13 @@ test('login → shell; refresh, deep link and back all hold; logout ends it', as
   await page.goBack();
   await expect(page.getByRole('heading', { level: 1, name: 'Your garden today' })).toBeVisible();
 
-  // logout from settings. The rail (and its Settings link) only exists at
-  // ≥768px; at mobile size the same destination lives under More.
-  const width = page.viewportSize()?.width ?? 1280;
-  if (width < 768) {
-    await page
-      .getByRole('navigation', { name: 'Primary mobile' })
-      .getByRole('link', { name: 'More' })
-      .click();
-    await page
-      .getByRole('main')
-      .getByRole('link', { name: /^Settings/ })
-      .click();
-  } else {
-    await page.getByRole('link', { name: 'Settings' }).first().click();
-  }
-  await expect(page.getByRole('heading', { level: 1, name: 'Settings' })).toBeVisible();
-  await page.getByRole('button', { name: 'Sign out' }).click();
+  // Everything about you, signing out included, is behind your name.
+  await page
+    .getByRole('button', { name: /^Account menu for/ })
+    .filter({ visible: true })
+    .click();
+  await expect(page.getByRole('menuitem', { name: 'Settings' })).toBeVisible();
+  await page.getByRole('menuitem', { name: 'Sign out' }).click();
   await expect(page).toHaveURL(/\/login/);
 
   // back must not resurrect a revoked session

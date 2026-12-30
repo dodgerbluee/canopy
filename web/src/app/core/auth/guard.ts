@@ -23,3 +23,10 @@ export const anonGuard: CanActivateFn = async () => {
   if (session.state() === 'unknown') await session.refresh();
   return session.state() === 'authed' ? router.createUrlTree(['/']) : true;
 };
+
+/** Admin belongs to instance admins; anyone else gets their own settings. The
+ * server refuses the calls too: this only avoids an empty page. */
+export const instanceAdminGuard: CanActivateFn = () => {
+  const session = inject(SessionService);
+  return session.info()?.user?.instanceAdmin || inject(Router).createUrlTree(['/settings']);
+};

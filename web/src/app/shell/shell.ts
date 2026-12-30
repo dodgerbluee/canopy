@@ -1,78 +1,115 @@
-import { ChangeDetectionStrategy, Component, effect, inject, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  effect,
+  inject,
+  signal,
+} from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { NavigationEnd, Router, RouterLink, RouterOutlet } from '@angular/router';
 import { filter } from 'rxjs';
 import { SessionService } from '../core/auth/session';
-import { UiIcon } from '../ui/icon';
-import { UiMenu, UiMenuItem } from '../ui/menu';
+import { GardenAssistant, promptsFor } from '../features/assistant/garden-assistant';
+import { GardenChatDialog } from '../features/assistant/garden-chat';
+import { UiIcon, type UiIconName } from '../ui/icon';
+import { UiMark } from '../ui/mark';
 import { UiTheme } from '../ui/theme';
 import { UiToastRegion } from '../ui/toast';
+import { AccountMenu } from './account-menu';
 
-/** Human route names for the topbar breadcrumb. Never a UUID or session value. */
-const ROUTE_LABELS: Record<string, string> = {
-  '': 'Today',
-  watch: 'Garden watch',
-  plants: 'Plants',
-  'plants/new': 'New plant',
-  journal: 'Journal',
-  calendar: 'Calendar',
-  'calendar/year': 'Garden year',
-  year: 'Garden year',
-  planning: 'Planning',
-  insights: 'AI assistant',
-  more: 'More',
-  rounds: 'Garden rounds',
-  care: 'Care',
-  inbox: 'Inbox',
-  purchases: 'Purchases',
-  'purchases/new': 'New purchase',
-  settings: 'Settings',
-};
+type Section = 'today' | 'plants' | 'garden' | 'plan' | 'more' | 'settings';
+interface NavItem {
+  path: string;
+  label: string;
+  icon: UiIconName;
+  section: Section;
+}
 
-/**
- * Pure URL → label mapping for the routes in app.routes.ts. Detail and form
- * screens name themselves instead of showing a bare id, and anything unknown
- * falls back to the section it sits under.
- */
-export function routeLabelFor(url: string): string {
-  const path = (url.split('?')[0] ?? '').split('#')[0].replace(/^\/+|\/+$/g, '');
-  const exact = ROUTE_LABELS[path];
-  if (exact) return exact;
-  const [section, ...rest] = path.split('/');
-  switch (section) {
+/** The places every size of screen names. A phone and the narrow rail stop here. */
+const NAV: NavItem[] = [
+  { path: '/', label: 'Today', icon: 'check', section: 'today' },
+  { path: '/plants', label: 'Plants', icon: 'leaf', section: 'plants' },
+  { path: '/watch', label: 'Garden', icon: 'sun', section: 'garden' },
+  { path: '/year', label: 'Plan', icon: 'calendar', section: 'plan' },
+];
+/** A wide screen has room to name every page, grouped by what it is for. */
+const GROUPS: { label: string; items: Omit<NavItem, 'section'>[] }[] = [
+  {
+    label: 'Your garden now',
+    items: [
+      { path: '/', label: 'Today', icon: 'check' },
+      { path: '/plants', label: 'Plants', icon: 'leaf' },
+      { path: '/watch', label: 'Garden', icon: 'sun' },
+    ],
+  },
+  {
+    label: 'Plan ahead',
+    items: [
+      { path: '/year', label: 'This season', icon: 'sprout' },
+      { path: '/care', label: 'Scheduled care', icon: 'clock' },
+      { path: '/planning', label: 'New plantings', icon: 'flower' },
+      { path: '/calendar', label: 'Calendar', icon: 'calendar' },
+    ],
+  },
+  {
+    label: 'Look back',
+    items: [
+      { path: '/journal', label: 'Journal', icon: 'book' },
+      { path: '/rounds', label: 'Photo round', icon: 'camera' },
+      { path: '/insights', label: 'AI reviews', icon: 'sparkles' },
+      { path: '/purchases', label: 'Purchases', icon: 'receipt' },
+      { path: '/inbox', label: 'Inbox', icon: 'inbox' },
+    ],
+  },
+];
+
+/** The place an address belongs to, for the menu and the assistant's openers. */
+export function sectionFor(url: string): Section {
+  switch (url.split(/[?#]/)[0].split('/')[1] ?? '') {
+    case '':
+      return 'today';
     case 'plants':
-      if (rest[0] === 'new') return 'New plant';
-      if (rest[1] === 'edit') return 'Edit plant';
-      if (rest[1] === 'compare') return 'Compare photos';
-      return 'Plant detail';
-    case 'purchases':
-      return rest[0] === 'new' ? 'New purchase' : 'Edit purchase';
+      return 'plants';
+    case 'watch':
+      return 'garden';
+    case 'year':
+    case 'planning':
+    case 'calendar':
     case 'care':
-      return rest[0] === 'plan' ? 'Care plan' : 'Care';
+      return 'plan';
+    case 'settings':
+    case 'admin':
+      return 'settings';
     default:
-      return ROUTE_LABELS[section] ?? 'Page not found';
+      return 'more';
   }
 }
 
 /**
  * Official UI01 shell: forest sidebar + warm canvas over the guarded routes,
- * with a human breadcrumb and account menu. Every shipped route
- * stays a real anchor for keyboard and deep links; on mobile the bottom nav
- * carries the primary routes and a dedicated More page carries the rest.
+ * each page naming itself. A wide rail names every page in three groups; the
+ * narrow rail and phones show the four main places and a menu for the rest. The assistant belongs to
+ * the shell, so it is one tap away on every page and keeps its conversation.
  */
 @Component({
   selector: 'app-shell',
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './shell.html',
   styleUrl: './shell.css',
-  imports: [RouterOutlet, RouterLink, RouterLinkActive, UiIcon, UiMenu, UiMenuItem, UiToastRegion],
+  imports: [AccountMenu, RouterOutlet, RouterLink, GardenChatDialog, UiIcon, UiMark, UiToastRegion],
 })
 export class AppShell {
   private readonly session = inject(SessionService);
   private readonly router = inject(Router);
 
   private path = this.router.url.split(/[?#]/)[0];
-  protected readonly routeLabel = signal(routeLabelFor(this.router.url));
+  protected readonly assistant = inject(GardenAssistant);
+  protected readonly nav = NAV;
+  protected readonly groups = GROUPS;
+  protected readonly url = signal(this.path);
+  protected readonly section = signal(sectionFor(this.router.url));
+  protected readonly openers = computed(() => promptsFor(this.section()));
 
   constructor() {
     inject(UiTheme);
@@ -82,11 +119,12 @@ export class AppShell {
         takeUntilDestroyed(),
       )
       .subscribe((ev) => {
-        this.routeLabel.set(routeLabelFor(ev.urlAfterRedirects));
+        this.section.set(sectionFor(ev.urlAfterRedirects));
         // A new page starts at its top; tab and filter changes keep their place.
         const path = ev.urlAfterRedirects.split(/[?#]/)[0];
         if (path !== this.path && !ev.urlAfterRedirects.includes('#')) window.scrollTo(0, 0);
         this.path = path;
+        this.url.set(path);
       });
 
     // A 401 from any GraphQL call (session.markExpired) flips state to 'anon'
@@ -105,14 +143,13 @@ export class AppShell {
     });
   }
 
+  protected isAt(path: string): boolean {
+    return path === '/' ? this.url() === '/' : (this.url() + '/').startsWith(path + '/');
+  }
+
   protected skip(ev: Event): void {
     // <base href="/"> would turn a bare #main link into a trip home.
     ev.preventDefault();
     document.getElementById('main')?.focus();
-  }
-
-  protected async signOut(): Promise<void> {
-    await this.session.logout();
-    await this.router.navigateByUrl('/login');
   }
 }

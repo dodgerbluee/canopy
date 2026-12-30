@@ -39,7 +39,7 @@
   object-fit: contain;
 }
 .plant-label {
-  font-size: 14px;
+  font-size: var(--fs-small);
   line-height: 20px;
   font-weight: 650;
   overflow-wrap: anywhere;

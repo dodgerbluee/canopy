@@ -10,6 +10,7 @@ export default defineConfig({
   timeout: 90_000,
   reporter: [['list']],
   use: {
+    actionTimeout: 10_000,
     baseURL: process.env.AUTH_E2E_URL ?? 'http://host.docker.internal:7081',
     ...devices['Desktop Chrome'],
     viewport: { width: 1440, height: 1000 },

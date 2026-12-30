@@ -60,9 +60,9 @@ describe('agenda grouping and labelling', () => {
   });
 
   it('checks and actions carry distinct kind badges', () => {
-    expect(kindLabel(occ({ kind: 'CHECK', activityKind: null }))).toBe('check');
-    expect(kindLabel(occ({ activityKind: 'WATER' }))).toBe('water');
-    expect(kindLabel(occ({ activityKind: null }))).toBe('action');
+    expect(kindLabel(occ({ kind: 'CHECK', activityKind: null }))).toBe('Check');
+    expect(kindLabel(occ({ activityKind: 'WATER' }))).toBe('Water');
+    expect(kindLabel(occ({ activityKind: null }))).toBe('Action');
   });
 
   it('snoozed rows keep the original date visible; plain rows state the due date', () => {

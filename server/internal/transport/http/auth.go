@@ -31,6 +31,8 @@ type Auth struct {
 	log      *slog.Logger
 	users    *identity.Users
 	oidc     *identity.OIDC
+	// Logs holds recent server messages for instance administrators. Optional.
+	Logs *platform.LogBuffer
 }
 
 func NewAuth(owners *identity.OwnerService, sessions *identity.SessionManager, limiter *identity.Limiter, cfg identity.SessionConfig, log *slog.Logger) *Auth {
@@ -62,6 +64,8 @@ type Principal struct {
 	CSRFToken   string
 	UserID      pgtype.UUID
 	Role        string
+	// InstanceAdmin manages the installation; Role covers only the garden.
+	InstanceAdmin bool
 }
 
 type principalKey struct{}
@@ -87,7 +91,7 @@ func (a *Auth) RequirePrincipal(next http.HandlerFunc) http.HandlerFunc {
 			platform.WriteProblem(w, r, a.log, http.StatusInternalServerError, "INTERNAL", "Internal server error")
 			return
 		}
-		userID, role := sess.OwnerID, "ADMIN"
+		userID, role, instanceAdmin := sess.OwnerID, "ADMIN", true
 		if a.users != nil {
 			u, err := a.users.ForSession(r.Context(), sess)
 			if err != nil || u.Disabled {
@@ -95,10 +99,10 @@ func (a *Auth) RequirePrincipal(next http.HandlerFunc) http.HandlerFunc {
 				return
 			}
 			userID = pgtype.UUID{Bytes: uuid.MustParse(u.ID), Valid: true}
-			role = u.Role
+			role, instanceAdmin = u.Role, u.InstanceAdmin
 		}
 		ctx := context.WithValue(r.Context(), principalKey{}, Principal{
-			UserID: userID, Role: role,
+			UserID: userID, Role: role, InstanceAdmin: instanceAdmin,
 			OwnerID:     sess.OwnerID,
 			WorkspaceID: ws.ID,
 			SessionID:   sess.ID,

@@ -1,16 +1,5 @@
 <section class="garden-overview" aria-labelledby="garden-overview-title">
-  <header>
-    <div>
-      <p class="eyebrow">THE BIG PICTURE</p>
-      <h2 id="garden-overview-title">Your whole garden, at a glance.</h2>
-    </div>
-    <span class="garden-total"
-      >{{ plants().length }} {{ plants().length === 1 ? 'plant' : 'plants' }} in view</span
-    >
-  </header>
-  <p class="overview-intro">
-    One shared rhythm. Pick a month to see care to consider and what might be growing.
-  </p>
+  <h2 id="garden-overview-title" class="visually-hidden">Month by month</h2>
   <div class="garden-tube" role="group" aria-label="Whole garden by month">
     @for (item of months(); track item.month) {
       <button
@@ -79,15 +68,12 @@
       </p>
     }
   </div>
-  <p class="overview-note">
-    Numbers count plants with care or harvest guidance, not overdue tasks. Colors include growth,
-    bloom and dormancy. Plant search and type filters apply here too.
-    @if (missingTiming()) {
+  @if (missingTiming()) {
+    <p class="overview-note">
       {{ missingTiming() }}
-      {{ missingTiming() === 1 ? 'plant in view has' : 'plants in view have' }} no dated guidance
-      with these filters.
-    }
-  </p>
+      {{ missingTiming() === 1 ? 'plant has' : 'plants have' }} no dated guidance here.
+    </p>
+  }
 </section>
 <ui-entry-dialog
   [open]="!!detail()"

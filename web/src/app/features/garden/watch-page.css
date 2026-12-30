@@ -1,48 +1,88 @@
-.page-head h1 {
-  margin: 0;
+/* One labelled card per question, in the order they matter. */
+h1 {
+  margin-bottom: 0;
+}
+.where {
+  margin: var(--sp-1) 0 var(--sp-4);
+}
+.jump {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-2);
+  margin-bottom: var(--sp-6);
+}
+.jump a {
+  text-decoration: none;
+}
+.sections > [id] {
+  scroll-margin-top: var(--sp-4);
 }
 .sections {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: var(--sp-6);
 }
+.sections > * {
+  min-width: 0;
+}
 .section-heading {
   display: flex;
-  justify-content: space-between;
+  flex-wrap: wrap;
   align-items: baseline;
+  justify-content: space-between;
   gap: var(--sp-4);
-  flex-wrap: wrap;
-  margin-bottom: var(--sp-4);
 }
-.section-heading h2 {
-  margin: 0;
+.probes {
+  overflow: hidden;
+  border: 1px solid var(--border-decorative);
+  border-radius: var(--radius-card);
+  background: var(--surface-base);
 }
-.section-heading p {
-  margin: 0;
+.probes > * + * {
+  border-top: 1px solid var(--border-decorative);
 }
-.brief p {
-  max-width: 70ch;
-}
-.brief h2 {
-  font-weight: 500;
-  font-size: 30px;
-  line-height: 1.2;
-  margin: 0;
-}
-.brief ol {
+.outlooks li {
   display: grid;
-  gap: var(--sp-4);
-  padding-left: var(--sp-6);
-  margin: var(--sp-4) 0;
-}
-.brief ol p {
-  margin: var(--sp-1) 0 0;
-}
-.brief-foot {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
+  grid-template-columns: minmax(140px, 1fr) 130px minmax(0, 2fr) 132px;
   gap: var(--sp-3);
+  align-items: center;
+  padding: var(--sp-3) 0;
+  border-top: 1px solid var(--border-decorative);
+}
+.outlooks .tone-label {
+  margin: 0;
+  font-size: var(--fs-small);
+}
+.outlooks p {
+  margin: 0;
+  font-size: var(--fs-small);
+  color: var(--text-muted);
+}
+.done {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-1);
+  color: var(--accent);
+  font-weight: 700;
+}
+.findings {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr));
+  gap: var(--sp-4);
+}
+@media (max-width: 760px) {
+  .outlooks li {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .outlooks p {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+  .outlooks .btn,
+  .outlooks .done {
+    grid-row: 3;
+    justify-self: start;
+  }
 }
 .days {
   position: relative;
@@ -81,55 +121,21 @@
   border: 2px solid var(--season-blue);
   border-bottom: 0;
 }
-.outlooks li {
+.brief p {
+  max-width: 70ch;
+}
+.brief ol {
   display: grid;
-  grid-template-columns: minmax(140px, 1fr) 150px minmax(0, 2fr) 132px;
-  gap: var(--sp-3);
+  gap: var(--sp-4);
+  margin: var(--sp-4) 0;
+  padding-left: var(--sp-6);
+}
+.brief ol p {
+  margin: var(--sp-1) 0 0;
+}
+.brief-foot {
+  display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  padding: var(--sp-3) 0;
-  border-top: 1px solid var(--border-decorative);
-}
-.outlooks .tone-label {
-  margin: 0;
-  font-size: var(--fs-small);
-}
-.outlooks p {
-  margin: 0;
-  font-size: var(--fs-small);
-  color: var(--text-muted);
-}
-.sensor-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr));
-  gap: var(--sp-4);
-}
-.findings {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr));
-  gap: var(--sp-4);
-}
-@media (max-width: 760px) {
-  .outlooks li {
-    grid-template-columns: minmax(0, 1fr) auto;
-  }
-  .outlooks p {
-    grid-column: 1 / -1;
-    grid-row: 2;
-  }
-  .outlooks .btn,
-  .outlooks .done {
-    grid-row: 3;
-    justify-self: start;
-  }
-  .brief h2 {
-    font-size: 27px;
-  }
-  .sensor-grid {
-    gap: var(--sp-2);
-  }
-}
-.sections .card,
-.sections > section {
-  min-width: 0;
-  grid-template-columns: minmax(0, 1fr);
+  gap: var(--sp-3);
 }

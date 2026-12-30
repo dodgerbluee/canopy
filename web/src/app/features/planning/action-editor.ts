@@ -37,7 +37,7 @@ type Action = Plan['actions'][number];
   >
     <form (ngSubmit)="save()" novalidate>
       @if (message()) {
-        <p class="form-error" role="alert">{{ message() }}</p>
+        <p class="field-error" role="alert">{{ message() }}</p>
       }
       <fieldset class="form-section" [disabled]="saving()" style="border:0;padding:0;margin:0">
         <div class="field">

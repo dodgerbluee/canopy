@@ -27,41 +27,42 @@ test('phone quick-log, backdating, correction, void — timeline correct after r
   await expect(page).toHaveURL(/\/plants\/[0-9a-f-]{36}$/);
   const detailUrl = page.url();
 
-  // ── Journey tab is the default view of a plant, empty state is honest ──
-  await expect(page.getByRole('tab', { name: 'Journey' })).toHaveAttribute('aria-selected', 'true');
+  // ── a plant opens on its health; its journal is one tab away ───────────
+  await expect(page.getByRole('tab', { name: 'Health' })).toHaveAttribute('aria-selected', 'true');
+  await page.getByRole('tab', { name: 'Journal' }).click();
   await expect(page.getByText('No journal yet')).toBeVisible();
 
   // ── backdated water entry, logged from a phone ─────────────────────────
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.getByRole('button', { name: 'Quick log', exact: true }).click();
+  await page.getByRole('button', { name: 'Add entry', exact: true }).click();
   await page.getByLabel('What happened').selectOption({ value: 'WATER' });
   await page.getByLabel('Date').fill('2026-08-05'); // backdated, no time given
   await page.getByLabel('Quantity').fill('500');
   await page.getByLabel('Unit').selectOption({ value: 'ML' });
-  await page.getByRole('button', { name: 'Log it' }).click();
+  await page.getByRole('button', { name: 'Save entry' }).click();
   await expect(page.getByText('Logged')).toBeVisible();
   await expect(page.getByText('August 2026')).toBeVisible();
   await expect(page.getByText('500 ml', { exact: true })).toBeVisible(); // badge, not the server summary
 
   // ── a plain note, today ────────────────────────────────────────────────
-  await page.getByRole('button', { name: 'Quick log', exact: true }).click();
+  await page.getByRole('button', { name: 'Add entry', exact: true }).click();
   await page.getByLabel('What happened').selectOption({ value: 'NOTE' });
   await page.getByLabel('Note').fill('Rotated toward the light');
-  await page.getByRole('button', { name: 'Log it' }).click();
+  await page.getByRole('button', { name: 'Save entry' }).click();
   await expect(page.getByText('Rotated toward the light').first()).toBeVisible();
 
   // ── a measurement ──────────────────────────────────────────────────────
-  await page.getByRole('button', { name: 'Quick log', exact: true }).click();
+  await page.getByRole('button', { name: 'Add entry', exact: true }).click();
   await page.getByRole('button', { name: 'Measurement', exact: true }).click();
   await page.getByLabel('Value').fill('12.5');
   await page.getByLabel('Observed on').fill('2026-10-21');
-  await page.getByRole('button', { name: 'Log it' }).click();
+  await page.getByRole('button', { name: 'Save entry' }).click();
   await expect(page.getByText('12.5 cm', { exact: true })).toBeVisible();
   await expect(page.getByText('3 shown')).toBeVisible();
 
   // ── reload: the timeline is still exactly right ────────────────────────
   await page.reload();
-  await expect(page.getByRole('tab', { name: 'Journey' })).toHaveAttribute('aria-selected', 'true');
+  await expect(page.getByRole('tab', { name: 'Journal' })).toHaveAttribute('aria-selected', 'true');
   await expect(page.getByText('August 2026')).toBeVisible();
   await expect(page.getByText('October 2026')).toBeVisible();
   await expect(page.getByText('Rotated toward the light').first()).toBeVisible();
@@ -86,22 +87,19 @@ test('phone quick-log, backdating, correction, void — timeline correct after r
   await expect(page.getByText('Watered')).toHaveCount(0);
   await expect(page.getByText('2 shown')).toBeVisible();
 
-  // ── Details tab still works (tabs did not eat the existing screen) ─────
-  await page.getByRole('tab', { name: 'Details' }).click();
-  await expect(page.getByRole('heading', { name: 'Current context' })).toBeVisible();
+  // ── About tab still works (tabs did not eat the existing screen) ─────
+  await page.getByRole('tab', { name: 'About' }).click();
+  await expect(page.getByRole('heading', { name: 'Where it lives' })).toBeVisible();
 
   // ── workspace journal via mobile nav, with plant picker ────────────────
-  await page
-    .getByRole('navigation', { name: 'Primary mobile' })
-    .getByRole('link', { name: 'More' })
-    .click();
+  await page.getByRole('link', { name: 'More', exact: true }).click();
   await page
     .getByRole('main')
     .getByRole('link', { name: /^Journal/ })
     .click();
   await expect(page).toHaveURL(/\/journal$/);
   await expect(page.getByText('Rotated toward the light').first()).toBeVisible();
-  await page.getByRole('button', { name: 'Quick log', exact: true }).click();
+  await page.getByRole('button', { name: 'Add entry', exact: true }).click();
   await expect(page.getByLabel('Plant')).toBeVisible(); // workspace scope asks which plant
 
   // ── a11y on the journal screen ─────────────────────────────────────────

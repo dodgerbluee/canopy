@@ -1,6 +1,7 @@
 import { Routes } from '@angular/router';
-import { anonGuard, authGuard } from './core/auth/guard';
+import { anonGuard, authGuard, instanceAdminGuard } from './core/auth/guard';
 import { entryGuard } from './core/entry-guard';
+import { settingsHome } from './core/settings-home';
 import { STORIES_ROUTES } from './stories/routes';
 
 export const routes: Routes = [
@@ -12,6 +13,10 @@ export const routes: Routes = [
     path: 'setup',
     canActivate: [anonGuard],
     loadComponent: () => import('./features/auth/setup').then((m) => m.SetupPage),
+  },
+  {
+    path: 'invite',
+    loadComponent: () => import('./features/auth/invite').then((m) => m.InvitePage),
   },
   {
     path: 'login',
@@ -157,8 +162,20 @@ export const routes: Routes = [
       },
       {
         path: 'settings',
+        pathMatch: 'full',
+        redirectTo: settingsHome,
+      },
+      {
+        path: 'settings/:tab',
         canDeactivate: [entryGuard],
         loadComponent: () => import('./features/settings/settings').then((m) => m.SettingsPage),
+      },
+      { path: 'admin', pathMatch: 'full', redirectTo: 'admin/users' },
+      {
+        path: 'admin/:tab',
+        canActivate: [instanceAdminGuard],
+        canDeactivate: [entryGuard],
+        loadComponent: () => import('./features/admin/admin').then((m) => m.AdminPage),
       },
       {
         path: '**',

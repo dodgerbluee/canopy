@@ -1,7 +1,7 @@
 .season-scroll {
   overflow: auto;
   border: 1px solid var(--border-decorative);
-  border-radius: 16px;
+  border-radius: var(--radius-hero);
   background: var(--surface-base);
   max-width: 100%;
   scrollbar-gutter: stable;
@@ -23,7 +23,7 @@
   z-index: 2;
 }
 .season-axis > span {
-  font-size: 10px;
+  font-size: var(--fs-caption);
   letter-spacing: 0.12em;
   font-weight: 700;
   color: var(--text-muted);
@@ -35,7 +35,7 @@
   padding-right: 20px;
 }
 .season-axis > div > span {
-  font: 11px var(--font-mono);
+  font: var(--fs-caption) var(--font-mono);
   text-align: center;
   padding: 17px 0;
   color: var(--text-muted);
@@ -70,7 +70,7 @@
   min-width: 0;
 }
 .plant-identity strong {
-  font-size: 13px;
+  font-size: var(--fs-caption);
   line-height: 1.5;
   font-weight: 600;
   display: block;
@@ -78,7 +78,7 @@
 }
 .plant-identity small {
   display: block;
-  font-size: 11px;
+  font-size: var(--fs-caption);
   color: var(--text-muted);
   margin-top: 3px;
   line-height: 1.5;
@@ -100,7 +100,7 @@
   object-fit: cover;
 }
 .plant-records {
-  font-size: 10px;
+  font-size: var(--fs-caption);
   color: var(--text-muted);
   line-height: 1.7;
   margin: 10px 0 5px;
@@ -114,13 +114,13 @@
   min-height: 28px;
   padding: 3px 0;
   font: inherit;
-  font-size: 10px;
+  font-size: var(--fs-caption);
   text-align: left;
   cursor: pointer;
 }
 .season-track {
   position: relative;
-  border-radius: 22px;
+  border-radius: var(--radius-hero);
   min-height: 82px;
   background: linear-gradient(
     to bottom,
@@ -158,7 +158,7 @@
   color: var(--kind-color);
   background: color-mix(in srgb, var(--kind-color) 13%, var(--surface-base));
   font: inherit;
-  font-size: 10px;
+  font-size: var(--fs-caption);
   font-weight: 600;
   cursor: pointer;
   overflow: hidden;
@@ -188,7 +188,7 @@
   border-radius: var(--radius-pill);
   padding: 10px 20px;
   font: inherit;
-  font-size: 12px;
+  font-size: var(--fs-caption);
   line-height: 1.6;
   cursor: pointer;
 }

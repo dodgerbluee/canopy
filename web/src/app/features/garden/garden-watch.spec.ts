@@ -5,14 +5,13 @@ import {
   DismissPhotoCheckDocument,
   GardenWatchDocument,
   PhotoChecksDocument,
-  RecordActivityDocument,
   RequestGardenBriefDocument,
   RequestPhotoCheckDocument,
   SoilSeriesDocument,
 } from '@canopy/contracts';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { GraphQLClient } from '../../core/graphql/client';
-import { UiToasts } from '../../ui/toast';
+import { GardenAssistant } from '../assistant/garden-assistant';
 import { SoilCard } from './soil-card';
 import { PlantWatch } from './plant-watch';
 import { GardenWatchPage } from './watch';
@@ -21,7 +20,6 @@ import { FreshPhotos } from '../capture/fresh-photos';
 import { gardenTime } from './garden-time';
 import { GardenWatchStore } from './garden-watch.store';
 import { ok, outlook, photoCheck, sensor, settle, watch } from './watch-fixture';
-import { GardenWatchPanel } from './watch-panel';
 
 describe('garden watch', () => {
   let current: Watch;
@@ -74,126 +72,19 @@ describe('garden watch', () => {
     ).toEqual(['WATER', 'CHECK', 'OK']);
   });
 
-  it('leads Today with the urgent signal, the forecast and only plants that need water', async () => {
-    const f = await render(GardenWatchPanel);
-    expect(text(f)).toContain('Extreme heat today');
-    expect(text(f)).toContain('104°');
-    expect(text(f)).toContain('Fig');
-    expect(text(f)).not.toContain('Aloe');
-    expect(f.componentInstance.hasForecast()).toBe(true);
-  });
-
-  it('uses today’s brief when there is one, and never yesterday’s', async () => {
-    const brief = {
-      id: 'b1',
-      day: '2026-07-01',
-      headline: 'Shade the tomatoes by noon',
-      summary: 'Heat peaks at three.',
-      lookouts: [
-        {
-          title: 'Heat',
-          why: 'Hot.',
-          action: 'Shade them.',
-          severity: 'ACT' as const,
-          signalKeys: ['heat'],
-          plantIds: [],
-        },
-      ],
-      trends: [],
-      model: 'qwen4',
-      createdAt: '2026-07-01T11:00:00Z',
-      wateredSince: [],
-    };
-    current = watch({ brief });
-    expect(text(await render(GardenWatchPanel))).toContain('Shade the tomatoes by noon');
-    current = watch({ brief: { ...brief, day: '2026-06-30' } });
-    expect(text(await render(GardenWatchPanel))).not.toContain('Shade the tomatoes');
-  });
-
-  it('never lets a brief hide an urgent measured warning', async () => {
-    current = watch({
-      brief: {
-        id: 'b1',
-        day: '2026-07-01',
-        headline: 'A calm day',
-        summary: '',
-        lookouts: [
-          {
-            title: 'Check the ties',
-            why: '',
-            action: 'Look.',
-            severity: 'INFO',
-            signalKeys: ['wind'],
-            plantIds: [],
-          },
-        ],
-        trends: [],
-        model: 'qwen4',
-        createdAt: '2026-07-01T11:00:00Z',
-        wateredSince: [],
-      },
-    });
-    const f = await render(GardenWatchPanel);
-    const rows = [...f.nativeElement.querySelectorAll('.lookouts strong')].map(
-      (e) => e.textContent,
-    );
-    expect(rows).toEqual(['Extreme heat today', 'Check the ties']);
-  });
-
-  it('logs a watering in one tap without inventing an amount', async () => {
-    mutate.mockResolvedValue(ok({ recordActivity: { activity: { id: 'a' }, problems: [] } }));
-    const f = await render(GardenWatchPanel);
-    press(f, 'Mark watered: Fig');
-    await settle(f);
-    const [doc, vars] = mutate.mock.calls[0];
-    expect(doc).toBe(RecordActivityDocument);
-    expect(vars.input).toEqual({ plantId: 'p1', kind: 'WATER', occurredAt: expect.any(String) });
-    expect(text(f)).toContain('Logged');
-  });
-
-  it('does not claim a watering that the server refused', async () => {
-    mutate.mockResolvedValue(ok({ recordActivity: { problems: [{ message: 'Not allowed.' }] } }));
-    const f = await render(GardenWatchPanel);
-    press(f, 'Mark watered: Fig');
-    await settle(f);
-    expect(text(f)).not.toContain('Logged');
-    expect(TestBed.inject(UiToasts).toasts().at(-1)!.message).toBe('Not allowed.');
-  });
-
-  it('points an unconfigured garden at the two things worth connecting', async () => {
-    current = watch({
-      weatherState: 'NOT_CONFIGURED',
-      days: [],
-      signals: [],
-      watering: [],
-      sensors: [],
-    });
-    const f = await render(GardenWatchPanel);
-    expect(text(f)).toContain('Set garden location');
-    expect(text(f)).toContain('Connect soil sensors');
-  });
-
-  it('keeps Today usable when the watch cannot load', async () => {
-    query.mockResolvedValue({ kind: 'network' });
-    const f = await render(GardenWatchPanel);
-    expect(text(f)).toContain('The rest of Today is unaffected');
-  });
-
-  it('shows brief, weather, soil trend and photo findings on the watch page', async () => {
+  it('says what the soil and weather are doing, a probe’s trend on request', async () => {
     const f = await render(GardenWatchPage);
-    expect(query.mock.calls.some((c) => c[0] === SoilSeriesDocument)).toBe(true);
-    for (const t of [
-      'Fig bed',
-      '18%',
-      'Losing 3.2 points a day',
-      'Lower leaves are yellowing',
-      'Possible reasons, not a diagnosis',
-      'Two weeks of weather',
-    ])
-      expect(text(f)).toContain(t);
+    expect(f.nativeElement.querySelector('assistant-note h2').textContent).toBe(
+      'Extreme heat today. Fig bed is dry.',
+    );
+    expect(text(f)).toContain('18%');
+    expect(query.mock.calls.some((c) => c[0] === SoilSeriesDocument)).toBe(false);
+    press(f, 'Fig bed');
+    await settle(f);
+    expect(text(f)).toContain('Losing 3.2 points a day');
   });
 
-  it('says a dry probe once, in its plant’s watering outlook', async () => {
+  it('says a dry probe once, in the soil list', async () => {
     const dry = {
       key: 'soil_dry:s1',
       kind: 'SOIL_DRY',
@@ -206,18 +97,6 @@ describe('garden watch', () => {
     };
     current = watch({ signals: [dry] });
     expect(text(await render(GardenWatchPage))).not.toContain('Fig bed is dry at 18%');
-    current = watch({ signals: [{ ...dry, plantIds: [] }] });
-    expect(text(await render(GardenWatchPage))).toContain('Fig bed is dry at 18%');
-  });
-
-  it('lists plants that need something, and the rest on request', async () => {
-    const f = await render(GardenWatchPage);
-    const names = () =>
-      [...f.nativeElement.querySelectorAll('.outlooks a')].map((e: Element) => e.textContent);
-    expect(names()).toEqual(['Fig']);
-    press(f, 'Show all 2 plants');
-    await settle(f);
-    expect(names()).toEqual(['Fig', 'Aloe']);
   });
 
   it('folds a probe to one row until it is opened, and reads its trend only then', async () => {
@@ -247,7 +126,7 @@ describe('garden watch', () => {
       return {
         f,
         labels: () =>
-          [...f.nativeElement.querySelectorAll('.seg button')].map((b: Element) =>
+          [...f.nativeElement.querySelectorAll('.segmented button')].map((b: Element) =>
             b.textContent!.trim(),
           ),
       };
@@ -260,7 +139,7 @@ describe('garden watch', () => {
     expect(month.labels()).toEqual(['7 days', '30 days']);
   });
 
-  it('asks for a brief, rechecks a photo and dismisses a finding', async () => {
+  it('asks for a brief on Garden, and handles a photo finding on its plant', async () => {
     mutate.mockImplementation(async (doc: unknown) =>
       ok(
         doc === RequestGardenBriefDocument
@@ -270,8 +149,11 @@ describe('garden watch', () => {
             : { dismissPhotoCheck: { ok: true, problems: [] } },
       ),
     );
-    const f = await render(GardenWatchPage);
-    for (const label of ['Write today’s brief', 'Check again', 'Mark as handled']) {
+    const garden = await render(GardenWatchPage);
+    press(garden, 'Write today’s brief');
+    await settle(garden);
+    const f = await render(PlantWatch, { plantId: 'p1' });
+    for (const label of ['Check again', 'Mark as handled']) {
       press(f, label);
       await settle(f);
     }
@@ -309,12 +191,8 @@ describe('garden watch', () => {
 
   it('never reassures about something it has not checked', async () => {
     const calm = async (over: Partial<Watch>) => {
-      current = watch({ signals: [], watering: [], ...over });
-      const f = await render(GardenWatchPage);
-      return (
-        (f.nativeElement as HTMLElement).querySelector('[aria-labelledby="sig-h"]')?.textContent ??
-        ''
-      );
+      current = watch({ signals: [], watering: [], sensors: [sensor({ state: 'GOOD' })], ...over });
+      return text(await render(GardenWatchPage));
     };
     const blank = await calm({ sensors: [], days: [], weatherState: 'NOT_CONFIGURED' });
     expect(blank).toContain('Nothing has been checked yet');
@@ -358,11 +236,9 @@ describe('garden watch', () => {
       wateredSince: ['p1'],
     };
     current = watch({ brief });
-    const today = text(await render(GardenWatchPanel));
-    expect(today).toContain('Written before you watered Fig');
-    expect(today).not.toContain('Give it a slow soak');
-    expect(today).toContain('Shade it at noon');
     const page = text(await render(GardenWatchPage));
+    expect(page).toContain('Written before you watered Fig');
+    expect(page).toContain('Shade it at noon');
     expect(page).toContain('you have watered since this was written');
     expect(page).not.toContain('Give it a slow soak');
   });
@@ -393,10 +269,8 @@ describe('garden watch', () => {
     });
     const f = await render(GardenWatchPage);
     const root = f.nativeElement as HTMLElement;
-    const section = (id: string) =>
-      root.querySelector(`[aria-labelledby="${id}"]`)?.textContent ?? '';
-    expect(section('trend-h')).toContain('drier than a month ago');
-    expect(section('sig-h')).not.toContain('drier than a month ago');
+    expect(root.querySelector('#trends')?.textContent).toContain('drier than a month ago');
+    expect(root.querySelector('[aria-labelledby="sig-h"]')).toBeNull();
   });
 
   it('tells the story of earlier photo checks', async () => {
@@ -439,66 +313,6 @@ describe('garden watch', () => {
       expectedRevision: 0,
     });
     expect(text(f)).toContain('Saved. The outlook above now uses it.');
-  });
-
-  const rows = (f: ComponentFixture<unknown>) =>
-    [...(f.nativeElement as HTMLElement).querySelectorAll('.lookouts > li')].map((e) =>
-      e.textContent!.replace(/\s+/g, ' ').trim(),
-    );
-  const briefWith = (lookouts: { title: string; action: string; signalKeys: string[] }[]) => ({
-    id: 'b1',
-    day: '2026-07-01',
-    headline: 'A calm day',
-    summary: '',
-    lookouts: lookouts.map((l) => ({ why: '', severity: 'ACT' as const, plantIds: [], ...l })),
-    trends: [],
-    model: 'qwen4',
-    createdAt: '2026-07-01T11:00:00Z',
-    wateredSince: [],
-  });
-  const act = (key: string, title: string, over = {}) => ({
-    ...watch().signals[0],
-    key,
-    title,
-    detail: `${title}, measured.`,
-    ...over,
-  });
-
-  it('keeps every urgent measurement first and in its own words, with the brief under it', async () => {
-    current = watch({
-      signals: [
-        { ...act('rain', 'Rain later'), severity: 'WATCH' },
-        act('heat', 'Extreme heat today'),
-        act('frost', 'Hard frost tonight'),
-        act('wind', 'Gale by noon'),
-        act('soil_dry:s9', 'Bed is dry at 12%', { kind: 'SOIL_DRY', sensorId: 's9' }),
-      ],
-      brief: briefWith([
-        { title: 'Pleasantly warm', action: 'Shade the tomatoes.', signalKeys: ['heat'] },
-        { title: 'Bed is a bit dry', action: 'Soak the bed.', signalKeys: ['soil:s9'] },
-        { title: 'Check the ties', action: 'Look at them.', signalKeys: ['care'] },
-      ]),
-    });
-    const list = rows(await render(GardenWatchPanel));
-    expect(list).toHaveLength(4);
-    expect(list[0]).toContain('Extreme heat today, measured.Do: Shade the tomatoes.');
-    expect(list[1]).toContain('Hard frost tonight');
-    expect(list[2]).toContain('Gale by noon');
-    expect(list[3]).toContain('Bed is dry at 12%, measured.Do: Soak the bed.');
-    expect(list.join()).not.toContain('Pleasantly warm');
-  });
-
-  it('keeps a dry warning when its plant is not among the visible watering rows', async () => {
-    const dry = act('soil_dry:s1', 'Fig bed is dry', { kind: 'SOIL_DRY', plantIds: ['p1'] });
-    current = watch({ signals: [dry] });
-    expect(rows(await render(GardenWatchPanel))).toEqual([]);
-    current = watch({
-      signals: [dry],
-      watering: ['A', 'B', 'C', 'D', 'Fig'].map((n) =>
-        outlook({ plantId: n === 'Fig' ? 'p1' : n, plantName: n }),
-      ),
-    });
-    expect(rows(await render(GardenWatchPanel))[0]).toContain('Fig bed is dry');
   });
 
   it('keeps an open finding beside an unclear or healthier photo', () => {
@@ -594,5 +408,24 @@ describe('garden watch', () => {
     });
     expect(text(f)).toContain('About 4 days until its 22% dry line.');
     expect(text(f)).toMatch(/Last reading Jul 1, 11:30\sAM/);
+  });
+
+  it('lists every plant’s watering and every probe, the most pressing first', async () => {
+    current = watch({
+      sensors: [sensor({ id: 's2', name: 'Herb box', state: 'GOOD', moisturePct: 41 }), sensor()],
+    });
+    const root = (await render(GardenWatchPage)).nativeElement as HTMLElement;
+    expect(root.querySelectorAll('.outlooks li').length).toBe(current.watering.length);
+    const probes = [...root.querySelectorAll('soil-card')].map((c) => c.textContent);
+    expect(probes).toHaveLength(2);
+    expect(probes[1]).toContain('Herb box');
+  });
+
+  it('makes a plant the subject of the assistant only while its page is open', async () => {
+    const assistant = TestBed.inject(GardenAssistant);
+    const f = await render(PlantWatch, { plantId: 'p1' });
+    expect(assistant.subject()?.plantName).toBe('Fig');
+    f.destroy();
+    expect(assistant.subject()).toBeNull();
   });
 });

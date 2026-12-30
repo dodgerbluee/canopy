@@ -43,11 +43,6 @@
 }
 .registration-heading h1 {
   margin: 0 0 var(--sp-2);
-  font-family: var(--font-ui);
-  font-size: var(--fs-h2);
-  font-weight: 650;
-  letter-spacing: -0.04em;
-  line-height: var(--lh-h2);
 }
 .registration-heading p {
   margin: 0;
@@ -55,7 +50,7 @@
   color: var(--text-muted);
   font-size: var(--fs-small);
 }
-form {
+form:not(.form) {
   display: grid;
   gap: var(--sp-6);
 }
@@ -82,19 +77,8 @@ form {
   border-block: 1px solid var(--border-decorative);
 }
 .garden-preferences summary {
-  list-style: none;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--sp-3);
   padding-block: var(--sp-3);
-  min-height: 44px;
-  font-size: var(--fs-small);
-  font-weight: 600;
-  cursor: pointer;
-}
-.garden-preferences summary::-webkit-details-marker {
-  display: none;
+  justify-content: space-between;
 }
 .preferences-note {
   display: block;
@@ -104,19 +88,8 @@ form {
   font-weight: 400;
   margin-top: var(--sp-1);
 }
-.disclosure-arrow {
-  width: 7px;
-  height: 7px;
-  border-right: 1.5px solid currentColor;
-  border-bottom: 1.5px solid currentColor;
-  transform: rotate(45deg);
-  margin-right: var(--sp-1);
-}
-details[open] .disclosure-arrow {
-  transform: rotate(225deg);
-}
 .preferences-fields {
-  padding-block: var(--sp-2) var(--sp-4);
+  padding-block: var(--sp-3) var(--sp-4);
 }
 .create-account {
   width: 100%;
@@ -128,6 +101,11 @@ details[open] .disclosure-arrow {
 }
 .field-error {
   margin: 0;
+}
+.divider {
+  margin: var(--sp-4) 0;
+  border: 0;
+  text-align: center;
 }
 .registration-footer {
   text-align: center;

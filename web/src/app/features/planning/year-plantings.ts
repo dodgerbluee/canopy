@@ -20,7 +20,7 @@ import { PlanningApi, monthIndex, type PlanRow } from './planning-data';
   template: `<section class="year-plantings" aria-label="Planned plantings overlay">
     <label class="planning-overlay-toggle"
       ><input type="checkbox" [ngModel]="included()" (ngModelChange)="included.set($event)" />
-      Include planned plantings <span class="caption">Future intentions</span></label
+      Include planned plantings</label
     >
     @if (included()) {
       <p class="caption">

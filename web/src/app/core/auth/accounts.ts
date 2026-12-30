@@ -1,15 +1,43 @@
 import { Injectable, inject } from '@angular/core';
 import { SessionService } from './session';
 
-export interface GardenUser {
+/** What someone may do in the garden. Looking after the whole installation
+ * is separate: see GardenUser.instanceAdmin. */
+export type GardenRole = 'ADMIN' | 'MEMBER';
+export const ROLE_NAMES: Record<GardenRole, string> = { ADMIN: 'Admin', MEMBER: 'User' };
+
+export interface GardenPerson {
   id: string;
   username: string;
   displayName: string;
-  role: 'ADMIN' | 'MEMBER';
-  disabled: boolean;
+  role: GardenRole;
+  avatar: string;
+  instanceAdmin: boolean;
   primary: boolean;
+  disabled: boolean;
+}
+export interface GardenUser extends GardenPerson {
   hasPassword: boolean;
   oidcLinked: boolean;
+  createdAt: string;
+  lastLoginAt: string | null;
+}
+export interface Invite {
+  id: string;
+  role: GardenRole;
+  createdBy: string;
+  expiresAt: string;
+}
+export interface InviteOffer {
+  gardenName: string;
+  role: GardenRole;
+  invitedBy: string;
+}
+export interface LogEntry {
+  time: string;
+  level: string;
+  message: string;
+  detail: string;
 }
 export interface SignInOptions {
   setupRequired: boolean;
@@ -29,9 +57,10 @@ export interface OIDCSettings {
 export interface UserDraft {
   username: string;
   displayName: string;
-  role: 'ADMIN' | 'MEMBER';
+  role: GardenRole;
   disabled: boolean;
   password: string;
+  instanceAdmin: boolean;
 }
 export interface SetupDraft {
   username: string;
@@ -52,12 +81,12 @@ export class AccountsClient {
         method,
         credentials: 'same-origin',
         headers: {
-          'Content-Type': 'application/json',
+          'Content-Type': body instanceof Blob ? body.type : 'application/json',
           ...(this.session.info()?.csrfToken
             ? { 'X-CSRF-Token': this.session.info()!.csrfToken }
             : {}),
         },
-        ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+        ...(body === undefined ? {} : { body: body instanceof Blob ? body : JSON.stringify(body) }),
       });
     } catch {
       throw new Error('Could not reach Canopy. Check your connection and try again.');

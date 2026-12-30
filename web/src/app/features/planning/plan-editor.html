@@ -7,7 +7,7 @@
   [dirty]="dirty()"
   (dismissed)="dismissed.emit()"
 >
-  <form (ngSubmit)="save()" novalidate>
+  <form class="form" (ngSubmit)="save()" novalidate>
     @if (suggestedNote()) {
       <p class="planning-note" role="status">
         Review the proposed note and sources in Budget &amp; notes. Your existing notes are kept;
@@ -15,7 +15,7 @@
       </p>
     }
     @if (message()) {
-      <div class="form-error" role="alert">
+      <div class="field-error" role="alert">
         <p>{{ message() }}</p>
         @if (conflict()) {
           <p>Your draft is still here. Reloading replaces it with the latest saved version.</p>
@@ -90,14 +90,14 @@
         style="border: 0; padding: 16px 0 0; margin: 0"
       >
         <div class="field">
-          <label class="field-label" for="plan-scientific">Scientific name</label
+          <label class="field-label" for="plan-scientific"
+            >Scientific name <span class="optional">optional</span></label
           ><input
             class="input"
             id="plan-scientific"
             name="scientificName"
             [(ngModel)]="draft.scientificName"
             maxlength="160"
-            placeholder="Optional"
           />
         </div>
         <div class="form-grid">

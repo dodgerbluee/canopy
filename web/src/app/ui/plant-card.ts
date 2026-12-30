@@ -42,6 +42,9 @@ import { UiPhoto } from './photo';
         @if (quiet()) {
           <p class="quiet">{{ quiet() }}</p>
         }
+        @if (health(); as h) {
+          <p class="health" [attr.data-tone]="h.tone">{{ h.label }}</p>
+        }
         <div class="foot">
           <span>
             <ui-icon name="image" [size]="14" />
@@ -142,7 +145,7 @@ import { UiPhoto } from './photo';
     }
     h3 {
       margin: 0;
-      font-size: 17px;
+      font-size: var(--fs-h3);
       line-height: 24px;
       font-weight: 650;
       letter-spacing: -0.01em;
@@ -162,6 +165,29 @@ import { UiPhoto } from './photo';
       font-size: var(--fs-small);
       line-height: var(--lh-small);
       color: var(--text-muted);
+    }
+    .health {
+      display: flex;
+      align-items: center;
+      gap: var(--sp-2);
+      color: var(--text-primary);
+      font-weight: 650;
+    }
+    .health::before {
+      content: '';
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: var(--accent);
+    }
+    .health[data-tone='act'] {
+      color: var(--danger);
+    }
+    .health[data-tone='act']::before {
+      background: var(--danger);
+    }
+    .health[data-tone='watch']::before {
+      background: var(--warning);
     }
     .quiet {
       font-size: var(--fs-caption);
@@ -239,6 +265,8 @@ export class UiPlantCard {
   readonly badge = input('');
   /** quiet metadata line under the facts (e.g. "Cultivar unknown") */
   readonly quiet = input('');
+  /** how the plant is doing; replaces the photo count and date */
+  readonly health = input<{ label: string; tone: 'act' | 'watch' | 'calm' } | null>(null);
   readonly cultivar = input<string | null>(null);
   /** actual photoCount from the record */
   readonly photoCount = input(0);

@@ -17,7 +17,7 @@
   flex: none;
   width: 36px;
   height: 36px;
-  border-radius: 12px;
+  border-radius: var(--radius-card);
   background: var(--surface-raised);
   color: var(--accent);
 }
@@ -30,17 +30,12 @@
   flex-wrap: wrap;
   gap: 8px;
   margin: 0 0 6px;
-  font-size: 11px;
+  font-size: var(--fs-caption);
   font-weight: 650;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
   color: var(--text-muted);
 }
 .suggestion h3 {
   margin: 0;
-  font-size: 15px;
-  font-weight: 550;
-  line-height: 1.6;
   overflow-wrap: anywhere;
 }
 .review-badge {
@@ -59,44 +54,19 @@
   flex: 1;
   min-width: 0;
 }
-summary {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  min-height: 44px;
-  cursor: pointer;
-  font-size: 12px;
-  color: var(--text-muted);
-  list-style: none;
-  width: fit-content;
-}
-summary::-webkit-details-marker {
-  display: none;
-}
-summary ui-icon {
-  transition: transform 0.15s;
-}
-details[open] summary ui-icon {
-  transform: rotate(180deg);
-}
-summary:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 3px;
-  border-radius: 4px;
-}
 .suggestion-context {
   display: grid;
   gap: 18px;
   padding: 16px 18px;
   margin-top: 6px;
-  border-radius: 12px;
+  border-radius: var(--radius-card);
   background: var(--surface-raised);
-  font-size: 13px;
+  font-size: var(--fs-caption);
   line-height: 1.65;
 }
 .suggestion-context h4 {
   margin: 0 0 6px;
-  font-size: 12px;
+  font-size: var(--fs-caption);
   font-weight: 650;
 }
 .suggestion-context p {
@@ -110,14 +80,14 @@ summary:focus-visible {
   margin-top: 6px;
 }
 .context-note {
-  font-size: 12px;
+  font-size: var(--fs-caption);
   color: var(--text-muted);
 }
 .evidence-summary {
   display: flex;
   flex-wrap: wrap;
   gap: 8px 16px;
-  font-size: 12px;
+  font-size: var(--fs-caption);
 }
 .evidence-summary a {
   color: var(--text-primary);
@@ -133,7 +103,7 @@ summary:focus-visible {
   display: flex;
   gap: 6px;
   align-items: center;
-  font-size: 12px;
+  font-size: var(--fs-caption);
   padding: 8px 12px;
   min-height: 44px;
   white-space: nowrap;
@@ -143,7 +113,7 @@ summary:focus-visible {
   border: 0;
   color: var(--text-muted);
   font: inherit;
-  font-size: 12px;
+  font-size: var(--fs-caption);
   min-height: 44px;
   cursor: pointer;
   padding: 6px 4px;
@@ -154,7 +124,7 @@ summary:focus-visible {
 }
 .suggestion-notice {
   margin: 12px 0 0 50px;
-  font-size: 13px;
+  font-size: var(--fs-caption);
 }
 @media (max-width: 600px) {
   .suggestion-bottom {
@@ -168,11 +138,6 @@ summary:focus-visible {
   }
   .suggestion-context {
     padding: 14px;
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  summary ui-icon {
-    transition: none;
   }
 }
 

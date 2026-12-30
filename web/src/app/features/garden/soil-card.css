@@ -8,7 +8,7 @@
   margin: 0;
 }
 .sensor-head .num {
-  font-size: 30px;
+  font-size: var(--fs-h1);
   line-height: 1;
 }
 .sensor-now {
@@ -18,10 +18,18 @@
   flex: none;
 }
 .is-compact {
-  padding: var(--sp-3) var(--sp-4);
+  padding: var(--sp-2) var(--sp-4);
+  border: 0;
+  border-radius: 0;
+}
+.is-compact .sensor-head {
+  align-items: center;
+}
+.is-compact .sensor-head > :first-child :is(h3, p) {
+  margin: 0;
 }
 .is-compact .sensor-head .num {
-  font-size: 22px;
+  font-size: var(--fs-h2);
 }
 .sensor-toggle {
   display: inline-flex;
@@ -36,13 +44,11 @@
   text-align: left;
   cursor: pointer;
 }
-.seg {
-  display: flex;
-  flex-wrap: wrap;
-  margin-bottom: var(--sp-3);
-  gap: var(--sp-1);
+
+.sensor-toggle ui-icon {
+  color: var(--text-muted);
+  transform: rotate(90deg);
 }
-.seg .btn[aria-pressed='true'] {
-  background: var(--accent);
-  color: var(--accent-fg);
+.sensor-toggle[aria-expanded='true'] ui-icon {
+  transform: rotate(-90deg);
 }

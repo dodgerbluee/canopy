@@ -105,6 +105,20 @@ describe('CareAgendaPage', () => {
   const buttons = (root: HTMLElement, label: string) =>
     [...root.querySelectorAll('button')].filter((b) => b.textContent?.trim() === label);
 
+  it('shows only the next date of repeating care', async () => {
+    const today = localToday();
+    const fixture = render({
+      CareAgenda: agendaEnvelope(
+        [3, 4, 5].map((n) =>
+          occurrence({ id: `o${n}`, currentDueDate: offsetDate(today, n), originalDueDate: today }),
+        ),
+      ),
+    });
+    await flush();
+    fixture.detectChanges();
+    expect((fixture.nativeElement as HTMLElement).querySelectorAll('.agenda-row')).toHaveLength(1);
+  });
+
   it('groups overdue/today/upcoming, names plants, and distinguishes checks from actions', async () => {
     const today = localToday();
     const fixture = render({
@@ -138,8 +152,9 @@ describe('CareAgendaPage', () => {
     expect(text).toContain('Upcoming');
     expect(text).toContain('Monstera');
     expect(text).toContain('Calathea');
-    expect(text).toContain('check');
-    expect(text).toContain('water');
+    expect(text).toContain('Mark checked');
+    expect(text).toContain('Moisture check');
+    expect(text).toContain('Water');
     expect(text).toContain('Due ' + careDay(today));
     // the agenda asks the server for a window that includes overdue work
     const calls = (fetch as ReturnType<typeof vi.fn>).mock.calls as unknown[][];
@@ -313,7 +328,7 @@ describe('CareAgendaPage', () => {
 
     buttons(fixture.nativeElement, 'Skip')[0].click();
     fixture.detectChanges();
-    expect(dialog().querySelector('.dialog-title')?.textContent).toBe('Skip occurrence');
+    expect(dialog().querySelector('.dialog-title')?.textContent).toBe('Skip this date?');
     expect(
       (fetch as ReturnType<typeof vi.fn>).mock.calls.some((call) =>
         String((call[1] as RequestInit).body).includes('mutation SkipOccurrence'),

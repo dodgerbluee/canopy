@@ -3,19 +3,15 @@
   margin-top: 38px;
 }
 .seasonal-care > header {
-  position: relative;
-  margin-bottom: 22px;
-  padding-right: 180px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 14px;
 }
 .seasonal-care h2 {
-  font-size: 25px;
-  font-weight: 500;
   margin: 8px 0;
-}
-.seasonal-care > header > .btn {
-  position: absolute;
-  right: 0;
-  top: 25px;
 }
 .guidance-groups,
 .condition-grid {
@@ -29,7 +25,7 @@
   gap: 8px;
   color: var(--kind-color);
   margin: 0 0 10px;
-  font-size: 15px;
+  font-size: var(--fs-small);
 }
 .guidance-note {
   display: flex;
@@ -44,7 +40,7 @@
   text-align: left;
   font: inherit;
   cursor: pointer;
-  font-size: 12px;
+  font-size: var(--fs-caption);
 }
 .guidance-note strong {
   min-width: 0;
@@ -52,13 +48,11 @@
   overflow-wrap: anywhere;
 }
 .guidance-note > span {
-  font-size: 11px;
+  font-size: var(--fs-caption);
   color: var(--text-muted);
   max-width: 45%;
 }
 .condition-heading {
-  font-size: 19px;
-  font-weight: 500;
   margin: 28px 0 8px;
 }
 .condition-note {
@@ -79,29 +73,22 @@
 }
 .condition-note strong {
   display: block;
-  font-size: 12px;
+  font-size: var(--fs-caption);
   overflow-wrap: anywhere;
 }
 .condition-note small {
   display: block;
-  font-size: 11px;
+  font-size: var(--fs-caption);
   color: var(--text-muted);
   margin-top: 5px;
 }
 .guidance-summary {
-  font-size: 16px;
+  font-size: var(--fs-body);
   line-height: 1.8;
 }
 @media (max-width: 600px) {
   .guidance-groups,
   .condition-grid {
     grid-template-columns: 1fr;
-  }
-  .seasonal-care > header {
-    padding-right: 0;
-  }
-  .seasonal-care > header > .btn {
-    position: static;
-    margin-top: 10px;
   }
 }

@@ -22,12 +22,6 @@
 .plant-outlook .needs {
   flex: 1 1 100%;
 }
-.needs summary,
-.story summary {
-  cursor: pointer;
-  min-height: 44px;
-  align-content: center;
-}
 .needs form {
   display: flex;
   flex-wrap: wrap;

@@ -1,5 +1,16 @@
 import { requestId } from '../../core/request-id';
-import { ChangeDetectionStrategy, Component, inject, signal, viewChild } from '@angular/core';
+import { formatDate } from '@angular/common';
+import { unanswered } from '../../core/graphql/unanswered';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  inject,
+  signal,
+  viewChild,
+  ElementRef,
+  Injector,
+  afterNextRender,
+} from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import {
   CareProfileDetailDocument,
@@ -8,6 +19,7 @@ import {
   PlantCarePlanDocument,
   PlantDetailDocument,
   PreviewCarePlanDocument,
+  SessionDocument,
   UpdateCarePlanDocument,
   type CareProfilePickerQuery,
   type CareProfileFieldsFragment,
@@ -89,7 +101,7 @@ interface RuleDraft {
         <section class="form-section" role="alert">
           <h2>Plant not found</h2>
           <p class="caption">
-            It may have been archived-and-purged, or it belongs to another workspace.
+            It may have been archived-and-purged, or it belongs to another garden.
           </p>
           <div class="form-actions">
             <button type="button" class="btn btn-primary" (click)="dismiss()">
@@ -99,8 +111,8 @@ interface RuleDraft {
         </section>
       } @else if (plant(); as p) {
         @if (banner()) {
-          <section class="form-section" role="alert">
-            <p class="caption" style="margin:0">{{ banner() }}</p>
+          <section #alert tabindex="-1" class="form-section" role="alert">
+            <p class="field-error" style="margin:0">{{ banner() }}</p>
           </section>
         }
 
@@ -119,14 +131,14 @@ interface RuleDraft {
 
         <section class="form-section" aria-labelledby="pe-sched-h">
           <h2 id="pe-sched-h" style="margin:0">Schedule</h2>
-          <div class="row wrap" style="gap:var(--sp-3); align-items:flex-end">
+          <div class="form-grid">
             <div>
-              <label class="field-label" for="pe-tz">Timezone (IANA)</label>
+              <label class="field-label" for="pe-tz">Timezone</label>
               <input
                 id="pe-tz"
                 class="input"
                 [value]="tz()"
-                (input)="tz.set($any($event.target).value); previewed.set(false)"
+                (input)="tz.set($any($event.target).value); previewed.set(false); preview.set(null)"
               />
             </div>
             <div>
@@ -139,28 +151,27 @@ interface RuleDraft {
                 (input)="notifTime.set($any($event.target).value)"
               />
             </div>
-            <label class="chip chip-check">
-              <input
-                type="checkbox"
-                [checked]="enabled()"
-                (change)="enabled.set($any($event.target).checked)"
-              />
-              Plan enabled
-            </label>
           </div>
+          <label class="switch-row"
+            ><span>Plan enabled<small>Off keeps the plan but adds no new dates.</small></span
+            ><input
+              type="checkbox"
+              role="switch"
+              [checked]="enabled()"
+              (change)="enabled.set($any($event.target).checked)"
+          /></label>
           @if (tzChanged()) {
             <p class="caption" style="margin:var(--sp-3) 0 0">
               Changing the timezone re-dates every future occurrence. Preview first, then confirm
               below — past history never moves.
             </p>
-            <label class="chip chip-check" style="margin-top:var(--sp-2)">
-              <input
+            <label class="check"
+              ><input
                 type="checkbox"
                 [checked]="confirmRecalc()"
                 (change)="confirmRecalc.set($any($event.target).checked)"
-              />
-              I understand: future dates will be recalculated in {{ tz() }}
-            </label>
+              /><span>I understand: future dates will be recalculated in {{ tz() }}</span></label
+            >
           }
         </section>
 
@@ -225,7 +236,7 @@ interface RuleDraft {
                       }}</span
                     >
                   </strong>
-                  <label class="chip chip-check">
+                  <label class="chip">
                     <input
                       type="checkbox"
                       [checked]="draft(r.ruleKey).enabled"
@@ -280,7 +291,7 @@ interface RuleDraft {
                     style="margin-top:var(--sp-2)"
                   >
                     @for (w of weekdays(); track w) {
-                      <label class="chip chip-check">
+                      <label class="chip">
                         <input
                           type="checkbox"
                           [checked]="
@@ -298,24 +309,16 @@ interface RuleDraft {
           </section>
         }
 
-        <div class="form-actions">
-          <button type="button" class="btn" (click)="entry.requestClose()">Cancel</button>
+        <div>
           <button type="button" class="btn" [disabled]="previewBusy()" (click)="runPreview()">
             {{ previewBusy() ? 'Previewing…' : 'Preview next dates' }}
           </button>
-          <button
-            type="button"
-            class="btn btn-primary"
-            [disabled]="busy() || !canSave()"
-            (click)="save()"
-          >
-            {{ plan() ? 'Save plan' : 'Create plan' }}
-          </button>
         </div>
-
         @if (preview(); as pv) {
           <section class="form-section" aria-labelledby="pv-h">
-            <h2 id="pv-h" style="margin:0 0 var(--sp-2)">Next dates in {{ tz() }}</h2>
+            <h2 id="pv-h" #results tabindex="-1" style="margin:0 0 var(--sp-2)">
+              Next dates in {{ tz() }}
+            </h2>
             @if (pv.missingFacts.length) {
               <p class="caption" style="margin:0 0 var(--sp-2)">
                 <strong>No schedule is guessed while context is missing:</strong>
@@ -325,10 +328,10 @@ interface RuleDraft {
             @for (row of nextDates(pv); track row.ruleKey) {
               <div style="border-top:1px solid var(--border-decorative); padding:var(--sp-2) 0">
                 <strong class="small">{{ ruleLabel(row.ruleKey) }}</strong>
-                <span class="badge">{{
+                <span class="badge" style="margin-left: var(--sp-2)">{{
                   row.kind === 'CHECK' ? 'check' : (row.activityKind ?? 'action').toLowerCase()
                 }}</span>
-                <span class="caption num"> {{ row.dates.join(' · ') }}</span>
+                <span class="caption num"> {{ row.dates.map(day).join(' · ') }}</span>
               </div>
             }
             @if (pv.occurrences.length === 0) {
@@ -338,16 +341,31 @@ interface RuleDraft {
             }
             @if (pv.wouldCancel.length) {
               <p class="caption" style="margin:var(--sp-3) 0 0">
-                <strong>Saving cancels {{ pv.wouldCancel.length }} open occurrence(s):</strong>
+                <strong
+                  >Saving cancels {{ pv.wouldCancel.length }} open
+                  {{ pv.wouldCancel.length === 1 ? 'date' : 'dates' }}:</strong
+                >
                 {{
                   pv.wouldCancel
-                    .map((o) => ruleLabel(o.ruleKey) + ' on ' + o.currentDueDate)
+                    .map((o) => ruleLabel(o.ruleKey) + ' on ' + day(o.currentDueDate))
                     .join('; ')
                 }}. History already recorded is never removed.
               </p>
             }
           </section>
         }
+
+        <div class="form-actions">
+          <button type="button" class="btn" (click)="entry.requestClose()">Cancel</button>
+          <button
+            type="button"
+            class="btn btn-primary"
+            [disabled]="busy() || !canSave()"
+            (click)="save()"
+          >
+            {{ plan() ? 'Save plan' : 'Create plan' }}
+          </button>
+        </div>
       }
     </ui-entry-dialog>
   `,
@@ -355,15 +373,6 @@ interface RuleDraft {
     `
       .row.wrap {
         flex-wrap: wrap;
-      }
-      .chip-check {
-        display: inline-flex;
-        gap: var(--sp-2);
-        align-items: center;
-        cursor: pointer;
-      }
-      .chip-check input {
-        accent-color: var(--accent);
       }
       .field-label {
         display: block;
@@ -388,6 +397,11 @@ export class CarePlanEditor {
    * a completed save calls markPristine() so the success navigation is
    * never prompted, and a programmatic profile upgrade calls markDirty(). */
   private readonly entry = viewChild.required<UiEntryDialog>('entry');
+
+  private readonly injector = inject(Injector);
+  private readonly alert = viewChild<ElementRef<HTMLElement>>('alert');
+  private readonly results = viewChild<ElementRef<HTMLElement>>('results');
+  protected readonly day = (d: string) => formatDate(d, 'MMM d, y', 'en-US');
 
   protected readonly state = signal<'loading' | 'ready' | 'missing'>('loading');
   protected readonly plant = signal<NonNullable<
@@ -558,18 +572,19 @@ export class CarePlanEditor {
         return;
       }
       if (res.kind !== 'ok' || !res.data) {
-        this.banner.set('Preview failed — the server did not answer. Nothing was changed.');
+        this.tell('Preview failed — the server did not answer. Nothing was changed.');
         return;
       }
       const problems = res.data.previewCarePlan.problems as PayloadProblem[];
       if (problems.length > 0) {
-        this.banner.set(problems[0].message);
+        this.tell(problems[0].message);
         this.preview.set(null);
         return;
       }
       this.banner.set('');
       this.preview.set(res.data.previewCarePlan.preview);
       this.previewed.set(true);
+      this.reveal(() => this.results());
     } finally {
       this.previewBusy.set(false);
     }
@@ -598,9 +613,6 @@ export class CarePlanEditor {
           input,
           clientMutationId: `${requestId()}:update-care-plan`,
         } as never);
-        // successful save: the form is pristine and the entry is approved
-        // before the success navigation, so it never prompts
-        this.entry().markPristine();
         this.afterSave(
           res,
           'updateCarePlan',
@@ -619,8 +631,6 @@ export class CarePlanEditor {
           },
           clientMutationId: `${requestId()}:create-care-plan`,
         } as never);
-        // successful save: pristine + approved before the success navigation
-        this.entry().markPristine();
         this.afterSave(res, 'createCarePlan', p.id, 'Plan created — the agenda fills from today.');
       }
     } finally {
@@ -639,7 +649,12 @@ export class CarePlanEditor {
       return;
     }
     if (res.kind !== 'ok') {
-      this.banner.set('Could not reach the server. Nothing was changed.');
+      this.tell('Could not reach the server. Nothing was changed.');
+      return;
+    }
+    const silent = unanswered(res, field);
+    if (silent) {
+      this.tell(silent);
       return;
     }
     const problems = (res.data?.[field]?.problems ?? []) as PayloadProblem[];
@@ -648,16 +663,32 @@ export class CarePlanEditor {
         conflictNote(problems, 'This plan') ||
         generalProblems(problems).join(' ') ||
         problems[0].message;
-      this.banner.set(`${note} Your entries are kept — check the revision above and save again.`);
-      void this.load(plantId, true); // refresh the plan (and its revision) under the kept draft
+      void this.load(plantId, true).then(() =>
+        this.tell(`${note} Your entries are kept — check the revision above and save again.`),
+      ); // refresh the plan (and its revision) under the kept draft
       return;
     }
-    // actual success: the entry is already pristine+approved (save() marked it
-    // before calling here), so navigating closes the modal without prompting
-    // instead of reloading the editor under it.
+    // Saved: approve leaving, so the navigation closes the form without asking.
+    this.entry().markPristine();
     this.toasts.ok(okLabel);
     this.banner.set('');
     void this.router.navigate(['/care']);
+  }
+
+  /** Says it at the top of the form and goes there: the button is far below. */
+  private tell(text: string): void {
+    this.banner.set(text);
+    this.reveal(() => this.alert());
+  }
+  private reveal(target: () => ElementRef<HTMLElement> | undefined): void {
+    afterNextRender(
+      () => {
+        const el = target()?.nativeElement;
+        el?.focus({ preventScroll: true });
+        el?.closest('section')?.scrollIntoView?.({ block: 'start' });
+      },
+      { injector: this.injector },
+    );
   }
 
   private overridePayload(): PlanRuleOverrideInput[] {
@@ -702,9 +733,10 @@ export class CarePlanEditor {
 
   private async load(plantId: string, keepDraft = false): Promise<void> {
     this.state.set('loading');
-    const [res, planRes] = await Promise.all([
+    const [res, planRes, garden] = await Promise.all([
       this.gql.query(PlantDetailDocument, { id: plantId }),
       this.gql.query(PlantCarePlanDocument, { id: plantId }),
+      this.gql.query(SessionDocument),
     ]);
     if (res.kind === 'auth') {
       this.session.markExpired();
@@ -719,7 +751,8 @@ export class CarePlanEditor {
       planRes.kind === 'ok' && planRes.data ? (planRes.data.plant?.carePlan ?? null) : null;
     this.plan.set(pl);
     if (!keepDraft) {
-      this.tz.set(pl?.timezone ?? 'UTC');
+      const home = garden.kind === 'ok' ? garden.data?.session?.workspace?.timezone : null;
+      this.tz.set(pl?.timezone ?? home ?? 'UTC');
       this.notifTime.set(pl?.notificationTime ?? '09:00');
       this.enabled.set(pl?.enabled ?? true);
     }

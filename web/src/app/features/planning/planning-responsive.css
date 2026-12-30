@@ -1,14 +1,4 @@
 @media (max-width: 1100px) {
-  .planning-heading {
-    align-items: flex-start;
-  }
-  .planning-summary {
-    gap: 16px;
-    padding: 20px;
-  }
-  .planning-summary > div + div {
-    padding-left: 16px;
-  }
   .planning-controls {
     gap: 8px;
   }
@@ -21,41 +11,6 @@
 }
 
 @media (max-width: 767px) {
-  .planning-heading {
-    display: block;
-    margin-bottom: 24px;
-  }
-  .planning-heading h1 {
-    font-size: 36px;
-  }
-  .planning-heading-actions {
-    justify-content: flex-start;
-    margin-top: 20px;
-  }
-  .planning-heading > .btn {
-    margin-top: 20px;
-  }
-  .planning-summary {
-    grid-template-columns: 1fr 1fr;
-    margin-bottom: 20px;
-    padding: 18px;
-    gap: 16px;
-  }
-  .planning-summary > div:nth-child(2) {
-    display: none;
-  }
-  .planning-summary > div:last-child {
-    padding-left: 16px;
-  }
-  .planning-summary strong {
-    font-size: 13px;
-  }
-  .planning-summary > div:first-child strong {
-    font-size: 26px;
-  }
-  .planning-summary ui-icon {
-    display: none;
-  }
   .planning-toolbar {
     gap: 12px;
   }
@@ -69,7 +24,7 @@
   }
   .range-label {
     padding: 4px;
-    font-size: 12px;
+    font-size: var(--fs-caption);
   }
   .planning-legend {
     display: none;
@@ -81,7 +36,7 @@
     padding: 32px 20px;
   }
   .planning-empty-state h2 {
-    font-size: 28px;
+    font-size: var(--fs-h2);
   }
   .planning-detail-back {
     display: flex;
@@ -165,7 +120,7 @@
     min-height: 44px;
   }
   .plan-identity strong {
-    font-size: 15px;
+    font-size: var(--fs-small);
   }
 }
 

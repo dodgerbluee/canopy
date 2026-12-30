@@ -1,35 +1,37 @@
-<section class="card section" id="soil-sensors" aria-labelledby="soil-set-h">
+<section class="settings-section" aria-labelledby="soil-h">
   <div class="section-head">
-    <h2 id="soil-set-h">Soil sensors</h2>
-    <p class="caption">
-      Ecowitt WH51 and other soil moisture probes turn watering advice from an estimate into a
-      measurement.
-    </p>
+    <div>
+      <h2 id="soil-h">Where readings come from</h2>
+      <p class="caption">
+        Ecowitt WH51 and other soil moisture probes turn watering advice from an estimate into a
+        measurement.
+      </p>
+    </div>
   </div>
   @if (error()) {
-    <p role="alert" class="form-error">
+    <p class="field-error" role="alert">
       {{ error() }} <button type="button" class="btn" (click)="load()">Reload sensors</button>
     </p>
   }
   @if (sources()) {
-    <div class="source">
-      <div>
-        <h3>Home Assistant</h3>
-        @if (ha(); as h) {
-          @if (h.baseUrl) {
-            <p class="caption">{{ h.baseUrl }}</p>
-          }
-          @if (h.lastError) {
-            <p class="form-error">{{ h.lastError }}</p>
-          } @else if (h.lastSuccessAt) {
-            <p class="caption">Last read {{ h.lastSuccessAt | gardenTime: timezone() }}</p>
-          }
-        } @else {
-          <p class="caption">
-            Recommended. Canopy reads your probes every five minutes and never controls anything.
-          </p>
-        }
-      </div>
+    <ui-setting title="Home Assistant">
+      @if (ha()?.lastError) {
+        <span badge class="badge badge-bad">Not working</span>
+      } @else if (ha()?.lastSuccessAt) {
+        <span badge class="badge badge-good">Connected</span>
+      }
+      @if (!ha()) {
+        <p detail>
+          Recommended. Canopy reads your probes every five minutes and never controls anything.
+        </p>
+      } @else if (ha()?.baseUrl) {
+        <p detail>{{ ha()!.baseUrl }}</p>
+      }
+      @if (ha()?.lastError) {
+        <p detail class="field-error">{{ ha()!.lastError }}</p>
+      } @else if (ha()?.lastSuccessAt) {
+        <p detail>Last read {{ ha()!.lastSuccessAt! | gardenTime: timezone() }}</p>
+      }
       <div class="actions">
         @if (ha()?.hasCredential) {
           <button type="button" class="btn" [disabled]="busy()" (click)="discover()">
@@ -50,57 +52,11 @@
           </button>
         }
       </div>
-    </div>
-
-    @if (sensors().length) {
-      <ul class="sensor-list" aria-label="Your soil sensors">
-        @for (s of sensors(); track s.id) {
-          <li>
-            <div>
-              <strong>{{ s.name }}</strong>
-              <p class="caption">
-                {{ s.plantName || s.locationName || 'Not placed yet' }} · dry below {{ s.dryLine }}%
-                @if (s.lowBattery) {
-                  · battery low
-                }
-              </p>
-            </div>
-            <span class="num">{{
-              s.state === 'OFFLINE'
-                ? 'Not reporting'
-                : s.moisturePct === null
-                  ? 'Waiting'
-                  : s.moisturePct!.toFixed(0) + '%'
-            }}</span>
-            <div class="actions">
-              <button
-                type="button"
-                class="btn"
-                [class.btn-primary]="!s.plantId && !s.locationId"
-                [disabled]="busy()"
-                [attr.aria-label]="(s.plantId || s.locationId ? 'Edit ' : 'Place ') + s.name"
-                (click)="edit(s)"
-              >
-                {{ s.plantId || s.locationId ? 'Edit' : 'Place' }}
-              </button>
-              <button
-                type="button"
-                class="btn"
-                [disabled]="busy()"
-                [attr.aria-label]="'Remove ' + s.name"
-                (click)="formError.set(''); removing.set(s)"
-              >
-                Remove
-              </button>
-            </div>
-          </li>
-        }
-      </ul>
-    }
+    </ui-setting>
 
     <details>
       <summary>No Home Assistant? Send straight from an Ecowitt gateway</summary>
-      <div class="direct">
+      <div>
         <p>
           In the WS View Plus or Ecowitt app, open your gateway’s Customized upload settings, choose
           the Ecowitt protocol and enter the values below. Sensors appear here after the first
@@ -114,7 +70,7 @@
         }
         @if (token(); as t) {
           @if (t.kind === 'ECOWITT') {
-            <dl class="kv">
+            <dl class="facts">
               <dt>Server</dt>
               <dd>{{ host }}</dd>
               <dt>Port</dt>
@@ -153,11 +109,10 @@
         @if (gateway()?.removedChannels?.length) {
           <h3>Removed channels</h3>
           <p class="caption">Canopy skips these when your gateway uploads.</p>
-          <ul class="sensor-list" aria-label="Removed channels">
+          <ul class="plain-list" aria-label="Removed channels">
             @for (c of gateway()!.removedChannels; track c) {
               <li>
-                <strong>{{ channel(c) }}</strong>
-                <div class="actions">
+                <ui-setting [title]="channel(c)">
                   <button
                     type="button"
                     class="btn"
@@ -167,7 +122,7 @@
                   >
                     Bring back
                   </button>
-                </div>
+                </ui-setting>
               </li>
             }
           </ul>
@@ -181,14 +136,16 @@
     @if (ha()?.hasCredential) {
       <details>
         <summary>Show Canopy’s advice in Home Assistant</summary>
-        <div class="direct">
+        <div>
           <p>
             Create a read-only key, then add this to <code>configuration.yaml</code> to use Canopy
             in dashboards and automations.
           </p>
           @if (token(); as t) {
             @if (t.kind === 'HOME_ASSISTANT') {
-              <pre tabindex="0" aria-label="Home Assistant configuration">{{ yaml(t.value) }}</pre>
+              <pre class="code" tabindex="0" aria-label="Home Assistant configuration">{{
+                yaml(t.value)
+              }}</pre>
               <p>Copy it now. The key is shown only once.</p>
               <button type="button" class="btn" (click)="copy(yaml(t.value))">
                 Copy configuration
@@ -213,16 +170,73 @@
   }
 </section>
 
+@if (sensors().length) {
+  <section class="settings-section" aria-labelledby="probes-h">
+    <div class="section-head"><h2 id="probes-h">Your sensors</h2></div>
+    <ul class="plain-list" aria-label="Your soil sensors">
+      @for (s of sensors(); track s.id) {
+        <li>
+          <ui-setting
+            [title]="s.name"
+            [detail]="
+              (s.plantName || s.locationName || 'Not placed yet') +
+              ' · dry below ' +
+              s.dryLine +
+              '%'
+            "
+          >
+            @if (s.lowBattery) {
+              <span badge class="badge badge-bad">Battery low</span>
+            }
+            @if (s.state === 'OFFLINE') {
+              <span class="badge badge-bad">Not reporting</span>
+            } @else {
+              <strong class="num">{{
+                s.moisturePct === null ? 'Waiting' : s.moisturePct!.toFixed(0) + '%'
+              }}</strong>
+            }
+            <div class="actions">
+              <button
+                type="button"
+                class="btn"
+                [class.btn-primary]="!s.plantId && !s.locationId"
+                [disabled]="busy()"
+                [attr.aria-label]="(s.plantId || s.locationId ? 'Edit ' : 'Place ') + s.name"
+                (click)="edit(s)"
+              >
+                {{ s.plantId || s.locationId ? 'Edit' : 'Place' }}
+              </button>
+              <button
+                type="button"
+                class="btn"
+                [disabled]="busy()"
+                [attr.aria-label]="'Remove ' + s.name"
+                (click)="formError.set(''); removing.set(s)"
+              >
+                Remove
+              </button>
+            </div>
+          </ui-setting>
+        </li>
+      }
+    </ul>
+  </section>
+}
+
 <ui-entry-dialog
   #haDialog
   [open]="haOpen()"
-  title="Connect Home Assistant"
-  description="Canopy only reads sensor values. The token is encrypted and never shown again."
+  [title]="found() ? 'Sensors in Home Assistant' : 'Connect Home Assistant'"
+  [description]="
+    found()
+      ? 'Choose the probes Canopy should read.'
+      : 'Canopy only reads sensor values. The token is encrypted and never shown again.'
+  "
   [busy]="busy()"
   (dismissed)="closeHA()"
 >
   @if (found(); as list) {
-    <form class="sensor-form" (ngSubmit)="add()">
+    <form class="form" (ngSubmit)="add()">
       @if (list.length) {
         <fieldset [disabled]="busy()">
           <legend>Soil sensors found</legend>
@@ -251,7 +265,7 @@
         </p>
       }
       @if (formError()) {
-        <p role="alert" class="form-error">{{ formError() }}</p>
+        <p class="field-error" role="alert">{{ formError() }}</p>
       }
       <div class="form-actions">
         <button type="button" class="btn" [disabled]="busy()" (click)="haDialog.requestClose()">
@@ -269,7 +283,7 @@
       </div>
     </form>
   } @else {
-    <form class="sensor-form" (ngSubmit)="saveHA()">
+    <form class="form" (ngSubmit)="saveHA()">
       <label for="ha-url"
         >Home Assistant address<input
           id="ha-url"
@@ -324,7 +338,7 @@
         </p>
       }
       @if (formError()) {
-        <p role="alert" class="form-error">{{ formError() }}</p>
+        <p class="field-error" role="alert">{{ formError() }}</p>
       }
       <div class="form-actions">
         <button type="button" class="btn" [disabled]="busy()" (click)="haDialog.requestClose()">
@@ -346,7 +360,7 @@
   [busy]="busy()"
   (dismissed)="placing.set(null)"
 >
-  <form class="sensor-form" (ngSubmit)="savePlace()">
+  <form class="form" (ngSubmit)="savePlace()">
     <label for="probe-name"
       >Name<input
         id="probe-name"
@@ -378,7 +392,7 @@
         </optgroup>
       </select></label
     >
-    <div class="pair">
+    <div class="form-row">
       <label for="probe-dry"
         >Dry below, %<input
           id="probe-dry"
@@ -410,7 +424,7 @@
       as the dry line.
     </p>
     @if (formError()) {
-      <p role="alert" class="form-error">{{ formError() }}</p>
+      <p class="field-error" role="alert">{{ formError() }}</p>
     }
     <div class="form-actions">
       <button type="button" class="btn" [disabled]="busy()" (click)="placeDialog.requestClose()">
@@ -423,12 +437,15 @@
   </form>
 </ui-entry-dialog>
 
-<ui-entry-dialog
+<ui-confirm
   [open]="!!removing() || !!disconnecting()"
-  [title]="removing() ? 'Remove this sensor?' : 'Remove this connection?'"
+  [title]="removing() ? 'Remove ' + removing()!.name + '?' : 'Remove this connection?'"
   description="Canopy deletes the readings it stored. Your sensors and Home Assistant are not touched."
+  action="Remove"
+  cancel="Keep it"
   [busy]="busy()"
-  [dirty]="false"
+  [error]="formError()"
+  (confirmed)="removing() ? remove() : disconnect()"
   (dismissed)="removing.set(null); disconnecting.set(null)"
 >
   <p>
@@ -442,25 +459,4 @@
       an Ecowitt gateway”, but not its history.
     }
   </p>
-  @if (formError()) {
-    <p role="alert" class="form-error">{{ formError() }}</p>
-  }
-  <div class="form-actions">
-    <button
-      type="button"
-      class="btn"
-      [disabled]="busy()"
-      (click)="removing.set(null); disconnecting.set(null)"
-    >
-      Keep it
-    </button>
-    <button
-      type="button"
-      class="btn btn-danger"
-      [disabled]="busy()"
-      (click)="removing() ? remove() : disconnect()"
-    >
-      Remove
-    </button>
-  </div>
-</ui-entry-dialog>
+</ui-confirm>

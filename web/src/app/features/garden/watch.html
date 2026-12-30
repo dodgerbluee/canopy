@@ -1,31 +1,47 @@
 <header class="page-head">
   <div>
-    <p class="eyebrow">
-      {{ store.watch()?.area ?? 'Your garden' }}
-      @if (season()) {
-        · {{ season() }}
-      }
-    </p>
-    <h1 class="editorial">Garden watch</h1>
-    <p class="caption">Weather, soil and new photos, read together.</p>
+    <h1>Garden</h1>
+    <p class="purpose">Your soil, weather and photos, read together.</p>
   </div>
-  <button type="button" class="btn btn-primary" (click)="chatOpen.set(true)">
-    <ui-icon name="sparkles" [size]="16" /> Ask your garden
-  </button>
 </header>
+@if (store.watch(); as w) {
+  <p class="where caption">
+    {{ w.area ?? 'Your garden' }}
+    @if (season()) {
+      · {{ season() }}
+    }
+  </p>
+}
 @if (store.error()) {
   <div class="card" role="alert">
     {{ store.error() }} <button type="button" class="btn" (click)="store.load()">Retry</button>
   </div>
 }
 @if (store.watch(); as w) {
+  <assistant-note [prompts]="prompts" [busy]="w.briefPending">
+    <h2>{{ verdict() }}</h2>
+    @if (w.seasonNote) {
+      <p>{{ w.seasonNote }}</p>
+    }
+  </assistant-note>
+
+  <nav class="jump" aria-label="On this page">
+    @for (j of jumps; track j.id) {
+      <a class="chip" routerLink="/watch" [fragment]="j.id">{{ j.label }}</a>
+    }
+  </nav>
+
   <div class="sections">
-    <section class="card brief" aria-labelledby="brief-h">
+    <section id="brief" class="card brief" aria-labelledby="brief-h">
+      <h2 id="brief-h">
+        {{
+          w.brief && w.brief.day !== w.today
+            ? 'Brief from ' + (w.brief.day | date: 'EEEE, MMM d')
+            : 'Today’s brief from your AI'
+        }}
+      </h2>
       @if (w.brief; as b) {
-        <p class="eyebrow">
-          {{ b.day === w.today ? 'Today’s brief' : 'Brief from ' + (b.day | date: 'EEEE, MMM d') }}
-        </p>
-        <h2 id="brief-h" class="editorial">{{ b.headline }}</h2>
+        <h3>{{ b.headline }}</h3>
         <p>{{ b.summary }}</p>
         @if (watered(w); as list) {
           <p class="caption" role="note">Written before you watered {{ list }}.</p>
@@ -33,9 +49,11 @@
         @if (b.lookouts.length) {
           <ol>
             @for (l of b.lookouts; track $index) {
-              <li [attr.data-tone]="severity[l.severity].tone">
+              <li>
                 <strong>{{ l.title }}</strong
-                ><span class="tone-label">{{ severity[l.severity].label }}</span>
+                ><span class="tone-label" [attr.data-tone]="severity[l.severity].tone">{{
+                  severity[l.severity].label
+                }}</span>
                 <p>{{ l.why }}</p>
                 @if (answered(w, l)) {
                   <p><strong>Done:</strong> you have watered since this was written.</p>
@@ -54,28 +72,18 @@
             }
           </ol>
         }
-        @if (b.trends.length) {
-          <h3>Trends</h3>
-          <ul>
-            @for (t of b.trends; track $index) {
-              <li>
-                <p>{{ t.text }}</p>
-              </li>
-            }
-          </ul>
+        @for (t of b.trends; track $index) {
+          <p>{{ t.text }}</p>
         }
       } @else {
-        <p class="eyebrow">AI brief</p>
-        <h2 id="brief-h" class="editorial">Your garden, read as a whole</h2>
         <p>
-          Each morning your AI connects the weather, soil, photos and care on this page and ranks
-          what matters. It can only cite evidence shown here.
+          Each morning your AI connects the weather, soil, photos and care and ranks what matters.
         </p>
       }
       <div class="brief-foot">
         @if (w.settings.briefUnavailableReason) {
           <p class="caption">{{ w.settings.briefUnavailableReason }}</p>
-          <a class="btn" routerLink="/settings" fragment="ai">Connect Qwen4 or another model</a>
+          <a class="btn" routerLink="/settings/ai">Connect Qwen4 or another model</a>
         } @else {
           <button
             type="button"
@@ -92,7 +100,7 @@
             }}
           </button>
           @if (!w.settings.dailyBriefActive) {
-            <a routerLink="/settings" fragment="garden-watch">Turn on a brief every morning</a>
+            <a routerLink="/settings/watch">Turn on a brief every morning</a>
           }
           @if (w.brief?.model) {
             <span class="caption"
@@ -107,11 +115,11 @@
       }
     </section>
 
-    <section class="card" aria-labelledby="sig-h">
-      <div class="section-heading"><h2 id="sig-h">What to look out for</h2></div>
-      @if (measured().length) {
+    @if (warnings().length) {
+      <section class="card" aria-labelledby="sig-h">
+        <h2 id="sig-h">Watch out for</h2>
         <ul class="lookouts">
-          @for (s of measured(); track s.key) {
+          @for (s of warnings(); track s.key) {
             <li [attr.data-tone]="severity[s.severity].tone">
               <span class="tone-icon"><ui-icon [name]="icon(s.kind)" [size]="18" /></span>
               <div>
@@ -122,37 +130,14 @@
             </li>
           }
         </ul>
-      } @else {
-        <p class="calm">
-          {{ attention().length ? 'Nothing beyond the watering below.' : calmText(w) }}
-        </p>
-        @if (w.weatherState === 'NOT_CONFIGURED' || !w.sensors.length) {
-          <div class="row">
-            @if (w.weatherState === 'NOT_CONFIGURED') {
-              <a class="btn" routerLink="/settings" fragment="garden-location"
-                >Set garden location</a
-              >
-            }
-            @if (!w.sensors.length && !checked(w).weather) {
-              <a class="btn" routerLink="/settings" fragment="soil-sensors">Connect soil sensors</a>
-            }
-          </div>
-        }
-      }
-      @if (photoSignals(); as n) {
-        <p class="caption">
-          <a routerLink="/watch" fragment="photo-findings"
-            >{{ n }} {{ n === 1 ? 'plant has a photo finding' : 'plants have photo findings' }}</a
-          >
-        </p>
-      }
-    </section>
+      </section>
+    }
 
-    <section class="card" aria-labelledby="water-h">
+    <section id="watering" class="card" aria-labelledby="water-h">
       <div class="section-heading">
-        <h2 id="water-h">Watering outlook</h2>
+        <h2 id="water-h">Watering, plant by plant</h2>
         <p class="caption">
-          From soil sensors where you have them, otherwise rain and evaporation.
+          Who needs water now, and why. Measured by soil sensors where you have them.
         </p>
       </div>
       <ul class="outlooks">
@@ -190,18 +175,33 @@
       }
     </section>
 
-    <section class="card" aria-labelledby="wx-h">
+    <section id="soil" class="card" aria-labelledby="soil-h">
       <div class="section-heading">
-        <h2 id="wx-h">Two weeks of weather</h2>
-        @if (w.weatherFetchedAt) {
-          <p class="caption">
-            Updated {{ w.weatherFetchedAt | gardenTime: w.timezone }} ·
-            <a href="https://open-meteo.com/" target="_blank" rel="noopener noreferrer"
-              >Open-Meteo</a
-            >
-          </p>
+        <div>
+          <h2 id="soil-h">Soil moisture</h2>
+          <p class="caption">Driest first. Tap a sensor for its history.</p>
+        </div>
+        @if (w.sensors.length) {
+          <a routerLink="/settings/sensors">Manage sensors</a>
         }
       </div>
+      @if (w.sensors.length) {
+        <div class="probes">
+          @for (s of probes(); track s.id) {
+            <soil-card [sensor]="s" [timezone]="w.timezone" [compact]="true" />
+          }
+        </div>
+      } @else {
+        <p>
+          Connect Ecowitt WH51 or other soil sensors through Home Assistant and watering advice
+          switches from estimates to measurements.
+        </p>
+        <a class="btn" routerLink="/settings/sensors">Connect soil sensors</a>
+      }
+    </section>
+
+    <section id="weather" class="card" aria-labelledby="wx-h">
+      <h2 id="wx-h">Two weeks of weather</h2>
       @if (w.days.length) {
         @if (w.weatherState === 'STALE') {
           <p role="status">
@@ -237,67 +237,28 @@
             </li>
           }
         </ul>
-        <p class="caption">Solid bars are rain that fell; outlined bars are forecast.</p>
+        <p class="caption">
+          Solid bars are rain that fell, outlined bars are forecast.
+          <a href="https://open-meteo.com/" target="_blank" rel="noopener noreferrer">Open-Meteo</a
+          >{{
+            w.weatherFetchedAt ? ', updated ' + (w.weatherFetchedAt | gardenTime: w.timezone) : ''
+          }}
+        </p>
       } @else if (w.weatherState === 'NOT_CONFIGURED') {
         <p>Set your garden’s location to see frost, heat and rain coming.</p>
-        <a class="btn" routerLink="/settings" fragment="garden-location">Set garden location</a>
+        <a class="btn" routerLink="/settings/garden">Set garden location</a>
       } @else {
         <p class="calm">The first forecast is on its way.</p>
       }
-      @if (w.seasonNote) {
-        <p>{{ w.seasonNote }}</p>
-      }
     </section>
 
-    @if (trends().length) {
-      <section class="card" aria-labelledby="trend-h">
-        <div class="section-heading">
-          <h2 id="trend-h">Over the past month</h2>
-          <p class="caption">Measured changes, compared with the month before.</p>
-        </div>
-        <ul class="lookouts">
-          @for (s of trends(); track s.key) {
-            <li data-tone="calm">
-              <span class="tone-icon"><ui-icon [name]="icon(s.kind)" [size]="18" /></span>
-              <div>
-                <strong>{{ s.title }}</strong>
-                <p>{{ s.detail }}</p>
-              </div>
-            </li>
-          }
-        </ul>
-      </section>
-    }
-
-    <section aria-labelledby="soil-h">
+    <section id="photo-findings" class="card" aria-labelledby="photo-h">
       <div class="section-heading">
-        <h2 id="soil-h">Soil moisture</h2>
-        <a routerLink="/settings" fragment="soil-sensors">Manage sensors</a>
-      </div>
-      @if (w.sensors.length) {
-        <div class="sensor-grid">
-          @for (s of w.sensors; track s.id) {
-            <soil-card [sensor]="s" [timezone]="w.timezone" [compact]="narrow()" />
-          }
-        </div>
-      } @else {
-        <div class="card">
-          <p>
-            Connect Ecowitt WH51 or other soil sensors through Home Assistant and watering advice
-            switches from estimates to measurements.
-          </p>
-          <a class="btn" routerLink="/settings" fragment="soil-sensors">Connect soil sensors</a>
-        </div>
-      }
-    </section>
-
-    <section id="photo-findings" aria-labelledby="photo-h">
-      <div class="section-heading">
-        <h2 id="photo-h">From your latest photos</h2>
+        <h2 id="photo-h">What your photos show</h2>
         @if (w.settings.photoUnavailableReason) {
-          <a routerLink="/settings" fragment="ai">Connect a model that can see</a>
+          <a routerLink="/settings/ai">Connect a model that can see</a>
         } @else if (!w.settings.photoChecksActive) {
-          <a routerLink="/settings" fragment="garden-watch">Check new photos automatically</a>
+          <a routerLink="/settings/watch">Check new photos automatically</a>
         }
       </div>
       @if (findings().length) {
@@ -324,8 +285,27 @@
         </div>
       }
     </section>
+
+    @if (trends().length) {
+      <section id="trends" class="card" aria-labelledby="trend-h">
+        <div class="section-heading">
+          <h2 id="trend-h">Trends</h2>
+          <p class="caption">What changed this month, compared with the one before.</p>
+        </div>
+        <ul class="lookouts">
+          @for (s of trends(); track s.key) {
+            <li data-tone="calm">
+              <span class="tone-icon"><ui-icon [name]="icon(s.kind)" [size]="18" /></span>
+              <div>
+                <strong>{{ s.title }}</strong>
+                <p>{{ s.detail }}</p>
+              </div>
+            </li>
+          }
+        </ul>
+      </section>
+    }
   </div>
 } @else if (!store.error()) {
   <p role="status">Checking on your garden…</p>
 }
-<garden-chat-dialog [open]="chatOpen()" (dismissed)="chatOpen.set(false)" />

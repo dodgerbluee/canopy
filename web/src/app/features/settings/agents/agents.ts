@@ -19,7 +19,9 @@ import {
 } from '@canopy/contracts';
 import { GraphQLClient } from '../../../core/graphql/client';
 import { requestId } from '../../../core/request-id';
+import { UiConfirm } from '../../../ui/confirm';
 import { UiEntryDialog } from '../../../ui/entry-dialog';
+import { UiSetting } from '../../../ui/setting';
 import { resultData } from '../../calendar/calendar-data';
 import { loadGardenPlants } from '../../assistant/plants';
 type Settings = AgentSettingsQuery['agentSettings'];
@@ -28,7 +30,7 @@ type Action = Settings['actions'][number];
 const READ = ['garden:read', 'knowledge:read', 'care:read'];
 @Component({
   selector: 'agent-connections',
-  imports: [FormsModule, UiEntryDialog],
+  imports: [FormsModule, UiConfirm, UiEntryDialog, UiSetting],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './agents.html',
   styleUrl: './agents.css',
@@ -258,6 +260,13 @@ export class AgentConnections {
   }
   snippet(): string {
     return `mcp_servers:\n  canopy:\n    url: "${this.data()?.endpoint ?? 'http://localhost:8080/mcp'}"\n    headers:\n      Authorization: "Bearer \u0024{CANOPY_AGENT_TOKEN}"`;
+  }
+  scopeList(scopes: string[]): string {
+    return scopes.map((s) => this.scopeLabel(s).toLowerCase()).join(', ') || 'do nothing yet';
+  }
+  stateLabel(state: string): string {
+    const s = state.replaceAll('_', ' ').toLowerCase();
+    return state === 'PENDING' ? 'Waiting for you' : s[0].toUpperCase() + s.slice(1);
   }
   scopeLabel(scope: string): string {
     return (

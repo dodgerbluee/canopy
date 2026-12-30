@@ -12,13 +12,17 @@ import (
 	dbgen "canopy/server/db/generated"
 	"canopy/server/internal/platform"
 	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgtype"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
-var ErrAccess = errors.New("administrator access required")
-var ErrConflict = errors.New("account changed or username already exists")
-var ErrLastAdmin = errors.New("keep at least one active administrator")
+var ErrAccess = errors.New("only an admin can do this")
+var ErrInvite = errors.New("this invite has expired or was already used; ask for a new one")
+var ErrProtected = errors.New("this person is an instance admin; only another instance admin can change their access")
+var ErrConflict = errors.New("this changed in the meantime; reload the page and try again")
+var ErrUsername = errors.New("that username is taken; choose another")
+var ErrLastAdmin = errors.New("keep at least one active garden admin and one active instance admin")
 var ErrInput = errors.New("invalid account details")
 
 const MinPasswordLength = 10
@@ -34,6 +38,12 @@ type User struct {
 	Primary     bool   `json:"primary"`
 	HasPassword bool   `json:"hasPassword"`
 	OIDCLinked  bool   `json:"oidcLinked"`
+	// InstanceAdmin manages every account, sign-in and server messages. It is
+	// separate from Role, which is what this person may do in the garden.
+	InstanceAdmin bool       `json:"instanceAdmin"`
+	Avatar        string     `json:"avatar"`
+	CreatedAt     time.Time  `json:"createdAt"`
+	LastLoginAt   *time.Time `json:"lastLoginAt"`
 }
 type UserInput struct {
 	Username    string `json:"username"`
@@ -41,6 +51,8 @@ type UserInput struct {
 	Role        string `json:"role"`
 	Disabled    bool   `json:"disabled"`
 	Password    string `json:"password"`
+	// Omitted keeps what an existing account has, and is false for a new one.
+	InstanceAdmin *bool `json:"instanceAdmin"`
 }
 type SetupInput struct {
 	Username      string `json:"username"`
@@ -117,7 +129,7 @@ func (s *Users) Setup(ctx context.Context, in SetupInput) (User, dbgen.Workspace
 		return User{}, dbgen.Workspace{}, err
 	}
 	if _, err = tx.Exec(ctx, "UPDATE auth_users SET username=$2,display_name=$3 WHERE id=$1", owner.ID, in.Username, in.DisplayName); err != nil {
-		return User{}, dbgen.Workspace{}, ErrConflict
+		return User{}, dbgen.Workspace{}, taken(err)
 	}
 	ws, err := q.InsertWorkspace(ctx, dbgen.InsertWorkspaceParams{ID: ids.New(), OwnerID: owner.ID, DisplayName: in.WorkspaceName, Timezone: in.Timezone, DefaultCurrency: in.Currency})
 	if err != nil {
@@ -130,10 +142,10 @@ func (s *Users) Setup(ctx context.Context, in SetupInput) (User, dbgen.Workspace
 	return u, ws, err
 }
 
-const userColumns = `u.id::text,u.username,u.display_name,u.role,u.disabled,u.is_primary,(u.is_primary OR u.password_hash<>''),EXISTS(SELECT 1 FROM oidc_identities i WHERE i.user_id=u.id)`
+const userColumns = `u.id::text,u.username,u.display_name,u.role,u.disabled,u.is_primary,(u.is_primary OR u.password_hash<>''),EXISTS(SELECT 1 FROM oidc_identities i WHERE i.user_id=u.id),coalesce(u.instance_admin,false),CASE WHEN u.avatar IS NULL THEN '' ELSE '/api/auth/avatars/'||u.id||'?v='||extract(epoch FROM u.avatar_updated_at)::bigint END,u.created_at,u.last_login_at`
 
 func readUser(row pgx.Row) (u User, err error) {
-	err = row.Scan(&u.ID, &u.Username, &u.DisplayName, &u.Role, &u.Disabled, &u.Primary, &u.HasPassword, &u.OIDCLinked)
+	err = row.Scan(&u.ID, &u.Username, &u.DisplayName, &u.Role, &u.Disabled, &u.Primary, &u.HasPassword, &u.OIDCLinked, &u.InstanceAdmin, &u.Avatar, &u.CreatedAt, &u.LastLoginAt)
 	return
 }
 func (s *Users) ByID(ctx context.Context, owner, id pgtype.UUID) (User, error) {
@@ -159,6 +171,14 @@ func (s *Users) Login(ctx context.Context, username, password string) (User, Iss
 	if err != nil {
 		return User{}, IssuedSession{}, err
 	}
+	return s.SignIn(ctx, owner, id)
+}
+
+// SignIn opens a session and remembers when, for the people list.
+func (s *Users) SignIn(ctx context.Context, owner, id pgtype.UUID) (User, IssuedSession, error) {
+	if _, err := s.Pool.Exec(ctx, "UPDATE auth_users SET last_login_at=now() WHERE id=$1 AND owner_id=$2", id, owner); err != nil {
+		return User{}, IssuedSession{}, err
+	}
 	u, err := s.ByID(ctx, owner, id)
 	if err != nil {
 		return User{}, IssuedSession{}, err
@@ -182,6 +202,8 @@ func (s *Users) List(ctx context.Context, owner pgtype.UUID) ([]User, error) {
 	}
 	return out, rows.Err()
 }
+
+// Edit creates or changes any account. Only an instance administrator may.
 func (s *Users) Edit(ctx context.Context, owner, actor, id pgtype.UUID, in UserInput) (User, error) {
 	in.Username = strings.ToLower(strings.TrimSpace(in.Username))
 	in.DisplayName = strings.TrimSpace(in.DisplayName)
@@ -206,7 +228,7 @@ func (s *Users) Edit(ctx context.Context, owner, actor, id pgtype.UUID, in UserI
 		return User{}, err
 	}
 	var allowed bool
-	if err = tx.QueryRow(ctx, "SELECT EXISTS(SELECT 1 FROM auth_users WHERE id=$1 AND owner_id=$2 AND role='ADMIN' AND NOT disabled)", actor, owner).Scan(&allowed); err != nil {
+	if err = tx.QueryRow(ctx, "SELECT EXISTS(SELECT 1 FROM auth_users WHERE id=$1 AND owner_id=$2 AND instance_admin AND NOT disabled)", actor, owner).Scan(&allowed); err != nil {
 		return User{}, err
 	}
 	if !allowed {
@@ -218,13 +240,13 @@ func (s *Users) Edit(ctx context.Context, owner, actor, id pgtype.UUID, in UserI
 			return User{}, fmt.Errorf("%w: set an initial password", ErrInput)
 		}
 		id = platform.UUIDv4{}.New()
-		_, err = tx.Exec(ctx, `INSERT INTO auth_users(id,owner_id,username,display_name,role,disabled,password_hash) VALUES($1,$2,$3,$4,$5,$6,$7)`, id, owner, in.Username, in.DisplayName, in.Role, in.Disabled, hash)
+		_, err = tx.Exec(ctx, `INSERT INTO auth_users(id,owner_id,username,display_name,role,disabled,password_hash,instance_admin) VALUES($1,$2,$3,$4,$5,$6,$7,coalesce($8,false))`, id, owner, in.Username, in.DisplayName, in.Role, in.Disabled, hash, in.InstanceAdmin)
 	} else {
 		var primary bool
 		if err = tx.QueryRow(ctx, "SELECT is_primary FROM auth_users WHERE id=$1 AND owner_id=$2", id, owner).Scan(&primary); err != nil {
 			return User{}, ErrConflict
 		}
-		_, err = tx.Exec(ctx, "UPDATE auth_users SET username=$3,display_name=$4,role=$5,disabled=$6 WHERE id=$1 AND owner_id=$2", id, owner, in.Username, in.DisplayName, in.Role, in.Disabled)
+		_, err = tx.Exec(ctx, "UPDATE auth_users SET username=$3,display_name=$4,role=$5,disabled=$6,instance_admin=coalesce($7,instance_admin) WHERE id=$1 AND owner_id=$2", id, owner, in.Username, in.DisplayName, in.Role, in.Disabled, in.InstanceAdmin)
 		if err == nil && hash != "" {
 			if primary {
 				_, err = tx.Exec(ctx, "UPDATE owner SET password_hash=$2 WHERE id=$1", owner, hash)
@@ -234,14 +256,10 @@ func (s *Users) Edit(ctx context.Context, owner, actor, id pgtype.UUID, in UserI
 		}
 	}
 	if err != nil {
-		return User{}, ErrConflict
+		return User{}, taken(err)
 	}
-	var admins int
-	if err = tx.QueryRow(ctx, "SELECT count(*) FROM auth_users WHERE owner_id=$1 AND role='ADMIN' AND NOT disabled", owner).Scan(&admins); err != nil {
+	if err = settleAdmins(ctx, tx, owner); err != nil {
 		return User{}, err
-	}
-	if admins == 0 {
-		return User{}, ErrLastAdmin
 	}
 	// Permissions are resolved on every request; revoke for disable/reset as well.
 	if in.Disabled || hash != "" {
@@ -292,4 +310,13 @@ func (s *Users) ChangePassword(ctx context.Context, owner, id pgtype.UUID, curre
 		return IssuedSession{}, err
 	}
 	return s.Sessions.NewForUser(ctx, owner, id)
+}
+
+// taken tells a username someone already has from any other failed save.
+func taken(err error) error {
+	var pg *pgconn.PgError
+	if errors.As(err, &pg) && pg.Code == "23505" {
+		return ErrUsername
+	}
+	return err
 }

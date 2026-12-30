@@ -1,266 +1,244 @@
-/* Today composition (UI01.b): photo-led main column + quiet context rail. */
-
-.page-head {
-  display: flex;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: var(--sp-4);
-  flex-wrap: wrap;
-  margin-bottom: var(--sp-6);
+/* What to do on the left, what is good to know on the right. */
+:host {
+  display: block;
+  container-type: inline-size;
 }
-.page-head h1 {
-  margin: var(--sp-1) 0;
-}
-.page-head p {
-  margin: 0;
-}
-.head-actions {
-  align-items: center;
-}
-
 .today-grid {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 320px;
   gap: var(--sp-6);
   align-items: start;
 }
-.main-col {
-  display: grid;
-  gap: var(--sp-6);
+.todo {
   min-width: 0;
 }
-.collection-block {
-  display: grid;
-  gap: var(--sp-6);
-  margin-top: var(--sp-6);
-}
-.aside-col {
+.know {
   display: grid;
   gap: var(--sp-4);
   min-width: 0;
 }
+.know h2 {
+  margin: 0 0 var(--sp-2);
+}
+.know today-rain {
+  margin: 0;
+}
+.know section > a {
+  display: inline-block;
+  margin-top: var(--sp-2);
+  font-size: var(--fs-small);
+}
+.week li,
+.recent li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  gap: var(--sp-3);
+  align-items: baseline;
+  padding: 6px 0;
+  font-size: var(--fs-small);
+}
+.recent li {
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+.wet {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--text-muted);
+}
+.glance {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+}
+.glance a {
+  display: block;
+  padding: var(--sp-2) 0;
+  color: var(--text-primary);
+  font-size: var(--fs-small);
+  text-decoration: none;
+}
+.glance a:hover {
+  text-decoration: underline;
+}
+.glance strong {
+  font-size: var(--fs-h3);
+}
+.faces {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--sp-2);
+  margin-top: var(--sp-2);
+}
+.faces a {
+  display: block;
+  color: var(--text-primary);
+  font-size: var(--fs-caption);
+  line-height: var(--lh-caption);
+  text-decoration: none;
+}
+.faces img {
+  width: 100%;
+  aspect-ratio: 1;
+  object-fit: cover;
+  border-radius: var(--radius-field);
+}
+.watch-error {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-3);
+}
 
-/* ---------- hero ---------- */
-/* Dark forest plate with light type, in both themes: the mock's hero is a
-   photo under a left-weighted forest wash, not a light panel. */
-.hero {
-  position: relative;
-  min-height: 320px;
+.next {
+  display: grid;
+  grid-template-columns: 240px minmax(0, 1fr);
   overflow: hidden;
   border: 1px solid var(--border-decorative);
   border-radius: var(--radius-hero);
-  background: var(--nav-surface);
+  background: var(--surface-base);
+  box-shadow: var(--shadow);
 }
-.hero-photo {
-  position: absolute;
-  inset: 0;
+.next-photo {
   width: 100%;
   height: 100%;
+  min-height: 220px;
 }
-.hero-content {
-  position: relative;
-  z-index: 1;
-  display: grid;
-  justify-items: start;
-  gap: var(--sp-2);
-  align-content: end;
-  min-height: inherit;
-  padding: var(--sp-8) var(--sp-6);
-  background: linear-gradient(
-    90deg,
-    color-mix(in srgb, var(--nav-surface) 93%, transparent) 0%,
-    color-mix(in srgb, var(--nav-surface) 90%, transparent) 55%,
-    color-mix(in srgb, var(--nav-surface) 45%, transparent) 78%,
-    transparent 100%
-  );
+.next-body {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  padding: var(--sp-6);
 }
-.hero-content .eyebrow {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--sp-2);
-  margin: 0;
-  color: var(--nav-brand);
-}
-.hero-content h2 {
-  font-family: var(--font-editorial);
-  font-size: 44px;
-  line-height: 1.1;
-  margin: var(--sp-2) 0;
-  max-width: 13ch;
-  color: var(--nav-brand);
-}
-.hero-content p {
-  max-width: 44ch;
-  color: var(--nav-brand);
+.next-body p {
   margin: 0 0 var(--sp-2);
 }
-/* The hero keeps its forest surface in every theme, so the page's focus ring
-   would sit on it unchanged; only its color follows the surface. */
-.hero-content a:focus-visible {
-  outline-color: var(--nav-accent);
-}
-
-/* ---------- metric strip ---------- */
-.metrics {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: var(--sp-3);
-  padding: var(--sp-4) 0;
-  border-block: 1px solid var(--border-decorative);
-}
-.metric {
-  display: grid;
-  gap: var(--sp-1);
-  min-width: 0;
-}
-.metric > span {
-  font-size: var(--fs-caption);
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--text-muted);
-  font-weight: 700;
-}
-.metric strong {
-  font-size: 26px;
-  font-weight: 600;
-  letter-spacing: -0.02em;
-}
-.metric small {
-  font-size: var(--fs-caption);
-  color: var(--text-muted);
-}
-
-/* ---------- collection cards ---------- */
-.section-block {
-  display: grid;
-  gap: var(--sp-3);
-}
-.section-heading {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--sp-3);
-  flex-wrap: wrap;
-}
-.section-heading h2 {
-  margin: 0;
-  font-size: 19px;
-  line-height: 28px;
-}
-.section-heading p {
-  margin: var(--sp-1) 0 0;
-}
-.plant-grid {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: var(--sp-4);
-}
-
-/* ---------- journal ---------- */
-.journal-list {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: grid;
-}
-.journal-list li {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: var(--sp-3);
-  border-top: 1px solid var(--border-decorative);
-  padding: var(--sp-3) 0;
-}
-.journal-list li:first-child {
-  border-top: 0;
-}
-.journal-text {
-  min-width: 0;
-}
-
-/* ---------- conditions ---------- */
-.weather-temp {
-  font-size: 26px;
-  font-weight: 700;
-}
-.weather-note {
-  margin: var(--sp-2) 0;
-}
-
-/* ---------- due list ---------- */
-.due-list {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: grid;
-  gap: var(--sp-4);
-}
-.due-group h3 {
+.next-body h2 {
   margin: 0 0 var(--sp-2);
+}
+.next-body .next-count {
   font-size: var(--fs-small);
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
+  font-weight: 700;
   color: var(--text-muted);
 }
-.due-item {
-  display: grid;
+[data-tone='act'] .next-count {
+  color: var(--danger);
+}
+.tip {
+  color: var(--text-muted);
+}
+.next-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
   gap: var(--sp-2);
-  border: 1px solid var(--border-decorative);
-  border-radius: var(--radius-card);
-  background: var(--surface-raised);
-  padding: var(--sp-3);
-  margin-bottom: var(--sp-2);
-}
-.due-item p {
-  margin: 0;
-}
-.due-item .row.wrap {
-  margin-top: var(--sp-1);
-}
-.is-check {
-  border-left: 3px solid var(--accent);
-}
-.badge-check {
-  font-style: italic;
-}
-.field-label {
-  display: block;
-}
-button[disabled] {
-  opacity: 0.6;
-  cursor: not-allowed;
+  margin-top: auto;
+  padding-top: var(--sp-4);
 }
 
-@media (max-width: 1199px) {
+.all-done {
+  display: flex;
+  gap: var(--sp-4);
+  padding: var(--sp-6);
+}
+.all-done ui-icon {
+  color: var(--accent);
+}
+
+.then,
+.coming {
+  margin-top: var(--sp-8);
+}
+.then h2,
+ul,
+ol {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.then li + li {
+  border-top: 1px solid var(--border-decorative);
+}
+.then li {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+}
+.quick {
+  flex: none;
+}
+.then .open {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--sp-4);
+  flex: 1;
+  min-width: 0;
+  min-height: 64px;
+  padding: var(--sp-3) var(--sp-2);
+  border-radius: var(--radius-field);
+  text-align: left;
+}
+.then .open:hover {
+  background: var(--surface-raised);
+}
+.then strong {
+  display: block;
+  font-weight: 650;
+}
+.then small {
+  display: block;
+  overflow: hidden;
+  color: var(--text-muted);
+  font-size: var(--fs-small);
+  line-height: var(--lh-small);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.then ui-icon {
+  color: var(--text-muted);
+}
+.then [data-tone='act'] ui-icon:first-child {
+  color: var(--danger);
+}
+.then [data-tone='watch'] ui-icon:first-child {
+  color: var(--warning);
+}
+today-rain,
+upcoming-plantings:not(:empty) {
+  display: block;
+  margin-top: var(--sp-8);
+}
+
+.coming li {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0 var(--sp-4);
+  padding: var(--sp-2) 0;
+}
+.coming .num {
+  color: var(--text-muted);
+}
+.coming a {
+  display: inline-block;
+  margin-top: var(--sp-2);
+}
+
+/* By the room the page has, which the open chat takes some of. */
+@container (max-width: 920px) {
   .today-grid {
     grid-template-columns: minmax(0, 1fr);
   }
-  .plant-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
 }
-
-@media (max-width: 767px) {
-  .hero {
-    min-height: 280px;
-  }
-  .hero-content {
-    padding: var(--sp-6) var(--sp-4);
-  }
-  .hero-content h2 {
-    font-size: 34px;
-  }
-  .metrics {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: var(--sp-4);
-  }
-  .plant-grid {
+@container (max-width: 560px) {
+  .next {
     grid-template-columns: minmax(0, 1fr);
   }
-  .head-actions .btn {
-    flex: 1;
+  .next-photo {
+    height: 130px;
+    min-height: 0;
+  }
+  .next-body {
+    padding: var(--sp-4);
   }
 }

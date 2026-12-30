@@ -29,12 +29,12 @@ async function addPlant(page: import('@playwright/test').Page, name: string): Pr
 }
 
 async function openGallery(page: import('@playwright/test').Page): Promise<void> {
-  await page.getByRole('tab', { name: 'Gallery' }).click();
-  await expect(page.getByRole('heading', { name: 'Every moment, together.' })).toBeVisible();
+  await page.getByRole('tab', { name: 'Photos' }).click();
+  await expect(page.getByRole('heading', { name: 'Photos', exact: true })).toBeVisible();
 }
 
 const photoSection = (page: import('@playwright/test').Page) =>
-  page.getByRole('tabpanel', { name: 'Gallery' });
+  page.getByRole('tabpanel', { name: 'Photos' });
 
 const photoDialog = (page: import('@playwright/test').Page) =>
   page.getByRole('dialog', { name: 'Add photos', exact: true });
@@ -251,7 +251,7 @@ test('capture lane: uploads, processing, delivery, reload recovery, receipts', a
   // ── receipt slot: attach a receipt photo to a purchase ─────────────────
   await addPlant(page, 'Capture receipt lemon');
   await page.goto('/purchases/new');
-  await page.getByLabel('Seller (optional)').fill('Capture lane nursery');
+  await page.getByLabel('Seller optional').fill('Capture lane nursery');
   await page.getByLabel('Total paid').fill('25.00');
   await page.locator('#l0-d').fill('Lemon tree');
   await page.locator('#l0-t').fill('25.00');

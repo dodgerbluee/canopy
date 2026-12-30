@@ -276,9 +276,11 @@ describe('CarePlanEditor', () => {
     await flush();
     fixture.detectChanges();
     const text = panelText(fixture);
-    expect(text).toContain('2026-11-05 · 2026-11-12 · 2026-11-19 · 2026-11-26 · 2026-12-03');
-    expect(text).not.toContain('2026-12-10'); // capped at five
-    expect(text).toContain('Saving cancels 1 open occurrence(s): Water on 2026-11-08');
+    expect(text).toContain(
+      'Nov 5, 2026 · Nov 12, 2026 · Nov 19, 2026 · Nov 26, 2026 · Dec 3, 2026',
+    );
+    expect(text).not.toContain('Dec 10, 2026'); // capped at five
+    expect(text).toContain('Saving cancels 1 open date: Water on Nov 8, 2026');
     const pv = gqlCalls().find((c) => c.op === 'PreviewCarePlan');
     expect(pv!.vars['input']).toMatchObject({
       plantId: 'pl-1',
@@ -372,6 +374,21 @@ describe('CarePlanEditor', () => {
     expect(panelText(fixture)).toContain('Revision 7');
   });
 
+  it('never calls a plan saved when the server reports an error', async () => {
+    const fixture = render({
+      PlantDetail: () => plantDetail(),
+      PlantCarePlan: plantCarePlan(carePlan()),
+      UpdateCarePlan: null,
+    });
+    await flush();
+    fixture.detectChanges();
+    buttons(panel(fixture), 'Save plan')[0].click();
+    await flush();
+    fixture.detectChanges();
+    expect(panelText(fixture)).toContain('may not have worked');
+    expect(document.body.textContent).not.toContain('Plan saved');
+  });
+
   it('an older pinned version gets an upgrade review with a rule-by-rule diff', async () => {
     const current = profileVersion(
       3,
@@ -435,6 +452,7 @@ describe('CarePlanEditor', () => {
   it('create mode offers a profile picker and creates with the pinned version', async () => {
     const fixture = render({
       PlantDetail: plantDetail(),
+      Session: { session: { workspace: { timezone: 'America/Chicago' } } },
       PlantCarePlan: plantCarePlan(null),
       CareProfilePicker: {
         careProfiles: {
@@ -486,7 +504,7 @@ describe('CarePlanEditor', () => {
     expect(create!.vars['input']).toMatchObject({
       plantId: 'pl-1',
       profileVersionId: 'pv-2',
-      timezone: 'UTC',
+      timezone: 'America/Chicago',
     });
   });
 

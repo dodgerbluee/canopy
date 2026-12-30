@@ -5,6 +5,7 @@ import { SessionService } from '../../core/auth/session';
 import { AccountsClient, SignInOptions } from '../../core/auth/accounts';
 import { UiTheme } from '../../ui/theme';
 import { UiIcon } from '../../ui/icon';
+import { UiReveal } from '../../ui/reveal';
 
 /**
  * Typed reactive login. The server returns one generic credential error for
@@ -13,9 +14,9 @@ import { UiIcon } from '../../ui/icon';
 @Component({
   selector: 'login-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ReactiveFormsModule, UiIcon],
+  imports: [UiReveal, ReactiveFormsModule, UiIcon],
   templateUrl: './login.html',
-  styleUrl: './login.css',
+  styleUrl: './auth.css',
 })
 export class LoginPage {
   protected readonly theme = inject(UiTheme);
@@ -36,7 +37,9 @@ export class LoginPage {
       this.serverError.set(
         status === 'unlinked'
           ? 'This SSO account is not linked. Sign in with your password, then connect SSO in Settings.'
-          : 'SSO sign-in could not be verified. Try again or use your password.',
+          : status === 'invite'
+            ? 'This invite has expired or was already used. Ask for a new one.'
+            : 'SSO sign-in could not be verified. Try again or use your password.',
       );
     void this.loadOptions();
   }

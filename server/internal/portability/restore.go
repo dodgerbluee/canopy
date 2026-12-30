@@ -219,6 +219,11 @@ func (s *Service) Restore(ctx context.Context, opt RestoreOptions) (RestoreSumma
 			return RestoreSummary{}, fmt.Errorf("reset running jobs: %w", err)
 		}
 	}
+	// Archives from before instance administrators existed: administrators had
+	// that power then, so they keep it.
+	if _, err := tx.Exec(ctx, "UPDATE auth_users SET instance_admin=(role='ADMIN') WHERE instance_admin IS NULL"); err != nil {
+		return RestoreSummary{}, err
+	}
 	// Verify the restored hostname and encryption key before enabling SSO.
 	if _, err := tx.Exec(ctx, "UPDATE oidc_connections SET enabled=false,revision=revision+1"); err != nil {
 		return RestoreSummary{}, err

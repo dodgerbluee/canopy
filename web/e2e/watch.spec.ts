@@ -27,7 +27,7 @@ test('connects WH51 probes and a model, then reads and acts on both', async ({ p
   });
 
   // ── a model, found rather than typed ─────────────────────────────────────
-  await page.goto('/settings#ai');
+  await page.goto('/settings/ai');
   await page.getByRole('button', { name: 'Add connection', exact: true }).click();
   const ai = page.getByRole('dialog', { name: 'Add AI connection' });
   await ai.getByLabel('API base URL').fill(`${HOME}/v1`);
@@ -37,7 +37,7 @@ test('connects WH51 probes and a model, then reads and acts on both', async ({ p
   await expect(ai.getByLabel('Model identifier')).toHaveValue('simulated-qwen4');
   await ai.getByRole('button', { name: 'Save connection' }).click();
   await expect(ai).toBeHidden();
-  await page.getByRole('button', { name: 'Test', exact: true }).click();
+  await page.getByRole('button', { name: /^Test / }).click();
   await expect(
     page.getByRole('status').filter({ hasText: 'The model read a test image correctly' }),
   ).toBeVisible();
@@ -52,6 +52,7 @@ test('connects WH51 probes and a model, then reads and acts on both', async ({ p
   await expect(choose).toBeHidden();
 
   // ── Home Assistant: a bad token is explained, a good one finds probes ────
+  await page.getByRole('link', { name: 'Soil sensors' }).click();
   await page.getByRole('button', { name: 'Connect Home Assistant' }).click();
   const ha = page.getByRole('dialog', { name: 'Connect Home Assistant' });
   await ha.getByLabel('Home Assistant address').fill(HOME);
@@ -60,9 +61,10 @@ test('connects WH51 probes and a model, then reads and acts on both', async ({ p
   await expect(ha.getByRole('alert')).toBeVisible();
   await ha.getByLabel('Long-lived access token').fill('demo-home-assistant-token');
   await ha.getByRole('button', { name: 'Connect and find sensors' }).click();
-  await expect(ha.getByLabel('Lemon pot')).toBeChecked();
-  await expect(ha.getByText('Porch')).toHaveCount(0);
-  await ha.getByRole('button', { name: 'Add 4 sensors' }).click();
+  const found = page.getByRole('dialog', { name: 'Sensors in Home Assistant' });
+  await expect(found.getByLabel('Lemon pot')).toBeChecked();
+  await expect(found.getByText('Porch')).toHaveCount(0);
+  await found.getByRole('button', { name: 'Add 4 sensors' }).click();
   await page.getByRole('button', { name: 'Place Lemon pot' }).click();
   const place = page.getByRole('dialog', { name: 'Place this sensor' });
   await place.getByLabel('Where is it?').selectOption({ label: 'Watch journey lemon' });
@@ -85,7 +87,8 @@ test('connects WH51 probes and a model, then reads and acts on both', async ({ p
 
   // ── the brief comes from the worker and cites this garden's evidence ─────
   await page.goto('/watch');
-  await expect(page.getByRole('heading', { name: 'Lemon pot' })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: 'Garden' })).toBeVisible();
+  await expect(page.getByRole('button', { name: /Lemon pot/ })).toBeVisible();
   const write = page.getByRole('button', { name: /Write (today’s|a fresh) brief/ });
   if (await write.isVisible()) await write.click();
   await expect(page.getByRole('heading', { name: 'Simulated brief' })).toBeVisible({
@@ -94,9 +97,9 @@ test('connects WH51 probes and a model, then reads and acts on both', async ({ p
   await page.getByText('Based on').first().click();
 
   // ── chat keeps the conversation and shows its sources ────────────────────
-  await page.getByRole('button', { name: 'Ask your garden' }).click();
-  const chat = page.getByRole('dialog', { name: 'Ask your garden' });
-  await chat.getByRole('button', { name: 'Which plants should I water, and why?' }).click();
+  await page.getByRole('button', { name: 'Ask Canopy' }).click();
+  const chat = page.getByRole('dialog', { name: 'Ask Canopy' });
+  await chat.getByRole('button', { name: 'Which soil will dry out first?' }).click();
   await expect(chat.getByText('Simulated answer')).toBeVisible();
   await expect(chat.getByText('Based on 1 source')).toBeVisible();
   await chat.getByLabel('Ask a follow-up').fill('And tomorrow?');
@@ -106,6 +109,6 @@ test('connects WH51 probes and a model, then reads and acts on both', async ({ p
   // ── leaving and coming back keeps the talk ────────
   await page.keyboard.press('Escape');
   await expect(chat).toBeHidden();
-  await page.getByRole('button', { name: 'Ask your garden' }).click();
+  await page.getByRole('button', { name: 'Ask Canopy' }).click();
   await expect(chat.getByText('Simulated answer')).toHaveCount(2);
 });

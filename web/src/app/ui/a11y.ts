@@ -17,3 +17,8 @@ export function firstFocusable(root: ParentNode): HTMLElement | null {
 export function focusables(root: ParentNode): HTMLElement[] {
   return Array.from(root.querySelectorAll<HTMLElement>(FOCUSABLE));
 }
+
+/** After a change removed the control that had focus, carry on from here. */
+export function refocus(el: HTMLElement | undefined): void {
+  if (!document.activeElement || document.activeElement === document.body) el?.focus();
+}

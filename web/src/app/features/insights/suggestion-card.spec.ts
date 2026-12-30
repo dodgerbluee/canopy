@@ -187,7 +187,7 @@ describe('InsightSuggestionCard', () => {
     ).toBe(false);
     button(dialog(), 'Add check')!.click();
     await flush();
-    expect(toastText()).toContain('Task added to care — due 2026-11-05');
+    expect(toastText()).toContain('Task added to care — due Nov 5');
     expect(changed).toHaveBeenCalled();
   });
 

@@ -5,10 +5,9 @@
    file wins regardless of import order. Tokens only — no literal colors. */
 
 select.input:not([multiple]) {
-  min-height: var(--touch-min);
+  min-height: var(--control-height);
   width: 100%;
   padding: var(--sp-2) var(--sp-8) var(--sp-2) var(--sp-3);
-  font-size: inherit;
   line-height: inherit;
   color: var(--text-primary);
   background-color: var(--surface-base);
@@ -70,8 +69,9 @@ select[multiple].input {
     appearance: base-select;
   }
   select.input:not([multiple]) {
+    align-items: center;
     background-image: none;
-    padding-right: var(--sp-6);
+    padding-right: var(--sp-3);
   }
   select.input:not([multiple])::picker-icon {
     color: var(--text-muted);
@@ -86,7 +86,7 @@ select[multiple].input {
     border-bottom: 1.5px solid currentColor;
     transform: rotate(45deg);
     margin-inline-start: auto;
-    margin-inline-end: 4px;
+    margin-inline-end: 0;
   }
   select.input:not([multiple]):open::picker-icon {
     transform: rotate(225deg);
@@ -144,7 +144,7 @@ select[multiple].input {
   select.input:not([multiple]) {
     appearance: auto;
     background-image: none;
-    padding-right: var(--sp-6);
+    padding-right: var(--sp-3);
   }
   select.input:not([multiple])::picker-icon {
     color: CanvasText;

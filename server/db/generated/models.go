@@ -1923,15 +1923,19 @@ type AuditRevision struct {
 }
 
 type AuthUser struct {
-	ID           pgtype.UUID
-	OwnerID      pgtype.UUID
-	Username     string
-	DisplayName  string
-	Role         string
-	Disabled     bool
-	IsPrimary    bool
-	PasswordHash string
-	CreatedAt    pgtype.Timestamptz
+	ID              pgtype.UUID
+	OwnerID         pgtype.UUID
+	Username        string
+	DisplayName     string
+	Role            string
+	Disabled        bool
+	IsPrimary       bool
+	PasswordHash    string
+	CreatedAt       pgtype.Timestamptz
+	InstanceAdmin   pgtype.Bool
+	LastLoginAt     pgtype.Timestamptz
+	Avatar          []byte
+	AvatarUpdatedAt pgtype.Timestamptz
 }
 
 type CareOccurrence struct {
@@ -2096,6 +2100,17 @@ type GardenBrief struct {
 	FinishedAt  pgtype.Timestamptz
 }
 
+type GardenInvite struct {
+	ID        pgtype.UUID
+	OwnerID   pgtype.UUID
+	Role      string
+	TokenHash string
+	CreatedBy pgtype.UUID
+	CreatedAt pgtype.Timestamptz
+	ExpiresAt pgtype.Timestamptz
+	UsedAt    pgtype.Timestamptz
+}
+
 type GardenKnowledgeSetting struct {
 	WorkspaceID   pgtype.UUID
 	Country       string
@@ -2244,6 +2259,7 @@ type OidcAttempt struct {
 	Verifier    string
 	Revision    int32
 	ExpiresAt   pgtype.Timestamptz
+	InviteID    pgtype.UUID
 }
 
 type OidcConnection struct {

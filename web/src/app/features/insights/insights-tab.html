@@ -32,7 +32,7 @@
       }
       @if (dailyExhausted()) {
         <p class="caption">
-          Daily analysis limit reached — the count resets at the workspace’s local midnight.
+          Daily analysis limit reached — the count resets at midnight in your garden.
         </p>
       }
     </div>
@@ -81,7 +81,7 @@
         <p class="field-hint">{{ reviewSummary() }}</p>
         @if (dailyExhausted()) {
           <p class="field-error">
-            Daily analysis limit reached — the count resets at the workspace’s local midnight.
+            Daily analysis limit reached — the count resets at midnight in your garden.
           </p>
         }
         @if (note()) {
@@ -123,7 +123,7 @@
         <fieldset>
           <legend>Photos of this plant</legend>
           @for (ph of photos(); track ph.id) {
-            <label class="chip chip-check">
+            <label class="chip">
               <input
                 type="checkbox"
                 [checked]="picked().includes(ph.id)"
@@ -354,7 +354,6 @@
 <section class="suggestions-section" aria-labelledby="sug-h">
   <header class="suggestions-heading">
     <div>
-      <p class="eyebrow">NEXT STEPS</p>
       <h2 id="sug-h">Suggestions to review</h2>
     </div>
     @if (suggestions().length) {

@@ -80,7 +80,7 @@ describe('InboxPage', () => {
           id: 'n-2',
           channel: 'EMAIL',
           digestDate: '2026-11-02',
-          title: 'Care digest 2026-11-02: 1 task(s)',
+          title: 'Care for Nov 2: 1 job',
         }),
         notification({ id: 'n-3', readAt: '2026-11-01T10:00:00Z' }),
       ]),
@@ -90,7 +90,7 @@ describe('InboxPage', () => {
 
     const text = textOf(fixture);
     expect(text).toContain('Water Mission fig');
-    expect(text).toContain('Care digest 2026-11-02: 1 task(s)');
+    expect(text).toContain('Care for Nov 2: 1 job');
     expect(text).toContain('Email digest');
     expect(text).toContain('2 unread');
     const el = fixture.nativeElement as HTMLElement;
@@ -190,7 +190,7 @@ describe('InboxPage', () => {
 
     const el = fixture.nativeElement as HTMLElement;
     const toggle = [...el.querySelectorAll('button')].find((b) =>
-      b.textContent?.includes('Showing all'),
+      b.textContent?.includes('Unread'),
     )!;
     toggle.click();
     await flush();
@@ -199,7 +199,7 @@ describe('InboxPage', () => {
     const queries = calls.filter((c) => c.op === 'Notifications');
     expect(queries[0].vars['unreadOnly']).toBe(false);
     expect(queries[1].vars['unreadOnly']).toBe(true);
-    expect(textOf(fixture)).toContain('Showing unread');
+    expect(toggle.getAttribute('aria-pressed')).toBe('true');
   });
 
   it('a failed load is an error state, never an empty inbox', async () => {

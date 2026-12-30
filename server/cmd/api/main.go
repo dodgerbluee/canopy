@@ -35,7 +35,8 @@ func main() {
 		fmt.Fprintln(os.Stderr, "config:", err)
 		os.Exit(1)
 	}
-	log := platform.NewLogger(cfg)
+	logs := platform.NewLogBuffer(1000)
+	log := logs.Wrap(platform.NewLogger(cfg))
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
 
@@ -65,6 +66,7 @@ func main() {
 		log.Error("sign-in configuration unavailable")
 		os.Exit(1)
 	}
+	auth.Logs = logs
 	auth.EnableUsers(mux, users, oidcAuth)
 
 	// Upload lifecycle (T13): private ObjectStore + transactional queue

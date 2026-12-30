@@ -91,6 +91,11 @@ export class SessionService {
     this.clear('logout');
   }
 
+  /** Keeps the menu and settings in step after someone edits their account. */
+  setUser(user: GardenUser): void {
+    this.info.update((info) => (info ? { ...info, user } : info));
+  }
+
   /** Any API call returning 401 means the session died server-side. */
   markExpired(): void {
     this.clear('expired');

@@ -1,11 +1,11 @@
 import { careDay } from './care-day';
+import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Locator } from '@playwright/test';
 
 /** T28 acceptance journey: the Today dashboard composes due work, journal
  * lines and conditions from ONE bounded read. Seed a plan through the API,
- * complete a real occurrence through the quick action, and watch the plant's
- * journal tab show the atomically created activity — then the dashboard's
- * own journey card reflects it. Also pins the initial-load budget: the
+ * complete a real occurrence, and watch the plant's journal tab show the
+ * atomically created activity. Also pins the initial-load budget: the
  * dashboard is one composition, not a query scatter. Runs after the
  * empty-state specs because it creates plants (see playwright.e2e.config.ts). */
 
@@ -151,72 +151,61 @@ async function seedPlan(page: import('@playwright/test').Page): Promise<string> 
   );
 }
 
-// Due groups are <li class="due-group"> inside the "Care due" card;
-// each group is pinned by its own heading (Today / Upcoming).
-const groupCard = (page: import('@playwright/test').Page, label: string): Locator =>
-  page
-    .locator('li.due-group')
-    .filter({ has: page.getByRole('heading', { name: label, exact: true }) });
+/** Bring one job to the front, wherever it is in the list. */
+async function pick(page: import('@playwright/test').Page, title: string): Promise<Locator> {
+  const next = page.locator('.next');
+  await expect(next).toBeVisible();
+  if (!(await next.getByRole('heading', { name: title }).isVisible())) {
+    const more = page.getByRole('button', { name: /^Show \d+ more$/ });
+    if (await more.isVisible()) await more.click();
+    await page.locator('.then').getByRole('button', { name: title }).click();
+  }
+  await expect(next.getByRole('heading', { name: title })).toBeVisible();
+  return next;
+}
 
-// One demand per .due-item, pinned by its rule key.
-const cardFor = (page: import('@playwright/test').Page, scope: Locator, ruleKey: string): Locator =>
-  scope.locator('.due-item').filter({
-    has: page.locator('strong.small', { hasText: new RegExp(`^${ruleKey}$`) }),
-  });
-
-test('today journey: quick-complete keeps dashboard and journal coherent', async ({ page }) => {
+test('today journey: one job at a time, coherent with the journal', async ({ page }) => {
   await signIn(page);
   const plantId = await seedPlan(page);
 
-  // ── the dashboard shows today's work and says honestly it has no location ─
   await page.goto('/');
-  const today = groupCard(page, 'Today');
-  await expect(today).toBeVisible();
-  await expect(today.getByText('Today journey fern')).toHaveCount(2);
-  await expect(page.getByText('Set your garden coordinates')).toBeVisible();
-
-  // ── quick complete: an amount is optional for water; this one is measured ─
-  const recordCare = page.getByRole('dialog', {
-    name: 'Record care',
-    exact: true,
-  });
-  const snoozeCare = page.getByRole('dialog', {
-    name: 'Snooze care',
-    exact: true,
-  });
-  const water = cardFor(page, today, 'Water');
-  await water.getByRole('button', { name: 'Complete' }).click();
+  // ── an amount is optional for water; this one is measured ─────────────────
+  const recordCare = page.getByRole('dialog', { name: 'Record care', exact: true });
+  const snoozeCare = page.getByRole('dialog', { name: 'Snooze care', exact: true });
+  const water = await pick(page, 'Water: Today journey fern');
+  await water.getByRole('button', { name: 'Log an amount' }).click();
   await recordCare.getByLabel('Quantity').fill('500');
   await recordCare.getByLabel('Unit').selectOption('ML');
   await recordCare.getByRole('button', { name: 'Confirm' }).click();
   await expect(page.getByText('Completed — logged to the journey.')).toBeVisible();
-  await expect(cardFor(page, groupCard(page, 'Today'), 'Water')).toHaveCount(0);
+  await expect(page.locator('.next, .then').getByText('Water: Today journey fern')).toHaveCount(0);
 
-  // ── snooze moves the check to Upcoming and keeps the original date on it ──
-  const inspect = cardFor(page, groupCard(page, 'Today'), 'Inspect');
+  // ── snooze moves the check to Coming up and keeps the original date on it ─
+  const inspect = await pick(page, 'Inspect: Today journey fern');
   await inspect.getByRole('button', { name: 'Snooze' }).click();
   await snoozeCare.getByLabel('Snooze until').fill(day(1));
   await snoozeCare.getByRole('button', { name: 'Confirm' }).click();
   await expect(page.getByText('the original date stays on the card')).toBeVisible();
-  const upcoming = groupCard(page, 'Upcoming');
-  // next week's inspect also lives in Upcoming: pin the snoozed card by its
-  // honest note — the original date stays on it.
-  const snoozedCard = upcoming
-    .locator('.due-item')
-    .filter({ hasText: `Snoozed to ${careDay(day(1))} · originally ${careDay(day(0))}` });
-  await expect(snoozedCard).toBeVisible();
+  await expect(
+    page.locator('.coming li', {
+      hasText: `Snoozed to ${careDay(day(1))} · originally ${careDay(day(0))}`,
+    }),
+  ).toBeVisible();
 
   // ── the plant's journal tab shows the atomically created activity ────────
   await page.goto(`/plants/${plantId}`);
-  await page.getByRole('tab', { name: 'Journey' }).click();
+  await page.getByRole('tab', { name: 'Journal' }).click();
   await expect(page.locator('li.card', { hasText: 'Watered' }).first()).toBeVisible();
 
-  // ── and the dashboard's journey card shows the same line ──────────────────
+  // ── a setup step can be skipped for good ─────────────────────────────────
   await page.goto('/');
-  const journey = page
-    .locator('section.card')
-    .filter({ has: page.getByRole('heading', { name: 'Recent journey' }) });
-  await expect(journey.getByText('Watered').first()).toBeVisible();
+  const setup = await pick(page, 'Tell Canopy where your garden is');
+  await setup.getByRole('button', { name: 'Skip this' }).click();
+  await page.reload();
+  await expect(page.getByRole('heading', { level: 1, name: 'Your garden today' })).toBeVisible();
+  await expect(page.getByText('Tell Canopy where your garden is')).toHaveCount(0);
+
+  await new AxeBuilder({ page }).analyze().then((r) => expect(r.violations).toEqual([]));
 });
 
 test('initial dashboard load stays within the composition budget', async ({ page }) => {

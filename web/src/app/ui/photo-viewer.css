@@ -26,13 +26,13 @@
   flex: 1;
 }
 .viewer-heading strong {
-  font-size: 14px;
+  font-size: var(--fs-small);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 .viewer-heading span {
-  font-size: 12px;
+  font-size: var(--fs-caption);
   color: #b6c2b9;
 }
 .viewer-button {
@@ -43,11 +43,11 @@
   min-width: 44px;
   padding: 8px 14px;
   border: 1px solid #536158;
-  border-radius: 12px;
+  border-radius: var(--radius-card);
   color: #f4f7f3;
   background: #25332b;
   font: inherit;
-  font-size: 13px;
+  font-size: var(--fs-caption);
   text-decoration: none;
   cursor: pointer;
   flex-shrink: 0;
@@ -99,7 +99,7 @@
 .viewer-controls p {
   flex: 1;
   min-width: 0;
-  font-size: 12px;
+  font-size: var(--fs-caption);
   color: #d2dcd5;
   margin: 0;
   overflow-wrap: anywhere;
@@ -112,7 +112,7 @@
 }
 .viewer-strip button {
   border: 2px solid transparent;
-  border-radius: 6px;
+  border-radius: var(--radius-field);
   padding: 0;
   flex: 0 0 48px;
   height: 48px;
@@ -136,6 +136,6 @@
     padding-inline: 10px;
   }
   .viewer-heading strong {
-    font-size: 12px;
+    font-size: var(--fs-caption);
   }
 }

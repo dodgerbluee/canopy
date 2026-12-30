@@ -1,0 +1,149 @@
+import { TestBed } from '@angular/core/testing';
+import { Router, provideRouter } from '@angular/router';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { AccountsClient } from '../../core/auth/accounts';
+import { instanceAdminGuard } from '../../core/auth/guard';
+import { SessionService } from '../../core/auth/session';
+import { MEMBER, OWNER, signInAs } from '../../core/auth/testing';
+import { AdminLogs } from './logs';
+import { AdminSignIn } from './sign-in';
+import { AdminUsers } from './users';
+
+const PROVIDER = {
+  displayName: 'Garden SSO',
+  issuer: 'https://auth.example.com',
+  clientId: 'canopy',
+  hasSecret: true,
+  enabled: true,
+  autoJoin: false,
+  revision: 3,
+  callbackUrl: 'https://garden.example.com/api/auth/oidc/callback',
+};
+
+describe('admin', () => {
+  const request = vi.fn();
+  beforeEach(() => {
+    request.mockReset();
+    vi.stubGlobal('matchMedia', () => ({
+      matches: false,
+      addEventListener: () => {},
+      addListener: () => {},
+    }));
+    TestBed.configureTestingModule({
+      providers: [provideRouter([]), { provide: AccountsClient, useValue: { request } }],
+    });
+  });
+  afterEach(() => vi.useRealTimers());
+  async function render<T>(type: new (...a: never[]) => T) {
+    const fixture = TestBed.createComponent<T>(type as never);
+    fixture.detectChanges();
+    await new Promise((done) => setTimeout(done));
+    fixture.detectChanges();
+    return {
+      fixture,
+      page: fixture.componentInstance,
+      root: fixture.nativeElement as HTMLElement,
+    };
+  }
+
+  it('is for instance admins; a garden admin gets their settings instead', () => {
+    const enter = () =>
+      TestBed.runInInjectionContext(() => instanceAdminGuard({} as never, {} as never));
+    signInAs(OWNER);
+    expect(enter()).toBe(true);
+    signInAs({ ...MEMBER, role: 'ADMIN' });
+    expect(TestBed.inject(Router).serializeUrl(enter() as never)).toBe('/settings');
+  });
+
+  it('lists users with their role, access and last sign-in', async () => {
+    signInAs(OWNER);
+    request.mockResolvedValue([OWNER, { ...MEMBER, disabled: true }]);
+    const { root } = await render(AdminUsers);
+    const rows = [...root.querySelectorAll('li')].map((l) => l.textContent!.replace(/\s+/g, ' '));
+    expect(rows[0]).toContain('Instance admin');
+    expect(rows[0]).toContain('Last signed in');
+    expect(rows[1]).toContain('Disabled');
+    expect(rows[1]).toContain('Has not signed in yet');
+  });
+
+  it('keeps a refused form for correcting, and clears the password once saved', async () => {
+    signInAs(OWNER);
+    request.mockResolvedValue([OWNER]);
+    const { page } = await render(AdminUsers);
+    page.edit(null);
+    Object.assign(page.draft, { username: 'sam', displayName: 'Sam', password: 'short' });
+    await page.save();
+    expect(page.formError()).toContain('at least 10');
+    page.draft.password = 'a-long-passphrase';
+    request.mockRejectedValueOnce(new Error('That username is taken.'));
+    await page.save();
+    expect(page.open()).toBe(true);
+    expect(page.draft.username).toBe('sam');
+    await page.save();
+    expect(request).toHaveBeenCalledWith(
+      'users',
+      'POST',
+      expect.objectContaining({ username: 'sam', instanceAdmin: false }),
+    );
+    expect(page.open()).toBe(false);
+    expect(page.draft.password).toBe('');
+  });
+
+  it('leaves Admin when you give up your own access', async () => {
+    signInAs(OWNER);
+    request.mockResolvedValue([OWNER]);
+    const { page } = await render(AdminUsers);
+    const go = vi.spyOn(TestBed.inject(Router), 'navigateByUrl').mockResolvedValue(true);
+    vi.spyOn(TestBed.inject(SessionService), 'refresh').mockImplementation(async () => {
+      signInAs({ ...OWNER, instanceAdmin: false });
+      return 'authed';
+    });
+    page.edit(OWNER);
+    page.draft.instanceAdmin = false;
+    await page.save();
+    expect(go).toHaveBeenCalledWith('/settings');
+  });
+
+  it('never shows or keeps the client secret', async () => {
+    signInAs(OWNER);
+    request.mockResolvedValue(PROVIDER);
+    const { fixture, page, root } = await render(AdminSignIn);
+    expect(root.textContent).toContain('Saved, encrypted');
+    expect(root.textContent).toContain(PROVIDER.callbackUrl);
+    page.edit();
+    page.draft.clientSecret = 'private-secret';
+    await page.save();
+    fixture.detectChanges();
+    expect(page.draft.clientSecret).toBe('');
+    expect(page.open()).toBe(false);
+    expect(JSON.stringify(page.settings())).not.toContain('private-secret');
+  });
+
+  it('offers to add a provider when none is saved', async () => {
+    signInAs(OWNER);
+    request.mockResolvedValue({ ...PROVIDER, issuer: '', revision: 0 });
+    const { root } = await render(AdminSignIn);
+    expect(root.textContent).toContain('Add provider');
+    expect(root.textContent).not.toContain('Garden SSO');
+  });
+
+  it('follows the log, stops while paused, and filters by level', async () => {
+    vi.useFakeTimers();
+    signInAs(OWNER);
+    request.mockResolvedValue({
+      entries: [{ time: '2026-12-01T00:00:00Z', level: 'ERROR', message: 'boom', detail: 'why' }],
+    });
+    const fixture = TestBed.createComponent(AdminLogs);
+    fixture.detectChanges();
+    await vi.advanceTimersByTimeAsync(4100);
+    fixture.detectChanges();
+    expect((fixture.nativeElement as HTMLElement).textContent).toContain('boom');
+    expect(request).toHaveBeenCalledTimes(2);
+    fixture.componentInstance.live.set(false);
+    await vi.advanceTimersByTimeAsync(9000);
+    expect(request).toHaveBeenCalledTimes(2);
+    fixture.componentInstance.show('ERROR');
+    expect(request).toHaveBeenLastCalledWith('logs?level=ERROR');
+    fixture.destroy();
+  });
+});

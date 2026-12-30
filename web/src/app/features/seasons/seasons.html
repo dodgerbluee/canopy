@@ -1,31 +1,17 @@
 <div class="seasons-page">
-  <div class="seasons-heading">
+  <plan-nav />
+  <div class="page-head">
     <div>
-      <p class="kicker">THE RHYTHM OF YOUR GARDEN</p>
-      <h1>A year of growing<span>.</span></h1>
-      <p class="intro">Every plant. Every season. A little perspective.</p>
+      <h1>Your garden’s year</h1>
+      <p class="purpose">When each plant blooms, needs work and is ready to harvest.</p>
     </div>
-    <div class="heading-actions">
+    @if (garden()?.settings?.enabled) {
       <garden-knowledge-settings
-        #settingsPanel
         [settings]="garden()?.settings ?? null"
         (saved)="settingsSaved()"
-      /><button
-        type="button"
-        class="btn btn-primary"
-        [disabled]="!!chatUnavailable()"
-        [attr.aria-describedby]="chatUnavailable() ? 'chat-why' : null"
-        (click)="chatOpen.set(true)"
-      >
-        <ui-icon name="sparkles" [size]="17" />Ask your garden
-      </button>
-    </div>
+      />
+    }
   </div>
-  @if (chatUnavailable(); as why) {
-    <p id="chat-why" class="chat-why caption">
-      {{ why }} <a routerLink="/settings" fragment="ai">AI settings</a>
-    </p>
-  }
 
   @if (error()) {
     <div class="seasons-error" role="alert">
@@ -36,194 +22,196 @@
   @if (loading() && !garden()) {
     <p class="seasons-empty" role="status">Gathering your garden…</p>
   } @else if (garden(); as g) {
-    <div class="year-overview">
-      <div class="year-selector">
-        <button
-          type="button"
-          class="icon-button"
-          aria-label="Previous year"
-          [disabled]="year() <= 1900"
-          (click)="moveYear(-1)"
-        >
-          <ui-icon name="back" [size]="18" />
-        </button>
-        <h2>{{ year() }}</h2>
-        <button
-          type="button"
-          class="icon-button"
-          aria-label="Next year"
-          [disabled]="year() >= 2200"
-          (click)="moveYear(1)"
-        >
-          <ui-icon name="arrow" [size]="18" />
-        </button>
-      </div>
-      <p>
-        <strong>{{ g.plants.length }}</strong> {{ g.plants.length === 1 ? 'plant' : 'plants'
-        }}<span>·</span><strong>{{ ready() }}</strong> with guidance<span>·</span
-        >{{ activityCount() }} recorded
-        {{ activityCount() === 1 ? 'moment' : 'moments' }}
-      </p>
-      <button
-        type="button"
-        class="btn research-button"
-        [disabled]="refreshing() || !g.settings.enabled"
-        (click)="refresh()"
-      >
-        <ui-icon name="book" [size]="16" />{{ refreshing() ? 'Queuing…' : 'Refresh guidance' }}
-      </button>
-    </div>
+    <assistant-note [prompts]="prompts">
+      <h2>{{ verdict() }}</h2>
+    </assistant-note>
     @if (!g.settings.enabled) {
       <div class="knowledge-setup">
-        <ui-icon name="location" [size]="25" />
-        <div>
-          <h3>Give your garden a sense of place.</h3>
-          <p>
-            Choose its country and region, then enable regional guidance. New plants will be
-            researched automatically.
-          </p>
-        </div>
-        <button type="button" class="btn" (click)="settingsPanel.edit()">Set up your garden</button>
+        <p>Choose a country and region. Canopy then looks up each plant’s seasons for you.</p>
+        <garden-knowledge-settings [settings]="g.settings" (saved)="settingsSaved()" />
       </div>
     }
-    <div class="season-filters">
-      <label class="season-search"
-        ><ui-icon name="search" [size]="16" /><input
-          type="search"
-          aria-label="Find a plant in the year view"
-          placeholder="Find a plant…"
-          [ngModel]="search()"
-          (ngModelChange)="search.set($event)"
-      /></label>
-      <div class="season-legend" aria-label="Visible seasonal guidance">
-        @for (kind of kinds; track kind.kind) {
-          <button
-            type="button"
-            [class]="'legend-item kind-' + kind.kind"
-            [class.is-muted]="!selectedKinds().has(kind.kind)"
-            [attr.aria-pressed]="selectedKinds().has(kind.kind)"
-            (click)="toggle(kind.kind)"
-          >
-            <ui-icon [name]="kind.icon" [size]="15" />{{ kind.label }}
-          </button>
-        }
-      </div>
-    </div>
-    <p class="season-explanation">
-      Bands show typical windows from regional sources, not confirmed events or a forecast for
-      {{ year() }}. Season wording is shown as an approximate window; early/mid/late qualifiers
-      narrow it. Click a band for its source and conditions.
-    </p>
     @if (refreshError()) {
       <p class="seasons-error" role="alert">{{ refreshError() }}</p>
     }
-    <year-plantings [year]="year()" />
-    <garden-year-overview
-      [plants]="overviewPlants()"
-      [visibleKinds]="selectedKinds()"
-      [year]="year()"
-      [timezone]="g.settings.timezone"
-      (inspect)="openFact($event.plant, $event.fact)"
-    />
-    <div
-      class="season-scroll"
-      tabindex="0"
-      role="region"
-      aria-label="Scrollable annual plant timelines"
-    >
-      <div class="season-board">
-        <div class="season-axis">
-          <span>YOUR PLANTS</span>
-          <div>
-            @for (month of months; track month) {
-              <span>{{ month }}</span>
-            }
-          </div>
+    @if (g.settings.enabled) {
+      <garden-year-overview
+        [plants]="overviewPlants()"
+        [visibleKinds]="selectedKinds()"
+        [year]="year()"
+        [timezone]="g.settings.timezone"
+        (inspect)="openFact($event.plant, $event.fact)"
+      />
+    }
+    @if (g.settings.enabled) {
+      <div class="board-tools">
+        <div>
+          <h2>Plant by plant</h2>
+          <p class="caption">
+            {{ g.plants.length }} {{ g.plants.length === 1 ? 'plant' : 'plants' }},
+            {{ ready() }} with guidance, {{ activityCount() }} recorded
+            {{ activityCount() === 1 ? 'moment' : 'moments' }} in {{ year() }}. Tap a bar for its
+            source and conditions.
+          </p>
         </div>
-        @for (row of rows(); track row.plant.plantId) {
-          <article class="season-row">
-            <div class="season-plant">
-              <button type="button" class="plant-identity" (click)="openFact(row.plant, null)">
-                <span class="season-avatar">
-                  @if (row.plant.photoAssetId && !brokenImages().has(row.plant.plantId)) {
-                    <img
-                      [src]="'/api/media/' + row.plant.photoAssetId + '/medium'"
-                      alt=""
-                      (error)="imageFailed(row.plant.plantId)"
-                    />
-                  } @else {
-                    <ui-icon name="leaf" [size]="23" />
-                  }</span
-                ><span
-                  ><strong>{{ row.plant.name }}</strong
-                  ><small>{{ row.plant.cultivar || row.plant.category.toLowerCase() }}</small></span
-                >
-              </button>
-              <p class="plant-records">{{ recordSummary(row.plant.plantId) }}</p>
-              <button class="guidance-count" type="button" (click)="openFact(row.plant, null)">
-                @if (row.plant.state === 'READY') {
-                  {{ row.plant.facts.length }} guidance notes
-                } @else {
-                  {{ stateLabels[row.plant.state] }}
-                }
-                @if (row.untimed) {
-                  · {{ row.untimed }} without fixed dates
-                }
-              </button>
+        <div class="year-selector">
+          <button
+            type="button"
+            class="icon-button"
+            aria-label="Previous year"
+            [disabled]="year() <= 1900"
+            (click)="moveYear(-1)"
+          >
+            <ui-icon name="back" [size]="18" />
+          </button>
+          <strong>{{ year() }}</strong>
+          <button
+            type="button"
+            class="icon-button"
+            aria-label="Next year"
+            [disabled]="year() >= 2200"
+            (click)="moveYear(1)"
+          >
+            <ui-icon name="arrow" [size]="18" />
+          </button>
+        </div>
+      </div>
+      <div class="board-filters">
+        <label class="season-search"
+          ><ui-icon name="search" [size]="16" /><input
+            type="search"
+            aria-label="Find a plant in the year view"
+            placeholder="Find a plant…"
+            [ngModel]="search()"
+            (ngModelChange)="search.set($event)"
+        /></label>
+        <div class="season-legend" aria-label="Visible seasonal guidance">
+          @for (kind of kinds; track kind.kind) {
+            <button
+              type="button"
+              [class]="'legend-item kind-' + kind.kind"
+              [class.is-muted]="!selectedKinds().has(kind.kind)"
+              [attr.aria-pressed]="selectedKinds().has(kind.kind)"
+              (click)="toggle(kind.kind)"
+            >
+              <ui-icon [name]="kind.icon" [size]="15" />{{ kind.label }}
+            </button>
+          }
+        </div>
+        <button
+          type="button"
+          class="btn"
+          [disabled]="refreshing() || !g.settings.enabled"
+          (click)="refresh()"
+        >
+          {{ refreshing() ? 'Queuing…' : 'Refresh guidance' }}
+        </button>
+      </div>
+      <div
+        class="season-scroll"
+        tabindex="0"
+        role="region"
+        aria-label="Scrollable annual plant timelines"
+      >
+        <div class="season-board">
+          <div class="season-axis">
+            <span></span>
+            <div>
+              @for (month of months; track month) {
+                <span>{{ month }}</span>
+              }
             </div>
-            <div class="season-track" [style.height.px]="row.lanes * 34 + 24">
-              <div class="track-grid" aria-hidden="true">
-                @for (month of months; track month) {
-                  <span></span>
+          </div>
+          @for (row of rows(); track row.plant.plantId) {
+            <article class="season-row">
+              <div class="season-plant">
+                <button type="button" class="plant-identity" (click)="openFact(row.plant, null)">
+                  <span class="season-avatar">
+                    @if (row.plant.photoAssetId && !brokenImages().has(row.plant.plantId)) {
+                      <img
+                        [src]="'/api/media/' + row.plant.photoAssetId + '/medium'"
+                        alt=""
+                        (error)="imageFailed(row.plant.plantId)"
+                      />
+                    } @else {
+                      <ui-icon name="leaf" [size]="23" />
+                    }</span
+                  ><span
+                    ><strong>{{ row.plant.name }}</strong
+                    ><small>{{
+                      row.plant.cultivar || row.plant.category.toLowerCase()
+                    }}</small></span
+                  >
+                </button>
+                <p class="plant-records">{{ recordSummary(row.plant.plantId) }}</p>
+                <button class="guidance-count" type="button" (click)="openFact(row.plant, null)">
+                  @if (row.plant.state === 'READY') {
+                    {{ row.plant.facts.length }} guidance notes
+                  } @else {
+                    {{ stateLabels[row.plant.state] }}
+                  }
+                  @if (row.untimed) {
+                    · {{ row.untimed }} without fixed dates
+                  }
+                </button>
+              </div>
+              <div class="season-track" [style.height.px]="row.lanes * 34 + 24">
+                <div class="track-grid" aria-hidden="true">
+                  @for (month of months; track month) {
+                    <span></span>
+                  }
+                </div>
+                @for (segment of row.segments; track segment.fact.id + ':' + segment.start) {
+                  <button
+                    type="button"
+                    [class]="'season-band kind-' + segment.fact.kind"
+                    [class.season-estimate]="segment.fact.timingBasis === 'SEASON'"
+                    [style.left.%]="((segment.start - 1) / 12) * 100"
+                    [style.width.%]="((segment.end - segment.start + 1) / 12) * 100"
+                    [style.top.px]="12 + segment.lane * 34"
+                    (focus)="focusBand($event)"
+                    [attr.title]="segment.fact.label + ' · ' + timing(segment.fact)"
+                    (click)="openFact(row.plant, segment.fact)"
+                  >
+                    <ui-icon [name]="icon(segment.fact.kind)" [size]="15" /><span>{{
+                      segment.fact.label
+                    }}</span
+                    ><span class="sr-only">
+                      — {{ row.plant.name }}, {{ timing(segment.fact) }}</span
+                    >
+                  </button>
+                }
+                @if (!row.segments.length) {
+                  <button class="empty-track" type="button" (click)="openFact(row.plant, null)">
+                    <ui-icon
+                      [name]="row.plant.state === 'PROCESSING' ? 'clock' : 'leaf'"
+                      [size]="16"
+                    /><span>{{
+                      row.plant.state === 'READY'
+                        ? 'No fixed seasonal windows with these filters. View the guidance notes.'
+                        : row.plant.message
+                    }}</span>
+                  </button>
                 }
               </div>
-              @for (segment of row.segments; track segment.fact.id + ':' + segment.start) {
-                <button
-                  type="button"
-                  [class]="'season-band kind-' + segment.fact.kind"
-                  [class.season-estimate]="segment.fact.timingBasis === 'SEASON'"
-                  [style.left.%]="((segment.start - 1) / 12) * 100"
-                  [style.width.%]="((segment.end - segment.start + 1) / 12) * 100"
-                  [style.top.px]="12 + segment.lane * 34"
-                  (focus)="focusBand($event)"
-                  [attr.title]="segment.fact.label + ' · ' + timing(segment.fact)"
-                  (click)="openFact(row.plant, segment.fact)"
-                >
-                  <ui-icon [name]="icon(segment.fact.kind)" [size]="15" /><span>{{
-                    segment.fact.label
-                  }}</span
-                  ><span class="sr-only"> — {{ row.plant.name }}, {{ timing(segment.fact) }}</span>
-                </button>
-              }
-              @if (!row.segments.length) {
-                <button class="empty-track" type="button" (click)="openFact(row.plant, null)">
-                  <ui-icon
-                    [name]="row.plant.state === 'PROCESSING' ? 'clock' : 'leaf'"
-                    [size]="16"
-                  /><span>{{
-                    row.plant.state === 'READY'
-                      ? 'No fixed seasonal windows with these filters. View the guidance notes.'
-                      : row.plant.message
-                  }}</span>
-                </button>
-              }
-            </div>
-          </article>
-        } @empty {
-          <p class="seasons-empty">
-            {{
-              g.plants.length
-                ? 'No plants match your search.'
-                : 'Your plants will appear here as you add them.'
-            }}
-          </p>
-        }
+            </article>
+          } @empty {
+            <p class="seasons-empty">
+              {{
+                g.plants.length
+                  ? 'No plants match your search.'
+                  : 'Your plants will appear here as you add them.'
+              }}
+            </p>
+          }
+        </div>
       </div>
-    </div>
-    <p class="season-foot">
-      AI-extracted guidance · Source links and regional scope on every note · Your recorded work
-      remains in the <a routerLink="/calendar">monthly calendar</a>.
-    </p>
+      <p class="season-foot">
+        Typical windows from regional sources, not a forecast. What you actually did is in the
+        <a routerLink="/calendar">calendar</a>.
+      </p>
+    }
+    <year-plantings [year]="year()" />
   }
 </div>
 <ui-entry-dialog
@@ -238,7 +226,7 @@
   @if (selectedPlant(); as plant) {
     <div class="guidance-detail">
       @if (refreshError()) {
-        <p class="form-error" role="alert">{{ refreshError() }}</p>
+        <p class="field-error" role="alert">{{ refreshError() }}</p>
       }
       <div class="guidance-state">
         <span class="badge">{{ plant.state.toLowerCase().replace('_', ' ') }}</span>
@@ -299,4 +287,3 @@
     </div>
   }
 </ui-entry-dialog>
-<garden-chat-dialog #chatDialog [open]="chatOpen()" (dismissed)="chatOpen.set(false)" />

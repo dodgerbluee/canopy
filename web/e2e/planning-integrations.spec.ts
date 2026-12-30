@@ -70,7 +70,7 @@ test('Garden year overlay is optional and does not count plans as owned plants',
   page,
 }) => {
   await page.goto('/year');
-  await expect(page.getByRole('heading', { name: /A year of growing/ })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Your garden’s year' })).toBeVisible();
   const toggle = page.getByLabel('Include planned plantings');
   await expect(toggle).not.toBeChecked();
   const year = new Date().getFullYear();
@@ -80,7 +80,7 @@ test('Garden year overlay is optional and does not count plans as owned plants',
   await expect(
     page.locator('.planned-year-row').filter({ hasText: 'Another fig tree' }),
   ).toBeVisible();
-  await expect(page.locator('.year-overview')).toContainText('0 plants');
+  await expect(page.locator('.season-row')).toHaveCount(0);
   expect(
     (await new AxeBuilder({ page }).include('year-plantings').analyze()).violations.map(
       (v) => v.id,

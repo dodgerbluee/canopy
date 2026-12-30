@@ -13,6 +13,7 @@ import { RouterLink } from '@angular/router';
 import { RecordRainDocument, VoidRainDocument, type PlantFieldsFragment } from '@canopy/contracts';
 import { GraphQLClient } from '../../core/graphql/client';
 import { SessionService } from '../../core/auth/session';
+import { PlanNav } from '../plan/plan-nav';
 import { UiIcon, type UiIconName } from '../../ui/icon';
 import { UiEntryDialog } from '../../ui/entry-dialog';
 import { UiToasts } from '../../ui/toast';
@@ -33,7 +34,7 @@ import {
 @Component({
   selector: 'app-calendar',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [FormsModule, RouterLink, UiIcon, UiEntryDialog],
+  imports: [FormsModule, RouterLink, UiIcon, UiEntryDialog, PlanNav],
   templateUrl: './calendar.html',
   styleUrls: [
     './calendar.css',

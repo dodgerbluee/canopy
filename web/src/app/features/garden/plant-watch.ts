@@ -14,7 +14,7 @@ import { PhotoChecksDocument, type WaterNeed } from '@canopy/contracts';
 import { GraphQLClient } from '../../core/graphql/client';
 import { resultData } from '../calendar/calendar-data';
 import { UiIcon } from '../../ui/icon';
-import { GardenChatDialog } from '../assistant/garden-chat';
+import { GardenAssistant } from '../assistant/garden-assistant';
 import type { ChatPhoto } from '../assistant/garden-conversation';
 import { FreshPhotos } from '../capture/fresh-photos';
 import { GardenTimePipe } from './garden-time';
@@ -33,7 +33,7 @@ import {
 /** One plant's watering outlook, its probes and its latest photo check. */
 @Component({
   selector: 'plant-watch',
-  imports: [FormsModule, GardenChatDialog, GardenTimePipe, PhotoFinding, SoilCard, UiIcon],
+  imports: [FormsModule, GardenTimePipe, PhotoFinding, SoilCard, UiIcon],
   providers: [GardenWatchStore],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrls: ['./watch.css', './plant-watch.css'],
@@ -64,7 +64,7 @@ import {
             }}
           </button>
         }
-        <button type="button" class="btn" (click)="chatOpen.set(true)">
+        <button type="button" class="btn" (click)="assistant.ask()">
           <ui-icon name="sparkles" [size]="16" /> Ask about this plant
         </button>
         <details class="needs" (toggle)="open($event, o)">
@@ -105,19 +105,12 @@ import {
             </button>
           </form>
           @if (problem()) {
-            <p role="alert" class="form-error">{{ problem() }}</p>
+            <p role="alert" class="field-error">{{ problem() }}</p>
           } @else if (saved()) {
             <p role="status">Saved. The outlook above now uses it.</p>
           }
         </details>
       </section>
-      <garden-chat-dialog
-        [open]="chatOpen()"
-        [about]="o.plantName"
-        [photo]="photo()"
-        [photoProblem]="store.watch()?.settings?.photoUnavailableReason ?? null"
-        (dismissed)="chatOpen.set(false)"
-      />
     }
     @if (sensors().length || checks().length || waiting()) {
       <div class="plant-evidence">
@@ -160,7 +153,7 @@ import {
 export class PlantWatch {
   readonly plantId = input.required<string>();
   readonly photo = input<ChatPhoto | null>(null);
-  protected readonly chatOpen = signal(false);
+  protected readonly assistant = inject(GardenAssistant);
   protected readonly store = inject(GardenWatchStore);
   private readonly gql = inject(GraphQLClient);
   protected readonly labels = WATER;
@@ -198,7 +191,23 @@ export class PlantWatch {
   });
   constructor() {
     const abort = new AbortController();
-    inject(DestroyRef).onDestroy(() => abort.abort());
+    let told = '';
+    inject(DestroyRef).onDestroy(() => {
+      abort.abort();
+      this.assistant.leave(told);
+    });
+    // While this plant is on screen, a question to the assistant is about it.
+    effect(() => {
+      const o = this.outlook();
+      if (!o) return;
+      told = o.plantId;
+      this.assistant.subject.set({
+        plantId: o.plantId,
+        plantName: o.plantName,
+        photo: this.photo(),
+        photoProblem: this.store.watch()?.settings.photoUnavailableReason ?? null,
+      });
+    });
     effect(() => {
       this.fresh.photos().length; // read now, and again as soon as a photo arrives
       untracked(() => void this.store.load());
@@ -214,6 +223,10 @@ export class PlantWatch {
       shown();
       untracked(() => void this.loadHistory(plantId, abort.signal));
     });
+  }
+  /** Something was logged elsewhere on the page. */
+  refresh(): void {
+    void this.store.load();
   }
   private async loadHistory(plantId: string, abort: AbortSignal): Promise<void> {
     try {

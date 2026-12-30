@@ -5,6 +5,7 @@ import (
 	"crypto/rand"
 	"crypto/subtle"
 	"errors"
+	"fmt"
 	"net"
 	"net/http"
 	"net/url"
@@ -19,6 +20,9 @@ import (
 )
 
 var ErrOIDC = errors.New("sign-in could not be verified; try again or use your password")
+
+// ErrNeedsPassword stops an instance admin from closing their only way in.
+var ErrNeedsPassword = fmt.Errorf("%w: set yourself a password first, or you could not sign in again", ErrInput)
 var ErrNotLinked = errors.New("this SSO identity is not linked; sign in with your password and connect it in Settings")
 
 type OIDCSettings struct {
@@ -92,6 +96,10 @@ func (s *OIDC) Save(ctx context.Context, owner, actor pgtype.UUID, in OIDCInput)
 	if in.Enabled && !validOIDCURL(s.PublicURL) {
 		return OIDCSettings{}, errors.New("configure CANOPY_PUBLIC_URL with HTTPS before enabling SSO")
 	}
+	me, err := s.Users.ByID(ctx, owner, actor)
+	if err != nil {
+		return OIDCSettings{}, err
+	}
 	tx, err := s.Users.Pool.Begin(ctx)
 	if err != nil {
 		return OIDCSettings{}, err
@@ -101,7 +109,7 @@ func (s *OIDC) Save(ctx context.Context, owner, actor pgtype.UUID, in OIDCInput)
 		return OIDCSettings{}, err
 	}
 	var admin bool
-	if err = tx.QueryRow(ctx, "SELECT EXISTS(SELECT 1 FROM auth_users WHERE id=$1 AND owner_id=$2 AND role='ADMIN' AND NOT disabled)", actor, owner).Scan(&admin); err != nil {
+	if err = tx.QueryRow(ctx, "SELECT EXISTS(SELECT 1 FROM auth_users WHERE id=$1 AND owner_id=$2 AND instance_admin AND NOT disabled)", actor, owner).Scan(&admin); err != nil {
 		return OIDCSettings{}, err
 	}
 	if !admin {
@@ -116,6 +124,9 @@ func (s *OIDC) Save(ctx context.Context, owner, actor pgtype.UUID, in OIDCInput)
 	}
 	if revision != in.Revision {
 		return OIDCSettings{}, ErrConflict
+	}
+	if !me.HasPassword && (!in.Enabled || in.Issuer != oldIssuer) {
+		return OIDCSettings{}, ErrNeedsPassword
 	}
 	if in.ClientSecret != "" {
 		secret, err = s.box.seal(in.ClientSecret, uuidString(owner))
@@ -176,6 +187,19 @@ func (s *OIDC) Test(ctx context.Context, owner pgtype.UUID) error {
 	return err
 }
 func (s *OIDC) Start(ctx context.Context, owner, user, session pgtype.UUID) (authURL, state, browser string, err error) {
+	return s.start(ctx, owner, user, session, pgtype.UUID{})
+}
+
+// StartInvite signs in someone new. Their invite is used up only once the
+// provider has confirmed who they are.
+func (s *OIDC) StartInvite(ctx context.Context, token string) (authURL, state, browser string, err error) {
+	id, owner, err := s.Users.invite(ctx, token)
+	if err != nil {
+		return "", "", "", err
+	}
+	return s.start(ctx, owner, pgtype.UUID{}, pgtype.UUID{}, id)
+}
+func (s *OIDC) start(ctx context.Context, owner, user, session, invite pgtype.UUID) (authURL, state, browser string, err error) {
 	ctx, cancel := context.WithTimeout(ctx, 20*time.Second)
 	defer cancel()
 	if !validOIDCURL(s.PublicURL) {
@@ -210,7 +234,7 @@ func (s *OIDC) Start(ctx context.Context, owner, user, session pgtype.UUID) (aut
 	if err != nil {
 		return
 	}
-	_, err = s.Users.Pool.Exec(ctx, `INSERT INTO oidc_attempts(state_hash,browser_hash,owner_id,user_id,session_id,nonce,verifier,revision,expires_at) VALUES($1,$2,$3,$4,$5,$6,$7,$8,now()+interval '5 minutes')`, HashToken(state), HashToken(browser), owner, user, session, nonce, verifier, cfg.Revision)
+	_, err = s.Users.Pool.Exec(ctx, `INSERT INTO oidc_attempts(state_hash,browser_hash,owner_id,user_id,session_id,nonce,verifier,revision,invite_id,expires_at) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,now()+interval '5 minutes')`, HashToken(state), HashToken(browser), owner, user, session, nonce, verifier, cfg.Revision, invite)
 	if err != nil {
 		return
 	}
@@ -223,10 +247,10 @@ func (s *OIDC) Finish(ctx context.Context, state, browser, code string) (User, I
 	if state == "" || browser == "" || len(state) > 128 || len(browser) > 128 || len(code) > 8192 {
 		return User{}, IssuedSession{}, false, ErrOIDC
 	}
-	var owner, user, session pgtype.UUID
+	var owner, user, session, invite pgtype.UUID
 	var nonce, verifier string
 	var revision int
-	err := s.Users.Pool.QueryRow(ctx, `DELETE FROM oidc_attempts WHERE state_hash=$1 AND browser_hash=$2 AND expires_at>now() RETURNING owner_id,user_id,session_id,nonce,verifier,revision`, HashToken(state), HashToken(browser)).Scan(&owner, &user, &session, &nonce, &verifier, &revision)
+	err := s.Users.Pool.QueryRow(ctx, `DELETE FROM oidc_attempts WHERE state_hash=$1 AND browser_hash=$2 AND expires_at>now() RETURNING owner_id,user_id,session_id,nonce,verifier,revision,invite_id`, HashToken(state), HashToken(browser)).Scan(&owner, &user, &session, &nonce, &verifier, &revision, &invite)
 	if err != nil {
 		return User{}, IssuedSession{}, false, ErrOIDC
 	}
@@ -294,19 +318,39 @@ func (s *OIDC) Finish(ctx context.Context, state, browser, code string) (User, I
 			if err = tx.QueryRow(ctx, "SELECT EXISTS(SELECT 1 FROM oidc_identities WHERE issuer=$1 AND subject=$2)", cfg.Issuer, verified.Subject).Scan(&bound); err != nil {
 				return User{}, IssuedSession{}, false, err
 			}
-			if bound || !cfg.AutoJoin {
+			role := "MEMBER"
+			switch {
+			case bound:
+				return User{}, IssuedSession{}, false, ErrNotLinked
+			case invite.Valid:
+				if role, err = claimInvite(ctx, tx, invite); err != nil {
+					return User{}, IssuedSession{}, false, err
+				}
+			case !cfg.AutoJoin:
 				return User{}, IssuedSession{}, false, ErrNotLinked
 			}
 			user = platform.UUIDv4{}.New()
 			var claims struct {
-				Name string `json:"name"`
+				Name     string `json:"name"`
+				Username string `json:"preferred_username"`
 			}
 			_ = verified.Claims(&claims)
 			name := strings.TrimSpace(claims.Name)
 			if name == "" || len(name) > 160 {
 				name = "Garden member"
 			}
-			_, err = tx.Exec(ctx, "INSERT INTO auth_users(id,owner_id,username,display_name,role) VALUES($1,$2,$3,$4,'MEMBER')", user, owner, "sso-"+strings.ReplaceAll(uuidString(user), "-", ""), name)
+			// Their usual username when it is valid and free, so people can recognize them.
+			username := strings.ToLower(strings.TrimSpace(claims.Username))
+			taken := !usernamePattern.MatchString(username)
+			if !taken {
+				if err = tx.QueryRow(ctx, "SELECT EXISTS(SELECT 1 FROM auth_users WHERE username=$1)", username).Scan(&taken); err != nil {
+					return User{}, IssuedSession{}, false, err
+				}
+			}
+			if taken {
+				username = "sso-" + strings.ReplaceAll(uuidString(user), "-", "")
+			}
+			_, err = tx.Exec(ctx, "INSERT INTO auth_users(id,owner_id,username,display_name,role) VALUES($1,$2,$3,$4,$5)", user, owner, username, name, role)
 			if err != nil {
 				return User{}, IssuedSession{}, false, err
 			}
@@ -319,15 +363,29 @@ func (s *OIDC) Finish(ctx context.Context, state, browser, code string) (User, I
 	if err = tx.Commit(ctx); err != nil {
 		return User{}, IssuedSession{}, false, err
 	}
-	u, err := s.Users.ByID(ctx, owner, user)
-	if err != nil {
-		return User{}, IssuedSession{}, false, err
-	}
 	if linking {
-		return u, IssuedSession{}, true, nil
+		u, err := s.Users.ByID(ctx, owner, user)
+		return u, IssuedSession{}, err == nil, err
 	}
-	sess, err := s.Users.Sessions.NewForUser(ctx, owner, user)
+	u, sess, err := s.Users.SignIn(ctx, owner, user)
 	return u, sess, false, err
+}
+
+// Delete forgets the provider. People keep their accounts and their link, so
+// adding the same provider again lets them back in.
+func (s *OIDC) Delete(ctx context.Context, owner, actor pgtype.UUID) error {
+	u, err := s.Users.ByID(ctx, owner, actor)
+	if err != nil {
+		return err
+	}
+	if !u.InstanceAdmin || u.Disabled {
+		return ErrAccess
+	}
+	if !u.HasPassword {
+		return ErrNeedsPassword
+	}
+	_, err = s.Users.Pool.Exec(ctx, "DELETE FROM oidc_connections WHERE owner_id=$1", owner)
+	return err
 }
 func (s *OIDC) Unlink(ctx context.Context, owner, user pgtype.UUID) error {
 	u, err := s.Users.ByID(ctx, owner, user)
@@ -335,7 +393,7 @@ func (s *OIDC) Unlink(ctx context.Context, owner, user pgtype.UUID) error {
 		return err
 	}
 	if !u.HasPassword {
-		return errors.New("ask an administrator to set a local password before disconnecting SSO")
+		return errors.New("ask an instance admin to set you a password before disconnecting")
 	}
 	_, err = s.Users.Pool.Exec(ctx, "DELETE FROM oidc_identities WHERE user_id=$1", user)
 	return err

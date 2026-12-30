@@ -1,4 +1,5 @@
 import { NgTemplateOutlet } from '@angular/common';
+import { unanswered } from '../../core/graphql/unanswered';
 import { requestId } from '../../core/request-id';
 import {
   ChangeDetectionStrategy,
@@ -74,6 +75,8 @@ const FILTERS: { value: JournalEntryType | null; label: string }[] = [
 export class JournalTimeline implements OnInit, OnDestroy {
   /** Plant-scoped when set; null = whole-workspace timeline. */
   readonly plantId = input<string | null>(null);
+  /** Names for the rows of a journal that spans plants. */
+  readonly plantNames = input<ReadonlyMap<string, string>>(new Map());
 
   private readonly gql = inject(GraphQLClient);
   private readonly toasts = inject(UiToasts);
@@ -242,7 +245,7 @@ export class JournalTimeline implements OnInit, OnDestroy {
    * is gone rather than duplicated. */
   protected entryTitle(): string {
     const e = this.editing();
-    if (!e) return 'Add a moment';
+    if (!e) return 'Add entry';
     return e.__typename === 'MeasurementEntry' ? 'Edit measurement' : 'Edit activity';
   }
 
@@ -468,6 +471,11 @@ export class JournalTimeline implements OnInit, OnDestroy {
     }
     if (res.kind !== 'ok') {
       this.toasts.error('Could not reach the server. Nothing changed.');
+      return false;
+    }
+    const silent = unanswered(res, field);
+    if (silent) {
+      this.toasts.error(silent);
       return false;
     }
     const payload = res.data?.[field];

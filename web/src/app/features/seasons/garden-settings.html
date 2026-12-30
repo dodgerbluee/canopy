@@ -2,7 +2,7 @@
   <ui-icon name="location" [size]="16" />{{ loading() ? 'Loading…' : 'Garden location' }}
 </button>
 @if (error() && !open()) {
-  <p class="form-error" role="alert">{{ error() }}</p>
+  <p class="field-error" role="alert">{{ error() }}</p>
 }
 <ui-entry-dialog
   #entry
@@ -13,7 +13,7 @@
   [busy]="busy()"
   (dismissed)="open.set(false)"
 >
-  <form class="garden-form" (ngSubmit)="save()">
+  <form class="form" (ngSubmit)="save()">
     <div class="place-search">
       <label for="garden-search"
         >City or postal code<input
@@ -43,7 +43,7 @@
     @if (places().length) {
       <div class="place-results" aria-label="Matching garden locations">
         @for (p of places(); track $index) {
-          <button type="button" [disabled]="busy()" (click)="select(p)">
+          <button type="button" class="row-button" [disabled]="busy()" (click)="select(p)">
             <ui-icon name="location" [size]="16" /><span
               >{{ p.name }}<small>{{ p.region }} · {{ p.country }} · {{ p.timezone }}</small></span
             >
@@ -51,7 +51,7 @@
         }
       </div>
     }
-    <div class="garden-fields">
+    <div class="form-row">
       <label for="garden-place"
         >Garden location<input
           id="garden-place"
@@ -94,7 +94,7 @@
           (ngModelChange)="timezone.set($event)"
           [disabled]="busy()" /></label
       ><label for="garden-zone"
-        >Hardiness zone <span class="optional">optional</span
+        ><span>Hardiness zone <span class="optional">optional</span></span
         ><input
           id="garden-zone"
           name="zone"
@@ -133,7 +133,7 @@
     }
     <fieldset class="coordinates">
       <legend>Approximate coordinates <span class="optional">optional</span></legend>
-      <div class="garden-fields">
+      <div class="form-row">
         <label for="garden-latitude"
           >Latitude<input
             id="garden-latitude"
@@ -163,7 +163,7 @@
         stop those checks. Rain is recorded only after you confirm it.
       </p>
     </fieldset>
-    <label class="knowledge-opt-in"
+    <label class="check"
       ><input
         type="checkbox"
         name="enabled"
@@ -178,7 +178,7 @@
       ></label
     >
     @if (error()) {
-      <p class="form-error" role="alert">{{ error() }}</p>
+      <p class="field-error" role="alert">{{ error() }}</p>
     }
     <div class="form-actions">
       <button class="btn" type="button" [disabled]="busy()" (click)="entry.requestClose()">

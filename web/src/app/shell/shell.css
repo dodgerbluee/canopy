@@ -138,9 +138,14 @@
     display: flex;
     background: var(--nav-surface);
   }
+  /* The mark's drawing starts 2px in, and the avatar sits 8px inside its
+     button. Both move out, so the bar's edges match the page's. */
   .topbar .brand {
-    margin: 0;
+    margin: 0 0 0 -2px;
     padding: 0;
+  }
+  .top-tools account-menu {
+    margin-right: -8px;
   }
   .top-tools {
     display: flex;

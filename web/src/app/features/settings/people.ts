@@ -127,7 +127,7 @@ export class PeopleSettings {
       };
     const to = c.role === 'ADMIN' ? 'an admin' : 'a user';
     return {
-      title: `Make ${c.person.displayName} ${to}?`,
+      title: `Make ${c.person.username} ${to}?`,
       detail:
         (c.role === 'ADMIN'
           ? 'They can invite and remove people and change AI, soil sensors and agents.'
@@ -146,7 +146,7 @@ export class PeopleSettings {
         await this.api.request('garden/people/' + p.id, 'PUT', { role });
         if (p.id === this.me()?.id) await this.session.refresh();
       },
-      `${p.displayName} is now ${role === 'ADMIN' ? 'an admin' : 'a user'}.`,
+      `${p.username} is now ${role === 'ADMIN' ? 'an admin' : 'a user'}.`,
       () => this.changing.set(null),
     );
   }
@@ -154,7 +154,7 @@ export class PeopleSettings {
     const p = this.removing()!;
     return this.change(
       () => this.api.request('garden/people/' + p.id, 'DELETE'),
-      `${p.displayName} was removed.`,
+      `${p.username} was removed.`,
       () => this.removing.set(null),
     );
   }

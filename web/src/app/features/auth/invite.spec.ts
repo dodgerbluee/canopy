@@ -41,12 +41,12 @@ describe('InvitePage', () => {
     const { page, root } = await render();
     expect(root.textContent).toContain('Robin invited you to help with Back garden');
     expect(root.textContent).toContain('Continue with Garden SSO');
-    page.draft = { displayName: 'Sam', username: ' Sam ', password: 'a-long-passphrase' };
+    page.draft = { username: ' Sam ', password: 'a-long-passphrase' };
     vi.spyOn(TestBed.inject(SessionService), 'refresh').mockResolvedValue('authed');
     const go = vi.spyOn(TestBed.inject(Router), 'navigateByUrl').mockResolvedValue(true);
     await page.join();
     expect(request).toHaveBeenCalledWith('invite/accept', 'POST', {
-      displayName: 'Sam',
+      displayName: 'sam',
       username: 'sam',
       password: 'a-long-passphrase',
       token: 'tok',
@@ -64,7 +64,7 @@ describe('InvitePage', () => {
   it('does not spend the invite on someone already signed in', async () => {
     signInAs(MEMBER);
     const { root } = await render();
-    expect(root.textContent).toContain('You are signed in as Helper');
+    expect(root.textContent).toContain('You are signed in as helper');
     expect(root.querySelector('form')).toBeNull();
     expect(request.mock.calls.map((c) => c[0]).sort()).toEqual(['invite', 'options']);
   });

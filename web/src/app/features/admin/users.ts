@@ -138,12 +138,9 @@ export class AdminUsers {
     const user = this.editing();
     this.formError.set('');
     this.draft.username = this.draft.username.trim().toLowerCase();
-    if (
-      !/^[a-z0-9][a-z0-9_.-]{1,63}$/.test(this.draft.username) ||
-      !this.draft.displayName.trim()
-    ) {
+    if (!/^[a-z0-9][a-z0-9_.-]{1,63}$/.test(this.draft.username)) {
       this.formError.set(
-        'Enter a name, and a username of 2 to 64 letters, numbers, dots, dashes or underscores.',
+        'Enter a username of 2 to 64 letters, numbers, dots, dashes or underscores.',
       );
       return;
     }
@@ -158,6 +155,8 @@ export class AdminUsers {
       return;
     }
     if (!confirming) this.draft.currentPassword = '';
+    // Only usernames are shown. The server still wants a name.
+    this.draft.displayName ||= this.draft.username;
     this.busy.set(true);
     try {
       await this.api.request(
@@ -203,7 +202,7 @@ export class AdminUsers {
     try {
       await this.api.request('users/' + user.id, 'DELETE');
       this.deleting.set(null);
-      this.toasts.ok(`${user.displayName} was deleted.`);
+      this.toasts.ok(`${user.username} was deleted.`);
       await this.load();
       afterNextRender(() => refocus(this.heading()?.nativeElement), { injector: this.injector });
     } catch (e) {

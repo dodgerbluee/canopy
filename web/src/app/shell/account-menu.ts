@@ -21,11 +21,8 @@ import { UiTheme } from '../ui/theme';
       <span class="who-name">{{ name() }}</span>
       <ui-icon class="who-more" name="chevrons" [size]="16" />
     </span>
-    <p class="menu-label" role="presentation">
-      <strong>{{ name() }}</strong>
-      @if (user(); as u) {
-        <br />{{ u.username }}
-      }
+    <p class="menu-label" [class.is-shown-below]="side() === 'top'" role="presentation">
+      {{ name() }}
     </p>
     <button type="button" uiMenuItem (triggered)="toggleTheme()">
       <ui-icon [name]="dark() ? 'sun' : 'moon'" [size]="18" />{{ dark() ? 'Light' : 'Dark' }} mode
@@ -68,12 +65,17 @@ import { UiTheme } from '../ui/theme';
       text-overflow: ellipsis;
       white-space: nowrap;
     }
-    .menu-label strong {
-      color: var(--text-primary);
-      font-size: var(--fs-small);
-    }
     .menu-label {
       margin: 0;
+      color: var(--text-primary);
+      font-size: var(--fs-small);
+      font-weight: 700;
+    }
+    /* The full rail's button already says it. Elsewhere the button is only a picture. */
+    @media (min-width: 1200px) {
+      .is-shown-below {
+        display: none;
+      }
     }
     .version {
       color: var(--text-muted);
@@ -87,7 +89,7 @@ export class AccountMenu {
   private readonly theme = inject(UiTheme);
   readonly side = input<'bottom' | 'top'>('top');
   protected readonly user = computed(() => this.session.info()?.user);
-  protected readonly name = computed(() => this.user()?.displayName || 'Your account');
+  protected readonly name = computed(() => this.user()?.username || 'Your account');
   protected readonly version = computed(() => this.session.info()?.version);
   protected readonly dark = computed(() => this.theme.theme() === 'dark');
 

@@ -134,9 +134,9 @@ export class AccountSettings {
   saveProfile(): Promise<void> {
     return this.run(async () => {
       const username = this.profile.username.trim().toLowerCase();
-      if (!this.profile.displayName.trim() || !/^[a-z0-9][a-z0-9_.-]{1,63}$/.test(username))
+      if (!/^[a-z0-9][a-z0-9_.-]{1,63}$/.test(username))
         throw new Error(
-          'Enter a name, and a username of 2 to 64 letters, numbers, dots, dashes or underscores.',
+          'Enter a username of 2 to 64 letters, numbers, dots, dashes or underscores.',
         );
       if (this.needsPassword() && !this.profile.currentPassword)
         throw new Error('Enter your current password to change your username or email.');

@@ -53,6 +53,21 @@ type OIDC struct {
 	Client    *http.Client
 }
 
+// maxProviderAnswer is far more than provider details or keys ever need.
+const maxProviderAnswer = 1 << 20
+
+// cappedTransport fails a read past the cap, so no address an admin types in can
+// fill the server's memory.
+type cappedTransport struct{ next http.RoundTripper }
+
+func (t cappedTransport) RoundTrip(r *http.Request) (*http.Response, error) {
+	res, err := t.next.RoundTrip(r)
+	if err == nil {
+		res.Body = http.MaxBytesReader(nil, res.Body, maxProviderAnswer)
+	}
+	return res, err
+}
+
 func NewOIDC(users *Users, keyPath, publicURL string) (*OIDC, error) {
 	publicURL = strings.TrimSuffix(publicURL, "/")
 	u, err := url.Parse(publicURL)
@@ -63,7 +78,7 @@ func NewOIDC(users *Users, keyPath, publicURL string) (*OIDC, error) {
 	if err != nil {
 		return nil, err
 	}
-	return &OIDC{Users: users, PublicURL: publicURL, box: box, Client: &http.Client{Timeout: 15 * time.Second, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}}, nil
+	return &OIDC{Users: users, PublicURL: publicURL, box: box, Client: &http.Client{Transport: cappedTransport{http.DefaultTransport}, Timeout: 15 * time.Second, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}}, nil
 }
 
 // Local HTTP deployments can keep using passwords. OIDC itself requires a secure
@@ -222,6 +237,8 @@ func discoveryProblem(err error) string {
 		return "The provider did not answer in time. Check that Canopy’s server can reach it."
 	case errors.Is(err, syscall.ECONNREFUSED):
 		return "The connection was refused. Check the port and that the provider is running."
+	case strings.Contains(text, "body too large"):
+		return "That address answered with far more than provider details. Check the issuer address."
 	case strings.Contains(text, "issuer did not match"), strings.Contains(text, "issuer URL provided to client"):
 		return "The provider calls itself by another issuer address. Copy it exactly, including any slash at the end."
 	case strings.HasPrefix(text, "404"):

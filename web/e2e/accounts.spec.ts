@@ -64,8 +64,12 @@ test('setup → invite → roles → admin → what a user may not do', async ({
   // ── which release this is, linked to its notes ───────────────────────────
   await menu(page).click();
   const version = page.getByRole('menuitem').last();
-  await expect(version).toHaveText(/^Version (dev|\d+\.\d+\.\d+.*)$/);
+  await expect(version).toHaveAccessibleName(/^Version (dev|\d+\.\d+\.\d+.*), release notes$/);
   await expect(version).toHaveAttribute('href', /\/dodgerbluee\/canopy\/releases$/);
+  await page.keyboard.press('End');
+  await expect(version).toBeFocused();
+  await page.keyboard.press('ArrowUp');
+  await expect(page.getByRole('menuitem', { name: 'Canopy on GitHub' })).toBeFocused();
   await page.keyboard.press('Escape');
 
   // ── everything recorded here can be taken away ───────────────────────────

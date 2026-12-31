@@ -1,8 +1,17 @@
 # AIW01 — Garden watch: soil sensors, weather, photo checks and briefs
 
-Status: commit `0783f54` is on `main`. Everything in the next two sections is uncommitted. Not ACCEPTED.
+Status: everything below is on `main` once this commit is pushed. Not ACCEPTED.
 
-## Settings, admin, people and one set of controls (2026-12-30, uncommitted)
+## Weather pictures and rounds first (2026-12-30)
+
+Cloud cover and weather code from Open-Meteo (migration 29), an icon per day, the next rain on the weather card, and Rounds in the middle of the phone bar. Rounds leaves watering to working soil sensors.
+
+- `go test ./... -p 2 -count=1` with PostgreSQL 17: passed. Angular unit tests in one run: 646 passed.
+- `make test-e2e`: 18 passed. `make test-visual`: 69 passed. `accounts` browser suite, `make lint` and the boundary check: passed.
+- axe on Today, Rounds and Garden, two widths, light and dark: no violations.
+- Not run: the browser specs `rain`, `planning` and `planning-integrations`.
+
+## Settings, admin, people and one set of controls (2026-12-30)
 
 Adds instance admins, invites, avatars, Admin (users, sign-in, logs), the account menu and shared buttons, tabs, forms and rows on every page. Migration 28.
 
@@ -16,7 +25,7 @@ Adds instance admins, invites, avatars, Admin (users, sign-in, logs), the accoun
 - Single sign-on was tested against a simulated provider only.
 - Not run: `make gen-check` (needs a commit), GitHub CI, and the browser specs `rain`, `planning` and `planning-integrations`, which need separate deployments.
 
-## Guided redesign (2026-12-29, uncommitted, web and docs only)
+## Guided redesign (2026-12-29, web and docs only)
 
 - Angular unit tests in three shards: 583 passed (134 + 290 + 159), run one after another. Two parallel runs before it had timeouts in form and planning specs, which passed here unchanged (`web-unit.log`).
 - `make test-e2e`: 18 of 18 passed in one run (`e2e-full.log`).

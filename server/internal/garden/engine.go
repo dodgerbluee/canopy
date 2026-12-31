@@ -52,6 +52,7 @@ type Day struct {
 	Date                       string
 	High, Low, Rain, ET0, Wind *float64
 	RainChance                 *int
+	Sky                        string     // see skyOf; empty when unknown
 	Hourly                     []*float64 // local hours 0 to 23, or empty
 }
 type Reading struct {

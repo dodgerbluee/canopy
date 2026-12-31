@@ -10,7 +10,7 @@ fragment WatchSettingsFields on WatchSettings {
 query GardenWatch {
  gardenWatch {
   today timezone area season seasonNote weatherState weatherFetchedAt waterBalanceMm
-  days { day forecast highC lowC rainMm rainChance et0Mm windKmh }
+  days { day forecast highC lowC rainMm rainChance et0Mm windKmh sky }
   signals { key kind severity title detail day plantIds sensorId }
   watering { plantId plantName state reason sensorId nextCheck waterNeed waterNeedChoice frostTender frostTenderChoice settingsRevision }
   sensors { ...SoilSensorFields }

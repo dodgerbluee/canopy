@@ -45,9 +45,36 @@ export function signalIcon(kind: string): UiIconName {
   if (kind.startsWith('SOIL') || kind === 'DEMAND' || kind === 'DRY_SPELL') return 'drop';
   if (kind === 'PHOTO') return 'camera';
   if (kind === 'HEAT') return 'sun';
-  if (kind === 'FROST') return 'shield';
-  if (kind === 'HEAVY_RAIN' || kind === 'WIND') return 'rain';
+  if (kind === 'FROST') return 'snow';
+  if (kind === 'WIND') return 'wind';
+  if (kind === 'HEAVY_RAIN') return 'rain';
   return 'clock';
+}
+const SKY: Record<string, { icon: UiIconName; label: string; tone: string }> = {
+  CLEAR: { icon: 'sun', label: 'Sunny', tone: 'sun' },
+  PARTLY_CLOUDY: { icon: 'cloud-sun', label: 'Partly cloudy', tone: 'sun' },
+  CLOUDY: { icon: 'cloud', label: 'Cloudy', tone: 'cloud' },
+  RAIN: { icon: 'rain', label: 'Rain', tone: 'rain' },
+  SNOW: { icon: 'snow', label: 'Snow', tone: 'cold' },
+  STORM: { icon: 'storm', label: 'Storms', tone: 'rain' },
+};
+/** A picture and a word for one day. A sky nobody reported gets neither. */
+export function skyOf(d: WatchDay): { icon: UiIconName; label: string; tone: string } {
+  return SKY[d.sky ?? ''] ?? { icon: 'thermometer', label: '', tone: 'cloud' };
+}
+/** Cold enough at night for a gardener to notice: near this garden's frost line. */
+export function coldNight(d: WatchDay, frostC: number): string {
+  if (d.lowC == null || d.lowC > frostC + 2) return '';
+  return d.lowC <= frostC ? 'Frost risk' : 'Cold night';
+}
+/** The next day with rain worth planning around, today included. */
+export function nextRain(w: Watch): WatchDay | null {
+  return w.days.find((d) => d.day >= w.today && (d.rainMm ?? 0) >= 1) ?? null;
+}
+export function dayName(day: string, today: string): string {
+  return day === today
+    ? 'Today'
+    : new Date(`${day}T00:00:00`).toLocaleDateString('en-US', { weekday: 'long' });
 }
 export function temp(c: number | null | undefined, units: Units): string {
   if (c == null) return '–';

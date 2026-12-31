@@ -3,7 +3,9 @@ import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { PlantsDocument, RecordActivityDocument } from '@canopy/contracts';
+import { GardenWatchDocument, PlantsDocument, RecordActivityDocument } from '@canopy/contracts';
+import { sensor, watch } from '../garden/watch-fixture';
+import type { Sensor } from '../garden/watch-data';
 import { SessionService } from '../../core/auth/session';
 import { GraphQLClient } from '../../core/graphql/client';
 import { UiTheme } from '../../ui/theme';
@@ -38,7 +40,9 @@ describe('Garden rounds routes', () => {
     finalize: ReturnType<typeof vi.fn>;
     waitTerminal: ReturnType<typeof vi.fn>;
   };
+  let probes: Sensor[];
   beforeEach(() => {
+    probes = [];
     historyFailure = false;
     session = {
       state: signal('authed'),
@@ -52,7 +56,12 @@ describe('Garden rounds routes', () => {
           : {
               kind: 'ok',
               errors: [],
-              data: doc === PlantsDocument ? { plants: conn(plants) } : { journal: conn([]) },
+              data:
+                doc === PlantsDocument
+                  ? { plants: conn(plants) }
+                  : doc === GardenWatchDocument
+                    ? { gardenWatch: watch({ sensors: probes }) }
+                    : { journal: conn([]) },
             },
       ),
       mutate: vi.fn(async (doc: unknown) => ({
@@ -126,6 +135,18 @@ describe('Garden rounds routes', () => {
     expect(root().querySelector('h1')?.textContent).toBe('Lime');
     expect(button('Back to rounds')).toBeTruthy();
     expect(gql.mutate).not.toHaveBeenCalled();
+  });
+  it('leaves watering to working soil sensors, and to you without one', async () => {
+    probes = [sensor()];
+    await render();
+    expect(button('Take photo')).toBeTruthy();
+    expect(button('Mark watered')).toBeUndefined();
+    expect(root().textContent).not.toContain('No watering logged');
+  });
+  it('offers watering when the only sensor is silent', async () => {
+    probes = [sensor({ state: 'OFFLINE' })];
+    await render();
+    expect(button('Mark watered')).toBeTruthy();
   });
   it('supports direct plant links and gives them a Back route to the grid', async () => {
     await render('/rounds/lime');

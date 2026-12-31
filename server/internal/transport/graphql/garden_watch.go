@@ -137,7 +137,12 @@ func gardenWatchOut(v garden.View) *gql.GardenWatch {
 	}
 	for _, d := range v.Days {
 		if day := optionalDate(d.Date); day != nil {
-			out.Days = append(out.Days, &gql.WatchDay{Day: *day, Forecast: d.Date >= v.Today, HighC: d.High, LowC: d.Low, RainMm: d.Rain, RainChance: d.RainChance, Et0Mm: d.ET0, WindKmh: d.Wind})
+			var sky *gql.WatchSky
+			if d.Sky != "" {
+				v := gql.WatchSky(d.Sky)
+				sky = &v
+			}
+			out.Days = append(out.Days, &gql.WatchDay{Day: *day, Sky: sky, Forecast: d.Date >= v.Today, HighC: d.High, LowC: d.Low, RainMm: d.Rain, RainChance: d.RainChance, Et0Mm: d.ET0, WindKmh: d.Wind})
 		}
 	}
 	for _, s := range v.Signals {

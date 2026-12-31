@@ -184,15 +184,20 @@ func (s *Service) refreshWeather(ctx context.Context, ws dbgen.Workspace, now ti
 				return err
 			}
 			p := dbgen.SaveWeatherDayParams{WorkspaceID: ws.ID, Day: date(t), Latitude: *ws.Latitude, Longitude: *ws.Longitude, HighC: numeric(d.HighC, 2), LowC: numeric(d.LowC, 2), HourlyC: hours(d.HourlyC), RainMm: numeric(d.RainMm, 2), Et0Mm: numeric(d.Et0Mm, 2), WindKmh: numeric(d.WindKmh, 2), FetchedAt: stamp(now)}
-			if d.RainChance != nil {
-				p.RainChance = pgtype.Int2{Int16: int16(*d.RainChance), Valid: true}
-			}
+			p.RainChance, p.CloudPct, p.WmoCode = small(d.RainChance), small(d.CloudPct), small(d.Code)
 			if err := q.SaveWeatherDay(ctx, p); err != nil {
 				return err
 			}
 		}
 		return nil
 	})
+}
+
+func small(v *int) pgtype.Int2 {
+	if v == nil {
+		return pgtype.Int2{}
+	}
+	return pgtype.Int2{Int16: int16(*v), Valid: true}
 }
 
 func hours(v []*float64) []byte {

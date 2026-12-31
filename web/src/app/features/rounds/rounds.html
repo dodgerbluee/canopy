@@ -11,7 +11,7 @@
       </button>
     } @else {
       <div>
-        <h1>Photo round</h1>
+        <h1>Rounds</h1>
         <p class="purpose">
           Photograph every plant in one walk. New photos are checked when photo checks are on.
         </p>
@@ -89,9 +89,9 @@
         /></a>
       </div>
       <div class="today-status" aria-live="polite">
-        @if (watered()) {
+        @if (canWater() && watered()) {
           <span class="confirmed"><ui-icon name="check" [size]="14" />Watering logged today</span>
-        } @else if (historyKnown()) {
+        } @else if (canWater() && historyKnown()) {
           <span><ui-icon name="drop" [size]="14" />No watering logged today</span>
         }
         @if (historyKnown()) {
@@ -105,7 +105,7 @@
           }}</span>
         }
       </div>
-      <div class="round-actions">
+      <div class="round-actions" [class.is-single]="!canWater()">
         <button
           type="button"
           class="round-action photo-action"
@@ -114,16 +114,18 @@
         >
           <ui-icon name="camera" [size]="26" /><strong>{{ photoLabel() }}</strong>
         </button>
-        <button
-          type="button"
-          class="round-action water-action"
-          [disabled]="waterDisabled()"
-          (click)="water()"
-        >
-          <ui-icon [name]="watered() ? 'check' : 'drop'" [size]="26" /><strong>{{
-            waterLabel()
-          }}</strong>
-        </button>
+        @if (canWater()) {
+          <button
+            type="button"
+            class="round-action water-action"
+            [disabled]="waterDisabled()"
+            (click)="water()"
+          >
+            <ui-icon [name]="watered() ? 'check' : 'drop'" [size]="26" /><strong>{{
+              waterLabel()
+            }}</strong>
+          </button>
+        }
         <input
           #camera
           type="file"
@@ -150,7 +152,10 @@
     @if (historyError()) {
       <div class="round-notice">
         <p role="alert">
-          {{ historyError() }} Watering is paused until today’s entries can be checked.
+          {{ historyError() }}
+          @if (canWater()) {
+            Watering is paused until today’s entries can be checked.
+          }
         </p>
         <button type="button" class="btn" (click)="refreshHistory()">Retry history</button>
       </div>

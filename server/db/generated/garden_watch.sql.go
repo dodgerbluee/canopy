@@ -664,7 +664,7 @@ func (q *Queries) GardenAIAttempts(ctx context.Context, arg GardenAIAttemptsPara
 }
 
 const gardenWeatherDays = `-- name: GardenWeatherDays :many
-SELECT d.workspace_id, d.day, d.latitude, d.longitude, d.high_c, d.low_c, d.rain_mm, d.rain_chance, d.et0_mm, d.wind_kmh, d.fetched_at, d.hourly_c FROM garden_weather_days d JOIN workspace w ON w.id=d.workspace_id
+SELECT d.workspace_id, d.day, d.latitude, d.longitude, d.high_c, d.low_c, d.rain_mm, d.rain_chance, d.et0_mm, d.wind_kmh, d.fetched_at, d.hourly_c, d.cloud_pct, d.wmo_code FROM garden_weather_days d JOIN workspace w ON w.id=d.workspace_id
 WHERE d.workspace_id=$1 AND d.latitude=w.latitude AND d.longitude=w.longitude
 AND d.day BETWEEN $2::date AND $3::date ORDER BY d.day
 `
@@ -698,6 +698,8 @@ func (q *Queries) GardenWeatherDays(ctx context.Context, arg GardenWeatherDaysPa
 			&i.WindKmh,
 			&i.FetchedAt,
 			&i.HourlyC,
+			&i.CloudPct,
+			&i.WmoCode,
 		); err != nil {
 			return nil, err
 		}
@@ -1209,10 +1211,10 @@ func (q *Queries) SaveWatchSettings(ctx context.Context, arg SaveWatchSettingsPa
 }
 
 const saveWeatherDay = `-- name: SaveWeatherDay :exec
-INSERT INTO garden_weather_days(workspace_id,day,latitude,longitude,high_c,low_c,rain_mm,rain_chance,et0_mm,wind_kmh,fetched_at,hourly_c)
-VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12)
+INSERT INTO garden_weather_days(workspace_id,day,latitude,longitude,high_c,low_c,rain_mm,rain_chance,et0_mm,wind_kmh,fetched_at,hourly_c,cloud_pct,wmo_code)
+VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14)
 ON CONFLICT(workspace_id,day) DO UPDATE SET latitude=EXCLUDED.latitude,longitude=EXCLUDED.longitude,high_c=EXCLUDED.high_c,low_c=EXCLUDED.low_c,
- rain_mm=EXCLUDED.rain_mm,rain_chance=EXCLUDED.rain_chance,et0_mm=EXCLUDED.et0_mm,wind_kmh=EXCLUDED.wind_kmh,fetched_at=EXCLUDED.fetched_at,hourly_c=EXCLUDED.hourly_c
+ rain_mm=EXCLUDED.rain_mm,rain_chance=EXCLUDED.rain_chance,et0_mm=EXCLUDED.et0_mm,wind_kmh=EXCLUDED.wind_kmh,fetched_at=EXCLUDED.fetched_at,hourly_c=EXCLUDED.hourly_c,cloud_pct=EXCLUDED.cloud_pct,wmo_code=EXCLUDED.wmo_code
 `
 
 type SaveWeatherDayParams struct {
@@ -1228,6 +1230,8 @@ type SaveWeatherDayParams struct {
 	WindKmh     *pgtype.Numeric
 	FetchedAt   pgtype.Timestamptz
 	HourlyC     []byte
+	CloudPct    pgtype.Int2
+	WmoCode     pgtype.Int2
 }
 
 func (q *Queries) SaveWeatherDay(ctx context.Context, arg SaveWeatherDayParams) error {
@@ -1244,6 +1248,8 @@ func (q *Queries) SaveWeatherDay(ctx context.Context, arg SaveWeatherDayParams) 
 		arg.WindKmh,
 		arg.FetchedAt,
 		arg.HourlyC,
+		arg.CloudPct,
+		arg.WmoCode,
 	)
 	return err
 }

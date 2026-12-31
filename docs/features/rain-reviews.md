@@ -1,10 +1,10 @@
 # Garden rain reviews
 
-Today shows a **Rain watch** panel. When recent weather estimates liquid rain
-near the garden, it asks **Did your garden get rain?** Choose **Yes, it rained**,
+The weather card on Today leads with the next expected rain. When recent weather
+estimates liquid rain near the garden, Today asks **Did your garden get rain?** Choose **Yes, it rained**,
 optionally enter your own amount in inches or millimeters, then save. Leave the
 amount blank if unknown. **No rain here** dismisses that day across devices.
-The Calendar's existing **Add rain** remains available for a missed local shower.
+**Add rain you saw** on the weather card opens the Calendar for a missed shower.
 
 Rain is area history between waterings. Confirming never creates watering
 activities, completes care tasks, or claims any plant received enough water.

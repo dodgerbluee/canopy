@@ -29,6 +29,12 @@ export type UiIconName =
   | 'back'
   | 'rain'
   | 'drop'
+  | 'cloud'
+  | 'cloud-sun'
+  | 'storm'
+  | 'snow'
+  | 'wind'
+  | 'thermometer'
   | 'sparkles'
   | 'check'
   | 'location'
@@ -72,6 +78,13 @@ export const ICON_PATHS: Record<UiIconName, string> = {
   'arrow-up-right': 'M6 18 18 6M6 6h12v12',
   back: 'M20 12H4m6-6-6 6 6 6',
   rain: 'M7 14H6a4 4 0 0 1 0-8 6 6 0 0 1 11-1 4.5 4.5 0 0 1 1 9h-1M8 17l-1 4m6-4-1 4m6-4-1 4',
+  cloud: 'M7 19H6a4.5 4.5 0 0 1 0-9 6 6 0 0 1 11.3-1A5 5 0 0 1 17.5 19Z',
+  'cloud-sun':
+    'M10 21H8.5a3.5 3.5 0 0 1-.3-7 5 5 0 0 1 9.5-.8A4 4 0 0 1 18 21ZM5.2 11.2a4.5 4.5 0 1 1 8-4M9 1v1.2M2.2 7H1M4 2.3l.9.9M14 2.3l-.9.9',
+  storm: 'M7 14H6a4 4 0 0 1 0-8 6 6 0 0 1 11-1 4.5 4.5 0 0 1 1 9h-1M13 11l-3 5h4l-3 5',
+  snow: 'M12 2v20M3.3 7l17.4 10M20.7 7 3.3 17M9.5 3.5 12 6l2.5-2.5M9.5 20.5 12 18l2.5 2.5',
+  wind: 'M3 9h11a3 3 0 1 0-3-3M3 13h15a3 3 0 1 1-3 3M3 17h7',
+  thermometer: 'M14 14V5a2 2 0 1 0-4 0v9a4.5 4.5 0 1 0 4 0ZM12 9v8',
   drop: 'M12 2S4 10 4 15a8 8 0 0 0 16 0c0-5-8-13-8-13Z',
   sparkles: 'm12 3 2.4 6.6L21 12l-6.6 2.4L12 21l-2.4-6.6L3 12l6.6-2.4ZM20 2v4m-2-2h4',
   check: 'm5 12 4 4L19 6',

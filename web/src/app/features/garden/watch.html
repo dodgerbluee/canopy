@@ -217,6 +217,12 @@
           @for (d of w.days; track d.day) {
             <li [class.is-today]="d.day === w.today" [class.is-past]="!d.forecast">
               <span>{{ d.day === w.today ? 'Today' : (d.day | date: 'EEE d') }}</span>
+              <ui-icon
+                [name]="sky(d).icon"
+                [label]="sky(d).label"
+                [size]="22"
+                [attr.data-sky]="sky(d).tone"
+              />
               <strong class="num"
                 ><span class="visually-only">high </span
                 >{{ temp(d.highC, w.settings.units) }}</strong

@@ -18,7 +18,7 @@ import { UiTheme } from '../ui/theme';
 import { UiToastRegion } from '../ui/toast';
 import { AccountMenu } from './account-menu';
 
-type Section = 'today' | 'plants' | 'garden' | 'plan' | 'more' | 'settings';
+type Section = 'today' | 'plants' | 'rounds' | 'garden' | 'plan' | 'more' | 'settings';
 interface NavItem {
   path: string;
   label: string;
@@ -30,6 +30,7 @@ interface NavItem {
 const NAV: NavItem[] = [
   { path: '/', label: 'Today', icon: 'check', section: 'today' },
   { path: '/plants', label: 'Plants', icon: 'leaf', section: 'plants' },
+  { path: '/rounds', label: 'Rounds', icon: 'camera', section: 'rounds' },
   { path: '/watch', label: 'Garden', icon: 'sun', section: 'garden' },
   { path: '/year', label: 'Plan', icon: 'calendar', section: 'plan' },
 ];
@@ -41,6 +42,7 @@ const GROUPS: { label: string; items: Omit<NavItem, 'section'>[] }[] = [
       { path: '/', label: 'Today', icon: 'check' },
       { path: '/plants', label: 'Plants', icon: 'leaf' },
       { path: '/watch', label: 'Garden', icon: 'sun' },
+      { path: '/rounds', label: 'Rounds', icon: 'camera' },
     ],
   },
   {
@@ -56,7 +58,6 @@ const GROUPS: { label: string; items: Omit<NavItem, 'section'>[] }[] = [
     label: 'Look back',
     items: [
       { path: '/journal', label: 'Journal', icon: 'book' },
-      { path: '/rounds', label: 'Photo round', icon: 'camera' },
       { path: '/insights', label: 'AI reviews', icon: 'sparkles' },
       { path: '/purchases', label: 'Purchases', icon: 'receipt' },
       { path: '/inbox', label: 'Inbox', icon: 'inbox' },
@@ -71,6 +72,8 @@ export function sectionFor(url: string): Section {
       return 'today';
     case 'plants':
       return 'plants';
+    case 'rounds':
+      return 'rounds';
     case 'watch':
       return 'garden';
     case 'year':
@@ -89,7 +92,7 @@ export function sectionFor(url: string): Section {
 /**
  * Official UI01 shell: forest sidebar + warm canvas over the guarded routes,
  * each page naming itself. A wide rail names every page in three groups; the
- * narrow rail and phones show the four main places and a menu for the rest. The assistant belongs to
+ * narrow rail and phones show the five main places and a menu for the rest. The assistant belongs to
  * the shell, so it is one tap away on every page and keeps its conversation.
  */
 @Component({

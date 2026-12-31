@@ -9,9 +9,8 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
-import { DatePipe, DecimalPipe } from '@angular/common';
+import { DecimalPipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { RouterLink } from '@angular/router';
 import {
   DismissRainReviewDocument,
   RecordRainDocument,
@@ -30,7 +29,7 @@ type Proposal = Review['proposals'][number];
 @Component({
   selector: 'today-rain',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [DatePipe, DecimalPipe, FormsModule, RouterLink, UiEntryDialog, UiIcon],
+  imports: [DecimalPipe, FormsModule, UiEntryDialog, UiIcon],
   templateUrl: './rain-panel.html',
   styleUrl: './rain-panel.css',
 })

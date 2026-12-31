@@ -109,16 +109,8 @@ describe('RainPanel', () => {
     expect(mutate.mock.calls[0][1].clientMutationId).toBe(mutate.mock.calls[1][1].clientMutationId);
   });
 
-  it('explains unconfigured, waiting and stale weather without claiming a dry day', () => {
-    for (const [status, text] of [
-      ['NOT_CONFIGURED', 'Set your garden coordinates'],
-      ['WAITING', 'No weather check is available'],
-      ['STALE', 'Weather checks are behind'],
-    ] as const) {
-      const f = render({ ...pending, status, proposals: [] });
-      expect(f.nativeElement.textContent).toContain(text);
-      expect(f.nativeElement.textContent).not.toContain('No rain today');
-      f.destroy();
-    }
+  it('says nothing when there is nothing to ask', () => {
+    const f = render({ ...pending, proposals: [] });
+    expect(f.nativeElement.textContent.trim()).toBe('');
   });
 });

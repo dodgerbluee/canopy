@@ -133,7 +133,7 @@ export class MorePage {
         },
         {
           path: '/rounds',
-          label: 'Photo round',
+          label: 'Rounds',
           description: 'Photograph every plant in one walk.',
           icon: 'camera',
         },

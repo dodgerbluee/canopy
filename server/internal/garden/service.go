@@ -281,12 +281,34 @@ func (s *Service) input(ctx context.Context, ws dbgen.Workspace, st Settings, se
 	return in, nil
 }
 
+// skyOf names the day by what a gardener would remember of it. The provider's
+// code is the worst hour, so it only decides storms and snow.
+func skyOf(rain *float64, cloud, code pgtype.Int2) string {
+	c := code.Int16
+	switch {
+	case code.Valid && c >= 95:
+		return "STORM"
+	case code.Valid && (c >= 71 && c <= 77 || c == 85 || c == 86):
+		return "SNOW"
+	case rain != nil && *rain >= 0.5: // a trace is not a rainy day
+		return "RAIN"
+	case !cloud.Valid:
+		return ""
+	case cloud.Int16 < 30:
+		return "CLEAR"
+	case cloud.Int16 <= 70:
+		return "PARTLY_CLOUDY"
+	}
+	return "CLOUDY"
+}
+
 func dayOf(r dbgen.GardenWeatherDay) Day {
 	d := Day{Date: r.Day.Time.Format(time.DateOnly), High: number(r.HighC), Low: number(r.LowC), Rain: number(r.RainMm), ET0: number(r.Et0Mm), Wind: number(r.WindKmh)}
 	if r.RainChance.Valid {
 		c := int(r.RainChance.Int16)
 		d.RainChance = &c
 	}
+	d.Sky = skyOf(d.Rain, r.CloudPct, r.WmoCode)
 	if len(r.HourlyC) > 0 {
 		_ = json.Unmarshal(r.HourlyC, &d.Hourly) // absent hours fall back to the daily low
 	}

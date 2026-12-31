@@ -2147,6 +2147,8 @@ type GardenWeatherDay struct {
 	WindKmh     *pgtype.Numeric
 	FetchedAt   pgtype.Timestamptz
 	HourlyC     []byte
+	CloudPct    pgtype.Int2
+	WmoCode     pgtype.Int2
 }
 
 type JournalEntry struct {

@@ -99,10 +99,10 @@ WHERE s.workspace_id=$1 AND s.id=$2 AND r.bucket>=$3 GROUP BY 1 ORDER BY 1;
 DELETE FROM soil_readings WHERE bucket<$1;
 
 -- name: SaveWeatherDay :exec
-INSERT INTO garden_weather_days(workspace_id,day,latitude,longitude,high_c,low_c,rain_mm,rain_chance,et0_mm,wind_kmh,fetched_at,hourly_c)
-VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12)
+INSERT INTO garden_weather_days(workspace_id,day,latitude,longitude,high_c,low_c,rain_mm,rain_chance,et0_mm,wind_kmh,fetched_at,hourly_c,cloud_pct,wmo_code)
+VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14)
 ON CONFLICT(workspace_id,day) DO UPDATE SET latitude=EXCLUDED.latitude,longitude=EXCLUDED.longitude,high_c=EXCLUDED.high_c,low_c=EXCLUDED.low_c,
- rain_mm=EXCLUDED.rain_mm,rain_chance=EXCLUDED.rain_chance,et0_mm=EXCLUDED.et0_mm,wind_kmh=EXCLUDED.wind_kmh,fetched_at=EXCLUDED.fetched_at,hourly_c=EXCLUDED.hourly_c;
+ rain_mm=EXCLUDED.rain_mm,rain_chance=EXCLUDED.rain_chance,et0_mm=EXCLUDED.et0_mm,wind_kmh=EXCLUDED.wind_kmh,fetched_at=EXCLUDED.fetched_at,hourly_c=EXCLUDED.hourly_c,cloud_pct=EXCLUDED.cloud_pct,wmo_code=EXCLUDED.wmo_code;
 
 -- name: GardenWeatherDays :many
 -- A moved garden never reuses weather recorded for its previous location.

@@ -1,13 +1,21 @@
 <header class="page-head">
   <div>
     <h1>Your garden today</h1>
-    <p class="purpose">
-      {{ day() + 'T00:00' | date: 'EEEE, MMMM d' }}
-      @if (sky(); as line) {
-        · <a routerLink="/watch">{{ line }}</a>
-      }
-    </p>
+    <p class="purpose">{{ day() + 'T00:00' | date: 'EEEE, MMMM d' }}</p>
   </div>
+  @if (sky(); as s) {
+    <a class="now" routerLink="/watch" fragment="weather">
+      <ui-icon [name]="s.look.icon" [size]="32" [attr.data-sky]="s.look.tone" />
+      <span class="now-temp num"
+        ><strong><span class="visually-only">Today’s high </span>{{ s.high }}</strong>
+        <span><span class="visually-only">low </span>{{ s.low }}</span></span
+      >
+      <span class="now-text"
+        ><strong>{{ s.look.label || 'Today' }}</strong
+        ><small>{{ s.rain }}</small></span
+      >
+    </a>
+  }
 </header>
 
 <!-- Amounts, snoozes and AI ideas open in one shared dialog, which stays mounted
@@ -307,46 +315,7 @@
     </div>
 
     <aside class="know" aria-label="Good to know">
-      <section class="card" aria-labelledby="week-h">
-        <h2 id="week-h">This week’s weather</h2>
-        @if (week().length) {
-          <ol class="week">
-            @for (d of week(); track d.day) {
-              <li>
-                <span>{{ d.day === day() ? 'Today' : (d.day + 'T00:00' | date: 'EEEE') }}</span>
-                <span class="num wet">
-                  @if ((d.rainMm ?? 0) >= 0.2) {
-                    <ui-icon name="drop" [size]="14" />{{ rain(d.rainMm, units()) }}
-                  }
-                </span>
-                <span class="num"
-                  ><strong>{{ temp(d.highC, units()) }}</strong> / {{ temp(d.lowC, units()) }}</span
-                >
-              </li>
-            }
-          </ol>
-        } @else if (gw.watch()?.weatherState === 'NOT_CONFIGURED') {
-          <p class="caption">Set your garden’s location to see frost, heat and rain coming.</p>
-        } @else if (conditions(); as c) {
-          <p>
-            High {{ c.snapshot.highTempC ?? '–' }}°C, rain {{ c.snapshot.rainfallMm ?? '–' }} mm at
-            {{ c.locationName }}.
-          </p>
-          <p class="caption">
-            From the {{ c.snapshot.provider }} daily record,
-            {{ c.snapshot.fetchedAt | date: 'MMM d, HH:mm' }}. Not a live reading.
-          </p>
-        } @else {
-          <p class="caption">The forecast is not available yet.</p>
-        }
-        <a routerLink="/watch">Soil, weather and trends</a>
-      </section>
-
-      @if (data()?.rainReview; as review) {
-        @if (!review.proposals.length) {
-          <today-rain [review]="review" (changed)="reload()" />
-        }
-      }
+      <week-weather [watch]="gw.watch()" [rainStatus]="data()?.rainReview?.status ?? ''" />
 
       <section class="card" aria-labelledby="glance-h">
         <h2 id="glance-h">Your garden at a glance</h2>

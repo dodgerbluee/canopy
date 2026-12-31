@@ -33,6 +33,7 @@ import {
   wateredAfter,
   type Watch,
   type WatchDay,
+  skyOf,
 } from './watch-data';
 
 @Component({
@@ -48,6 +49,7 @@ export class GardenWatchPage {
   protected readonly severity = SEVERITY;
   protected readonly icon = signalIcon;
   protected readonly temp = temp;
+  protected readonly sky = skyOf;
   protected readonly rain = rain;
   protected readonly answered = answered;
   protected readonly watered = (w: Watch) => names(wateredAfter(w));

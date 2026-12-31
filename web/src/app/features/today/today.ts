@@ -34,8 +34,19 @@ import { conflictNote, type PayloadProblem } from '../collection/shared';
 import { UpcomingPlantings } from '../planning/upcoming-plantings';
 import { AssistantNote } from '../assistant/assistant-note';
 import { GardenAssistant, promptsFor } from '../assistant/garden-assistant';
+import { WeekWeather } from '../garden/week-weather';
 import { GardenWatchStore } from '../garden/garden-watch.store';
-import { calmText, checked, names, rain, temp, wateredAfter } from '../garden/watch-data';
+import {
+  calmText,
+  checked,
+  names,
+  rain,
+  temp,
+  wateredAfter,
+  skyOf,
+  nextRain,
+  dayName,
+} from '../garden/watch-data';
 import { buildJobs, type Job } from './jobs';
 import { RainPanel } from './rain-panel';
 import { InsightSuggestionCard } from '../insights/suggestion-card';
@@ -71,6 +82,7 @@ type DueItem = Overview['dueTasks']['items'][number];
     UiSkeleton,
     InsightSuggestionCard,
     RainPanel,
+    WeekWeather,
     AssistantNote,
     UpcomingPlantings,
   ],
@@ -167,15 +179,6 @@ export class TodayPage implements OnDestroy {
     return [...next.values()].slice(0, 3);
   });
 
-  /** Today and the six days after it. */
-  protected readonly week = computed(() => {
-    const w = this.gw.watch();
-    return w?.weatherState === 'READY' ? w.days.filter((d) => d.day >= w.today).slice(0, 7) : [];
-  });
-  protected readonly units = computed(() => this.gw.watch()?.settings.units ?? 'IMPERIAL');
-  protected readonly temp = temp;
-  protected readonly rain = rain;
-  protected readonly conditions = computed(() => this.data()?.conditions ?? null);
   protected readonly entries = computed(() => this.data()?.recentEntries.items ?? []);
   private readonly moreRows = signal(false);
   /** Counts of what was read; a plus says there is more. */
@@ -235,17 +238,21 @@ export class TodayPage implements OnDestroy {
   /** Today's weather in a few words. */
   protected readonly sky = computed(() => {
     const w = this.gw.watch();
-    if (!w || w.weatherState !== 'READY') return '';
-    const ahead = w.days.filter((d) => d.day >= w.today);
-    if (!ahead.length) return '';
+    if (w?.weatherState !== 'READY') return null;
+    const now = w.days.find((d) => d.day === w.today);
+    if (!now) return null;
     const u = w.settings.units;
-    const wet = ahead.find((d) => (d.rainMm ?? 0) >= 1);
-    const when = !wet
-      ? 'no rain in sight'
-      : wet.day === w.today
-        ? `rain today, ${rain(wet.rainMm, u)}`
-        : `rain ${new Date(`${wet.day}T00:00:00`).toLocaleDateString('en-US', { weekday: 'long' })}`;
-    return `${temp(ahead[0].highC, u)} / ${temp(ahead[0].lowC, u)}, ${when}`;
+    const wet = nextRain(w);
+    return {
+      look: skyOf(now),
+      high: temp(now.highC, u),
+      low: temp(now.lowC, u),
+      rain: !wet
+        ? 'No rain this week'
+        : wet.day === w.today
+          ? `Rain today, ${rain(wet.rainMm, u)}`
+          : `Rain ${dayName(wet.day, w.today)}`,
+    };
   });
 
   protected photoOf(job: Job): string | null {

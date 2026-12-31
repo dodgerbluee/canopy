@@ -38,6 +38,16 @@ import { UiTheme } from '../ui/theme';
     <button type="button" uiMenuItem (triggered)="signOut()">
       <ui-icon name="sign-out" [size]="18" />Sign out
     </button>
+    @if (version(); as v) {
+      <a
+        uiMenuItem
+        class="version"
+        href="https://github.com/dodgerbluee/canopy/releases"
+        target="_blank"
+        rel="noopener"
+        >Version {{ v }}</a
+      >
+    }
   </ui-menu>`,
   styles: `
     :host,
@@ -65,6 +75,10 @@ import { UiTheme } from '../ui/theme';
     .menu-label {
       margin: 0;
     }
+    .version {
+      color: var(--text-muted);
+      font-size: var(--fs-caption);
+    }
   `,
 })
 export class AccountMenu {
@@ -74,6 +88,7 @@ export class AccountMenu {
   readonly side = input<'bottom' | 'top'>('top');
   protected readonly user = computed(() => this.session.info()?.user);
   protected readonly name = computed(() => this.user()?.displayName || 'Your account');
+  protected readonly version = computed(() => this.session.info()?.version);
   protected readonly dark = computed(() => this.theme.theme() === 'dark');
 
   protected toggleTheme(): void {

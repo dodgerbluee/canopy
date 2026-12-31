@@ -10,7 +10,7 @@ ARG VERSION=dev
 RUN --mount=type=cache,target=/go/pkg/mod --mount=type=cache,target=/root/.cache/go-build \
     CGO_ENABLED=0 GOOS=$TARGETOS GOARCH=$TARGETARCH go build -trimpath -ldflags="-s -w -X canopy/server/internal/platform.version=$VERSION" -o /out/ ./cmd/api ./cmd/worker ./cmd/migrate ./cmd/admin ./cmd/canopy-mcp
 
-FROM --platform=$BUILDPLATFORM node:24 AS web-build
+FROM --platform=$BUILDPLATFORM node:26 AS web-build
 WORKDIR /src/contracts
 COPY contracts/package.json contracts/package-lock.json ./
 RUN --mount=type=cache,target=/root/.npm npm ci --no-audit --no-fund

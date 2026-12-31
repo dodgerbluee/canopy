@@ -949,6 +949,28 @@ a.menu-item {
     background: var(--surface-raised);
     color: var(--accent);
   }
+  /* The walk around the garden is what a phone is for: it leads, raised. */
+  .bottom-nav .nav-lead,
+  .bottom-nav .nav-lead:hover,
+  .bottom-nav .nav-lead[aria-current='page'] {
+    background: none;
+    color: var(--text-primary);
+  }
+  .bottom-nav .nav-lead ui-icon {
+    display: grid;
+    place-items: center;
+    width: 60px;
+    height: 60px;
+    margin: -34px 0 -2px;
+    border: 4px solid var(--surface-base);
+    border-radius: 50%;
+    background: var(--accent);
+    box-shadow: var(--shadow);
+    color: var(--accent-fg);
+  }
+  .bottom-nav .nav-lead[aria-current='page'] {
+    color: var(--accent);
+  }
   .toasts {
     bottom: calc(76px + env(safe-area-inset-bottom));
   }
@@ -1054,4 +1076,18 @@ a.menu-item {
 }
 .spread {
   justify-content: space-between;
+}
+
+/* ---------- weather pictures ---------- */
+[data-sky='sun'] {
+  color: var(--sky-sun);
+}
+[data-sky='cloud'] {
+  color: var(--sky-cloud);
+}
+[data-sky='rain'] {
+  color: var(--sky-rain);
+}
+[data-sky='cold'] {
+  color: var(--sky-cold);
 }

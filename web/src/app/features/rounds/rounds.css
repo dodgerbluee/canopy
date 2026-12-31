@@ -103,6 +103,15 @@
   gap: 12px;
   padding: 16px 20px 8px;
 }
+/* Without watering, the photo is the one thing to do here. */
+.round-actions.is-single {
+  grid-template-columns: minmax(0, 1fr);
+}
+.is-single .photo-action {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-fg);
+}
 .round-action {
   display: grid;
   justify-items: center;

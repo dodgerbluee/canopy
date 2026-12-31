@@ -43,6 +43,14 @@ interface Pair {
 }
 
 const pairs: Pair[] = [
+  { name: 'sun picture on base', fg: 'sky-sun', bg: 'surface-base', min: 3 },
+  { name: 'sun picture on canvas', fg: 'sky-sun', bg: 'surface-canvas', min: 3 },
+  { name: 'cloud picture on base', fg: 'sky-cloud', bg: 'surface-base', min: 3 },
+  { name: 'cloud picture on canvas', fg: 'sky-cloud', bg: 'surface-canvas', min: 3 },
+  { name: 'rain picture on base', fg: 'sky-rain', bg: 'surface-base', min: 3 },
+  { name: 'rain picture on canvas', fg: 'sky-rain', bg: 'surface-canvas', min: 3 },
+  { name: 'cold picture on base', fg: 'sky-cold', bg: 'surface-base', min: 3 },
+  { name: 'cold picture on canvas', fg: 'sky-cold', bg: 'surface-canvas', min: 3 },
   { name: 'primary text on canvas', fg: 'text-primary', bg: 'surface-canvas', min: 4.5 },
   { name: 'primary text on base', fg: 'text-primary', bg: 'surface-base', min: 4.5 },
   { name: 'primary text on raised', fg: 'text-primary', bg: 'surface-raised', min: 4.5 },

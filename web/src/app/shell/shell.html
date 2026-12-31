@@ -70,10 +70,13 @@
   @for (item of nav; track item.path) {
     <a
       class="nav-link"
+      [class.nav-lead]="item.section === 'rounds'"
       [routerLink]="item.path"
       [class.is-active]="section() === item.section"
       [attr.aria-current]="section() === item.section ? 'page' : null"
-      ><ui-icon [name]="item.icon" [size]="20" /><span>{{ item.label }}</span></a
+      ><ui-icon [name]="item.icon" [size]="item.section === 'rounds' ? 26 : 20" /><span>{{
+        item.label
+      }}</span></a
     >
   }
 </nav>

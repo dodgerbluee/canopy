@@ -36,7 +36,7 @@ import { JournalTimeline } from './journal-timeline';
         <div class="page-actions">
           <button class="btn" (click)="pickerOpen.set(true)">{{ selectedName() }}</button
           ><a class="btn" routerLink="/calendar">See dates</a
-          ><a class="btn" routerLink="/rounds">Photo rounds</a>
+          ><a class="btn" routerLink="/rounds">Rounds</a>
         </div>
       </header>
       @if (plantError()) {

@@ -16,7 +16,8 @@ import { Location } from '@angular/common';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { map } from 'rxjs';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import type { PlantFieldsFragment } from '@canopy/contracts';
+import { GardenWatchDocument, type PlantFieldsFragment } from '@canopy/contracts';
+import { checked } from '../garden/watch-data';
 import { GraphQLClient } from '../../core/graphql/client';
 import { UiIcon } from '../../ui/icon';
 import { UiTheme } from '../../ui/theme';
@@ -88,6 +89,19 @@ export class RoundPage implements OnInit, OnDestroy {
   protected readonly watered = computed(() =>
     this.plant() ? this.isWatered(this.plant()!.id) : false,
   );
+  /** Soil sensors notice watering by themselves. A garden without a working one
+   * still marks it here, and so does one whose sensors could not be read. */
+  private readonly soil = signal<'asking' | 'measured' | 'unmeasured'>('asking');
+  protected readonly canWater = computed(() => this.soil() === 'unmeasured');
+  private async loadSoil(): Promise<void> {
+    try {
+      const r = await this.gql.query(GardenWatchDocument, {}, this.abort.signal);
+      const w = r.kind === 'ok' ? r.data?.gardenWatch : null;
+      this.soil.set(w && checked(w).soil ? 'measured' : 'unmeasured');
+    } catch {
+      this.soil.set('unmeasured');
+    }
+  }
   protected readonly waterDisabled = computed(
     () =>
       !this.historyKnown() ||
@@ -174,6 +188,7 @@ export class RoundPage implements OnInit, OnDestroy {
 
   ngOnInit(): void {
     void this.loadPlants();
+    void this.loadSoil();
     void this.refreshHistory();
     this.timer = setInterval(this.checkDay, 30_000);
     window.addEventListener('focus', this.checkDay);

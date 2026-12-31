@@ -77,6 +77,7 @@ export const watch = (over: Partial<Watch> = {}): Watch => ({
       rainChance: null,
       et0Mm: 7,
       windKmh: 10,
+      sky: 'CLEAR',
     },
     {
       day: '2026-07-01',
@@ -87,6 +88,7 @@ export const watch = (over: Partial<Watch> = {}): Watch => ({
       rainChance: 60,
       et0Mm: 7,
       windKmh: 10,
+      sky: 'RAIN',
     },
   ],
   signals: [

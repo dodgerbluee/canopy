@@ -42,6 +42,7 @@ type WateringOutlook {
  "0 before the first saved choice."
  settingsRevision: Int!
 }
+enum WatchSky { CLEAR PARTLY_CLOUDY CLOUDY RAIN SNOW STORM }
 type WatchDay {
  day: LocalDate!
  "False for days already observed."
@@ -52,6 +53,8 @@ type WatchDay {
  rainChance: Int
  et0Mm: Float
  windKmh: Float
+ "The day in one word, for a picture. Null when the provider did not say."
+ sky: WatchSky
 }
 type SoilSensor {
  id: ID!

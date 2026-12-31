@@ -2821,6 +2821,8 @@ type WatchDay struct {
 	RainChance *int     `json:"rainChance,omitempty"`
 	Et0Mm      *float64 `json:"et0Mm,omitempty"`
 	WindKmh    *float64 `json:"windKmh,omitempty"`
+	// The day in one word, for a picture. Null when the provider did not say.
+	Sky *WatchSky `json:"sky,omitempty"`
 }
 
 type WatchPayload struct {
@@ -7000,6 +7002,69 @@ func (e *WatchSeverity) UnmarshalJSON(b []byte) error {
 }
 
 func (e WatchSeverity) MarshalJSON() ([]byte, error) {
+	var buf bytes.Buffer
+	e.MarshalGQL(&buf)
+	return buf.Bytes(), nil
+}
+
+type WatchSky string
+
+const (
+	WatchSkyClear        WatchSky = "CLEAR"
+	WatchSkyPartlyCloudy WatchSky = "PARTLY_CLOUDY"
+	WatchSkyCloudy       WatchSky = "CLOUDY"
+	WatchSkyRain         WatchSky = "RAIN"
+	WatchSkySnow         WatchSky = "SNOW"
+	WatchSkyStorm        WatchSky = "STORM"
+)
+
+var AllWatchSky = []WatchSky{
+	WatchSkyClear,
+	WatchSkyPartlyCloudy,
+	WatchSkyCloudy,
+	WatchSkyRain,
+	WatchSkySnow,
+	WatchSkyStorm,
+}
+
+func (e WatchSky) IsValid() bool {
+	switch e {
+	case WatchSkyClear, WatchSkyPartlyCloudy, WatchSkyCloudy, WatchSkyRain, WatchSkySnow, WatchSkyStorm:
+		return true
+	}
+	return false
+}
+
+func (e WatchSky) String() string {
+	return string(e)
+}
+
+func (e *WatchSky) UnmarshalGQL(v any) error {
+	str, ok := v.(string)
+	if !ok {
+		return fmt.Errorf("enums must be strings")
+	}
+
+	*e = WatchSky(str)
+	if !e.IsValid() {
+		return fmt.Errorf("%s is not a valid WatchSky", str)
+	}
+	return nil
+}
+
+func (e WatchSky) MarshalGQL(w io.Writer) {
+	_, _ = fmt.Fprint(w, strconv.Quote(e.String()))
+}
+
+func (e *WatchSky) UnmarshalJSON(b []byte) error {
+	s, err := strconv.Unquote(string(b))
+	if err != nil {
+		return err
+	}
+	return e.UnmarshalGQL(s)
+}
+
+func (e WatchSky) MarshalJSON() ([]byte, error) {
 	var buf bytes.Buffer
 	e.MarshalGQL(&buf)
 	return buf.Bytes(), nil

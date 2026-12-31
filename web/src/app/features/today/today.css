@@ -3,6 +3,46 @@
   display: block;
   container-type: inline-size;
 }
+/* Today's weather, beside the title. */
+.now {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  padding: var(--sp-2) var(--sp-4);
+  border: 1px solid var(--border-decorative);
+  border-radius: var(--radius-card);
+  background: var(--surface-base);
+  color: var(--text-primary);
+  text-decoration: none;
+}
+.now:hover {
+  background: var(--surface-raised);
+}
+.now-temp {
+  display: flex;
+  align-items: baseline;
+  gap: var(--sp-2);
+  color: var(--text-muted);
+}
+.now-temp strong {
+  color: var(--text-primary);
+  font-size: var(--fs-h2);
+  line-height: 1.1;
+}
+.now-text {
+  padding-left: var(--sp-3);
+  border-left: 1px solid var(--border-decorative);
+  font-size: var(--fs-small);
+  line-height: var(--lh-small);
+}
+.now-text strong,
+.now-text small {
+  display: block;
+}
+.now-text small {
+  color: var(--text-muted);
+  font-size: var(--fs-caption);
+}
 .today-grid {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 320px;
@@ -20,31 +60,18 @@
 .know h2 {
   margin: 0 0 var(--sp-2);
 }
-.know today-rain {
-  margin: 0;
-}
 .know section > a {
   display: inline-block;
   margin-top: var(--sp-2);
   font-size: var(--fs-small);
 }
-.week li,
 .recent li {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto auto;
+  grid-template-columns: minmax(0, 1fr) auto;
   gap: var(--sp-3);
   align-items: baseline;
   padding: 6px 0;
   font-size: var(--fs-small);
-}
-.recent li {
-  grid-template-columns: minmax(0, 1fr) auto;
-}
-.wet {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  color: var(--text-muted);
 }
 .glance {
   display: grid;
@@ -231,6 +258,9 @@ upcoming-plantings:not(:empty) {
   }
 }
 @container (max-width: 560px) {
+  .now {
+    width: 100%;
+  }
   .next {
     grid-template-columns: minmax(0, 1fr);
   }

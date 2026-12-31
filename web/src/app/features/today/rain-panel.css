@@ -41,23 +41,9 @@ p {
   gap: var(--sp-2);
   flex-shrink: 0;
 }
-.rain-note {
-  margin-top: var(--sp-3);
-}
 .rain-source {
   margin-top: var(--sp-3);
   color: var(--text-muted);
-}
-.rain-footer {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  align-items: baseline;
-  gap: var(--sp-2) var(--sp-4);
-  margin-top: var(--sp-3);
-}
-.rain-footer p {
-  margin: 0;
 }
 .rain-amount {
   display: grid;

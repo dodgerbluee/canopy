@@ -177,6 +177,8 @@ type OutlookDay struct {
 	Day                                 string
 	HighC, LowC, RainMm, Et0Mm, WindKmh *float64
 	RainChance                          *int
+	// CloudPct is the day's average cover; Code its most severe WMO weather code.
+	CloudPct, Code *int
 	// HourlyC holds the temperature at each local hour, 0 to 23.
 	HourlyC []*float64
 }
@@ -189,7 +191,7 @@ func (c *Client) FetchOutlook(ctx context.Context, lat, lon float64, zone string
 	q := url.Values{
 		"latitude":  {strconv.FormatFloat(lat, 'f', 6, 64)},
 		"longitude": {strconv.FormatFloat(lon, 'f', 6, 64)},
-		"daily":     {"temperature_2m_max,temperature_2m_min,precipitation_sum,precipitation_probability_max,et0_fao_evapotranspiration,wind_speed_10m_max"},
+		"daily":     {"temperature_2m_max,temperature_2m_min,precipitation_sum,precipitation_probability_max,et0_fao_evapotranspiration,wind_speed_10m_max,cloud_cover_mean,weather_code"},
 		"hourly":    {"temperature_2m"},
 		"timezone":  {zone}, "past_days": {"7"}, "forecast_days": {"7"},
 	}
@@ -222,6 +224,8 @@ func parseOutlook(body []byte) ([]OutlookDay, error) {
 			Chance []*float64 `json:"precipitation_probability_max"`
 			Et0    []*float64 `json:"et0_fao_evapotranspiration"`
 			Wind   []*float64 `json:"wind_speed_10m_max"`
+			Cloud  []*float64 `json:"cloud_cover_mean"`
+			Code   []*float64 `json:"weather_code"`
 		} `json:"daily"`
 		Hourly struct {
 			Time []string   `json:"time"`
@@ -252,7 +256,7 @@ func parseOutlook(body []byte) ([]OutlookDay, error) {
 	if n == 0 || n > 31 {
 		return nil, errors.New("weather: invalid outlook series")
 	}
-	for _, s := range [][]*float64{d.High, d.Low, d.Rain, d.Chance, d.Et0, d.Wind} {
+	for _, s := range [][]*float64{d.High, d.Low, d.Rain, d.Chance, d.Et0, d.Wind, d.Cloud, d.Code} {
 		if len(s) != 0 && len(s) != n {
 			return nil, errors.New("weather: outlook arrays misaligned")
 		}
@@ -270,10 +274,15 @@ func parseOutlook(body []byte) ([]OutlookDay, error) {
 			return nil, errors.New("weather: invalid outlook dates")
 		}
 		out[i] = OutlookDay{Day: day, HighC: pick(d.High, i, -90, 65), LowC: pick(d.Low, i, -90, 65), RainMm: pick(d.Rain, i, 0, 2000), Et0Mm: pick(d.Et0, i, 0, 50), WindKmh: pick(d.Wind, i, 0, 500), HourlyC: hours[day]}
-		if v := pick(d.Chance, i, 0, 100); v != nil {
+		whole := func(s []*float64, high float64) *int {
+			v := pick(s, i, 0, high)
+			if v == nil {
+				return nil
+			}
 			c := int(*v)
-			out[i].RainChance = &c
+			return &c
 		}
+		out[i].RainChance, out[i].CloudPct, out[i].Code = whole(d.Chance, 100), whole(d.Cloud, 100), whole(d.Code, 99)
 	}
 	return out, nil
 }

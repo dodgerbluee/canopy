@@ -80,19 +80,20 @@ describe('AppShell', () => {
     );
     for (const name of names) expect(name).toBeTruthy();
     expect(names).toEqual([
-      ...['Today', 'Plants', 'Garden'],
+      ...['Today', 'Plants', 'Garden', 'Rounds'],
       ...['This season', 'Scheduled care', 'New plantings', 'Calendar'],
-      ...['Journal', 'Photo round', 'AI reviews', 'Purchases', 'Inbox'],
+      ...['Journal', 'AI reviews', 'Purchases', 'Inbox'],
     ]);
   });
 
-  it('gives a phone the four main places, with everything else behind one link', () => {
+  it('gives a phone the five main places, rounds in the middle, with everything else behind one link', () => {
     const root = render().nativeElement as HTMLElement;
     const hrefs = (selector: string) =>
       [...root.querySelectorAll(selector)].map((a) => a.getAttribute('href'));
     expect(hrefs('nav[aria-label="Primary mobile"] a')).toEqual([
       '/',
       '/plants',
+      '/rounds',
       '/watch',
       '/year',
     ]);
@@ -180,7 +181,7 @@ describe('sectionFor', () => {
       ['/settings/ai', 'settings'],
       ['/admin/users', 'settings'],
       ['/journal', 'more'],
-      ['/rounds', 'more'],
+      ['/rounds/plant-7', 'rounds'],
       ['/purchases/new', 'more'],
     ])
       expect(sectionFor(url), url).toBe(section);

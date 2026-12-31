@@ -1778,6 +1778,7 @@ type ComplexityRoot struct {
 		LowC       func(childComplexity int) int
 		RainChance func(childComplexity int) int
 		RainMm     func(childComplexity int) int
+		Sky        func(childComplexity int) int
 		WindKmh    func(childComplexity int) int
 	}
 
@@ -9788,6 +9789,12 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.WatchDay.RainMm(childComplexity), true
+	case "WatchDay.sky":
+		if e.ComplexityRoot.WatchDay.Sky == nil {
+			break
+		}
+
+		return e.ComplexityRoot.WatchDay.Sky(childComplexity), true
 	case "WatchDay.windKmh":
 		if e.ComplexityRoot.WatchDay.WindKmh == nil {
 			break
@@ -11874,6 +11881,7 @@ type WateringOutlook {
  "0 before the first saved choice."
  settingsRevision: Int!
 }
+enum WatchSky { CLEAR PARTLY_CLOUDY CLOUDY RAIN SNOW STORM }
 type WatchDay {
  day: LocalDate!
  "False for days already observed."
@@ -11884,6 +11892,8 @@ type WatchDay {
  rainChance: Int
  et0Mm: Float
  windKmh: Float
+ "The day in one word, for a picture. Null when the provider did not say."
+ sky: WatchSky
 }
 type SoilSensor {
  id: ID!
@@ -16693,6 +16703,8 @@ func (ec *executionContext) childFields_WatchDay(ctx context.Context, field grap
 		return ec.fieldContext_WatchDay_et0Mm(ctx, field)
 	case "windKmh":
 		return ec.fieldContext_WatchDay_windKmh(ctx, field)
+	case "sky":
+		return ec.fieldContext_WatchDay_sky(ctx, field)
 	}
 	return nil, fmt.Errorf("no field named %q was found under type WatchDay", field.Name)
 }
@@ -51483,6 +51495,29 @@ func (ec *executionContext) fieldContext_WatchDay_windKmh(_ context.Context, fie
 	return graphql.NewScalarFieldContext("WatchDay", field, false, false, "Float")
 }
 
+func (ec *executionContext) _WatchDay_sky(ctx context.Context, field graphql.CollectedField, obj *WatchDay) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_WatchDay_sky(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.Sky, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v *WatchSky) graphql.Marshaler {
+			return ec.marshalOWatchSky2ᚖcanopyᚋserverᚋinternalᚋtransportᚋgraphqlᚋgqlᚐWatchSky(ctx, selections, v)
+		},
+		true,
+		false,
+	)
+}
+func (ec *executionContext) fieldContext_WatchDay_sky(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("WatchDay", field, false, false, "WatchSky")
+}
+
 func (ec *executionContext) _WatchPayload_ok(ctx context.Context, field graphql.CollectedField, obj *WatchPayload) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
@@ -73385,6 +73420,11 @@ func (ec *executionContext) _WatchDay(ctx context.Context, sel ast.SelectionSet,
 			if out.Values[i] == graphql.RequiredNull {
 				out.Invalids++
 			}
+		case "sky":
+			out.Values[i] = ec._WatchDay_sky(ctx, field, obj)
+			if out.Values[i] == graphql.RequiredNull {
+				out.Invalids++
+			}
 		default:
 			panic("unknown field " + strconv.Quote(field.Name))
 		}
@@ -79661,6 +79701,22 @@ func (ec *executionContext) marshalOWatchSettings2ᚖcanopyᚋserverᚋinternal�
 		return graphql.Null
 	}
 	return ec._WatchSettings(ctx, sel, v)
+}
+
+func (ec *executionContext) unmarshalOWatchSky2ᚖcanopyᚋserverᚋinternalᚋtransportᚋgraphqlᚋgqlᚐWatchSky(ctx context.Context, v any) (*WatchSky, error) {
+	if v == nil {
+		return nil, nil
+	}
+	var res = new(WatchSky)
+	err := res.UnmarshalGQL(v)
+	return res, graphql.ErrorOnPath(ctx, err)
+}
+
+func (ec *executionContext) marshalOWatchSky2ᚖcanopyᚋserverᚋinternalᚋtransportᚋgraphqlᚋgqlᚐWatchSky(ctx context.Context, sel ast.SelectionSet, v *WatchSky) graphql.Marshaler {
+	if v == nil {
+		return graphql.Null
+	}
+	return v
 }
 
 func (ec *executionContext) unmarshalOWaterNeed2ᚖcanopyᚋserverᚋinternalᚋtransportᚋgraphqlᚋgqlᚐWaterNeed(ctx context.Context, v any) (*WaterNeed, error) {

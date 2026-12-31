@@ -11,16 +11,16 @@ import { GardenDetails } from './garden-details';
 import { PeopleSettings } from './people';
 import { SensorSettings } from './sensor-settings';
 import { WatchSettings } from './watch-settings';
+import { YourData } from './your-data';
 
 const TABS = [
   { id: 'garden', path: '/settings/garden', label: 'Garden', admin: false },
-  { id: 'people', path: '/settings/people', label: 'People', admin: false },
-  { id: 'ai', path: '/settings/ai', label: 'AI', admin: true },
   { id: 'watch', path: '/settings/watch', label: 'Garden watch', admin: true },
-  { id: 'sensors', path: '/settings/sensors', label: 'Soil sensors', admin: true },
-  { id: 'agents', path: '/settings/agents', label: 'Agents', admin: true },
+  { id: 'people', path: '/settings/people', label: 'People', admin: false },
+  { id: 'integrations', path: '/settings/integrations', label: 'Integrations', admin: true },
   { id: 'appearance', path: '/settings/appearance', label: 'Appearance', admin: false },
   { id: 'account', path: '/settings/account', label: 'Account', admin: false },
+  { id: 'data', path: '/settings/data', label: 'Your data', admin: false },
 ];
 const THEMES = [
   { value: 'light', label: 'Light' },
@@ -41,6 +41,7 @@ const THEMES = [
     SensorSettings,
     UiNavTabs,
     WatchSettings,
+    YourData,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './settings.html',

@@ -2,7 +2,7 @@
 
 Status: ACCEPTED.
 
-Created private https://github.com/dodgerbluee/canopy and published a clean source checkout at /Users/dodgerbluee/dev/canopy. The original plant-tracker history contains private imported garden artifacts and remains local. A clean initial history avoids publishing that data. Only text-only acceptance summaries are retained publicly in the source snapshot; original local execution artifacts remain private. Current CI reproduces all release verification gates.
+Created private https://github.com/dodgerbluee/canopy and published a clean source checkout at ~/dev/canopy. The original plant-tracker history contains private imported garden artifacts and remains local. A clean initial history avoids publishing that data. Only text-only acceptance summaries are retained publicly in the source snapshot; original local execution artifacts remain private. Current CI reproduces all release verification gates.
 
 Gitleaks scans the clean source with zero leaks. Initial publication exposed an overly broad ignore rule that excluded scripts/release; narrowed it to root build-output folders. Full CI then found the Today consumer's stale evidence-label assertion after the suggestion UX change; replaced it with record-count and collapsed-disclosure assertions. No test gate was removed. Failed, still-unpublished v1 tags were corrected before any images were published; published v1 was not retagged.
 

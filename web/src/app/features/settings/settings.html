@@ -14,16 +14,12 @@
     @case ('people') {
       <people-settings />
     }
-    @case ('ai') {
-      <ai-connection-status />
-    }
     @case ('watch') {
       <watch-settings />
     }
-    @case ('sensors') {
+    @case ('integrations') {
+      <ai-connection-status />
       <sensor-settings />
-    }
-    @case ('agents') {
       <agent-connections />
     }
     @case ('appearance') {
@@ -52,6 +48,9 @@
     }
     @case ('account') {
       <account-settings />
+    }
+    @case ('data') {
+      <your-data />
     }
   }
 </div>

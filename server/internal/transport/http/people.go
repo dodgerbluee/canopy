@@ -13,6 +13,7 @@ import (
 
 func (a *Auth) enablePeople(mux *http.ServeMux) {
 	mux.HandleFunc("PUT /api/auth/me", a.RequirePrincipal(a.handleMeUpdate))
+	mux.HandleFunc("DELETE /api/auth/me", a.RequirePrincipal(a.handleMeRemove))
 	mux.HandleFunc("PUT /api/auth/me/avatar", a.RequirePrincipal(a.handleAvatarSave))
 	mux.HandleFunc("DELETE /api/auth/me/avatar", a.RequirePrincipal(a.handleAvatarSave))
 	mux.HandleFunc("GET /api/auth/avatars/{id}", a.RequirePrincipal(a.handleAvatar))
@@ -53,24 +54,43 @@ func (a *Auth) require(allowed func(Principal) bool, next http.HandlerFunc) http
 
 func (a *Auth) handleMeUpdate(w http.ResponseWriter, r *http.Request) {
 	p, _ := PrincipalFrom(r.Context())
-	var in struct {
-		Username        string `json:"username"`
-		DisplayName     string `json:"displayName"`
-		CurrentPassword string `json:"currentPassword"`
-	}
-	if !a.decode(w, r, &in) {
+	var in identity.SelfInput
+	if !a.decode(w, r, &in) || !a.passwordTry(w, r, p, in.CurrentPassword) {
 		return
 	}
-	if in.CurrentPassword != "" && !a.limiter.Allow("self:"+uuidString(p.UserID)) {
-		platform.WriteProblem(w, r, a.log, 429, "RATE_LIMITED", "Too many attempts. Wait a few minutes and try again.")
-		return
-	}
-	u, err := a.users.UpdateSelf(r.Context(), p.OwnerID, p.UserID, in.Username, in.DisplayName, in.CurrentPassword)
+	u, err := a.users.UpdateSelf(r.Context(), p.OwnerID, p.UserID, in)
 	if err != nil {
 		a.userError(w, r, err)
 		return
 	}
 	writeJSON(w, 200, u)
+}
+
+// passwordTry limits guesses at the current password from an open session. Each
+// session has its own count, so a stolen one cannot shut its owner out; getting
+// another session takes the password.
+func (a *Auth) passwordTry(w http.ResponseWriter, r *http.Request, p Principal, password string) bool {
+	if password == "" || a.limiter.Allow("confirm:"+uuidString(p.SessionID)) {
+		return true
+	}
+	platform.WriteProblem(w, r, a.log, 429, "RATE_LIMITED", "Too many attempts. Wait a few minutes and try again.")
+	return false
+}
+func (a *Auth) handleMeRemove(w http.ResponseWriter, r *http.Request) {
+	p, _ := PrincipalFrom(r.Context())
+	var in struct {
+		CurrentPassword string `json:"currentPassword"`
+	}
+	if !a.decode(w, r, &in) || !a.passwordTry(w, r, p, in.CurrentPassword) {
+		return
+	}
+	if err := a.users.RemoveSelf(r.Context(), p.OwnerID, p.UserID, in.CurrentPassword); err != nil {
+		a.userError(w, r, err)
+		return
+	}
+	a.clearCookie(w)
+	a.log.Info("auth.account_deleted", "user_id", uuidString(p.UserID))
+	writeJSON(w, 200, map[string]bool{"removed": true})
 }
 func (a *Auth) handleAvatarSave(w http.ResponseWriter, r *http.Request) {
 	p, _ := PrincipalFrom(r.Context())
@@ -206,8 +226,7 @@ func (a *Auth) inviteRequest(w http.ResponseWriter, r *http.Request) (in inviteB
 		platform.WriteProblem(w, r, a.log, 403, "ORIGIN_REJECTED", "Origin rejected")
 		return in, false
 	}
-	if !a.limiter.Allow("invite:" + clientIP(r)) {
-		platform.WriteProblem(w, r, a.log, 429, "RATE_LIMITED", "Too many attempts. Wait a few minutes and try again.")
+	if !a.allowAddress(w, r, "invite") {
 		return in, false
 	}
 	w.Header().Set("Cache-Control", "no-store")

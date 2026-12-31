@@ -45,6 +45,7 @@ func main() {
 		os.Exit(1)
 	}
 	log := platform.NewLogger(cfg)
+	log.Info("worker starting", "version", platform.Version())
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
 

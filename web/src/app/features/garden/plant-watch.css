@@ -20,19 +20,13 @@
   margin-bottom: var(--sp-4);
 }
 .plant-outlook .needs {
-  flex: 1 1 100%;
-}
-.needs form {
   display: flex;
+  flex: 1 1 100%;
   flex-wrap: wrap;
-  align-items: end;
-  gap: var(--sp-3);
-}
-.needs label {
-  display: grid;
-  gap: var(--sp-1);
-  flex: 1 1 220px;
-  min-width: 0;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-2) var(--sp-4);
+  color: var(--text-muted);
 }
 .story {
   margin-bottom: var(--sp-4);

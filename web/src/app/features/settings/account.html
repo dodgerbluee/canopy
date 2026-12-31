@@ -11,9 +11,8 @@
       <div>
         <h3>{{ user.displayName }}</h3>
         <p class="caption">
-          {{ user.username }} · {{ roles[user.role] }} in this garden{{
-            user.instanceAdmin ? ' · Instance admin' : ''
-          }}
+          {{ user.username }}{{ user.email ? ' · ' + user.email : '' }} · {{ roles[user.role] }} in
+          this garden{{ user.instanceAdmin ? ' · Instance admin' : '' }}
         </p>
       </div>
       <div class="actions">
@@ -31,9 +30,7 @@
         [detail]="
           user.hasPassword
             ? 'Changing it signs out your other devices.'
-            : 'You sign in through ' +
-              (ssoName() || 'single sign-on') +
-              '. An instance admin can add a password.'
+            : 'You sign in through ' + (ssoName() || 'single sign-on') + '. ' + askForPassword(user)
         "
       >
         @if (user.hasPassword) {
@@ -55,21 +52,25 @@
             ssoName() ? 'Connected' : 'Not available'
           }}</span>
           @if (user.hasPassword) {
-            <button
-              type="button"
-              class="btn"
-              [disabled]="busy()"
-              (click)="formError.set(''); disconnecting.set(true)"
-            >
+            <button type="button" class="btn" [disabled]="busy()" (click)="askLink('disconnect')">
               Disconnect
             </button>
           }
         </ui-setting>
       } @else if (ssoName()) {
-        <ui-setting [title]="ssoName()" detail="Connect it to sign in without a Canopy password.">
-          <button type="button" class="btn" [disabled]="busy()" (click)="connect()">
-            Connect {{ ssoName() }}
-          </button>
+        <ui-setting
+          [title]="ssoName()"
+          [detail]="
+            user.hasPassword
+              ? 'Connect it to sign in without a Canopy password.'
+              : 'Connecting it takes a password. ' + askForPassword(user)
+          "
+        >
+          @if (user.hasPassword) {
+            <button type="button" class="btn" [disabled]="busy()" (click)="askLink('connect')">
+              Connect {{ ssoName() }}
+            </button>
+          }
         </ui-setting>
       }
     }
@@ -104,19 +105,38 @@
         [(ngModel)]="profile.displayName"
         [disabled]="busy()"
     /></label>
-    <label for="profile-username"
-      >Username<input
-        id="profile-username"
-        class="input"
-        name="username"
-        maxlength="64"
-        autocomplete="username"
-        autocapitalize="none"
-        spellcheck="false"
-        required
-        [(ngModel)]="profile.username"
-        [disabled]="busy()"
-    /></label>
+    @if (me()?.hasPassword) {
+      <label for="profile-username"
+        >Username<input
+          id="profile-username"
+          class="input"
+          name="username"
+          maxlength="64"
+          autocomplete="username"
+          autocapitalize="none"
+          spellcheck="false"
+          required
+          [(ngModel)]="profile.username"
+          [disabled]="busy()"
+      /></label>
+      <label for="profile-email"
+        >Email (optional)<input
+          id="profile-email"
+          class="input"
+          type="email"
+          name="email"
+          maxlength="254"
+          autocomplete="email"
+          autocapitalize="none"
+          spellcheck="false"
+          [(ngModel)]="profile.email"
+          [disabled]="busy()"
+      /></label>
+    } @else if (me(); as user) {
+      <p class="field-hint">
+        Changing your username or email takes a password. {{ askForPassword(user) }}
+      </p>
+    }
     @if (needsPassword()) {
       <label for="profile-password"
         >Current password<input
@@ -129,7 +149,7 @@
           [(ngModel)]="profile.currentPassword"
           [disabled]="busy()"
       /></label>
-      <p class="field-hint">You sign in with your username, so changing it needs your password.</p>
+      <p class="field-hint">Changing your username or email needs your password.</p>
     }
     @if (formError()) {
       <p class="field-error" role="alert">{{ formError() }}</p>
@@ -206,13 +226,45 @@
   </form>
 </ui-entry-dialog>
 
-<ui-confirm
-  [open]="disconnecting()"
-  [title]="'Disconnect ' + (ssoName() || 'single sign-on') + '?'"
-  description="You will need your Canopy password to sign in."
-  action="Disconnect"
+<ui-entry-dialog
+  #linkEntry
+  [open]="!!linking()"
+  [title]="
+    linking() === 'disconnect'
+      ? 'Disconnect ' + (ssoName() || 'single sign-on') + '?'
+      : 'Connect ' + ssoName()
+  "
+  [description]="
+    linking() === 'disconnect'
+      ? 'You will need your Canopy password to sign in.'
+      : 'Confirm it is you. Then sign in there to finish.'
+  "
+  size="compact"
   [busy]="busy()"
-  [error]="formError()"
-  (confirmed)="disconnect()"
-  (dismissed)="disconnecting.set(false)"
-/>
+  (dismissed)="closeLink()"
+>
+  <form class="form" (ngSubmit)="confirmLink()">
+    <label for="link-password"
+      >Current password<input
+        id="link-password"
+        class="input"
+        type="password"
+        name="currentPassword"
+        autocomplete="current-password"
+        required
+        [(ngModel)]="linkPassword"
+        [disabled]="busy()"
+    /></label>
+    @if (formError()) {
+      <p class="field-error" role="alert">{{ formError() }}</p>
+    }
+    <div class="form-actions">
+      <button type="button" class="btn" [disabled]="busy()" (click)="linkEntry.requestClose()">
+        Cancel
+      </button>
+      <button type="submit" class="btn btn-primary" [disabled]="busy()">
+        {{ busy() ? 'Checking…' : linking() === 'disconnect' ? 'Disconnect' : 'Continue' }}
+      </button>
+    </div>
+  </form>
+</ui-entry-dialog>

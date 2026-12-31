@@ -28,6 +28,7 @@ import {
   type SensorSourcesQuery,
 } from '@canopy/contracts';
 import { GraphQLClient } from '../../core/graphql/client';
+import { copyText } from '../../ui/copy';
 import { UiConfirm } from '../../ui/confirm';
 import { UiEntryDialog } from '../../ui/entry-dialog';
 import { UiSetting } from '../../ui/setting';
@@ -70,6 +71,7 @@ export class SensorSettings {
   readonly placing = signal<Sensor | null>(null);
   readonly removing = signal<Sensor | null>(null);
   readonly disconnecting = signal<SensorSourceKind | null>(null);
+  readonly replacing = signal<SensorSourceKind | null>(null);
   readonly token = signal<{ kind: SensorSourceKind; value: string } | null>(null);
 
   readonly ha = computed(() => this.sources()?.find((s) => s.kind === 'HOME_ASSISTANT') ?? null);
@@ -286,6 +288,12 @@ export class SensorSettings {
   }
 
   // ---- Tokens ----
+  /** The old one stops working at once, so replacing it is asked about first. */
+  protected askToken(kind: SensorSourceKind, replaces?: boolean): void {
+    this.formError.set('');
+    if (replaces) this.replacing.set(kind);
+    else void this.createToken(kind);
+  }
   async createToken(kind: SensorSourceKind): Promise<void> {
     await this.run(async () => {
       const r = resultData(
@@ -295,6 +303,7 @@ export class SensorSettings {
       const value = r.rotateSensorToken.token;
       if (!value) throw new Error('No address was returned. Try again.');
       this.token.set({ kind, value });
+      this.replacing.set(null);
       await this.load();
     }, 'A new address could not be created.');
   }
@@ -316,13 +325,8 @@ export class SensorSettings {
       - name: Canopy plants to check
         value_template: "{{ value_json.check_count }}"`;
   }
-  async copy(text: string): Promise<void> {
-    try {
-      await navigator.clipboard.writeText(text);
-      this.toasts.ok('Copied.');
-    } catch {
-      this.toasts.error('Copying is blocked here. Select the text and copy it yourself.');
-    }
+  copy(text: string): Promise<void> {
+    return copyText(this.toasts, text);
   }
 
   private async run(work: () => Promise<void>, fallback: string): Promise<void> {

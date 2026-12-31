@@ -3,10 +3,10 @@ import { Router, type RedirectFunction } from '@angular/router';
 
 /** Addresses from before each section had its own page. */
 const OLD_SECTIONS: Record<string, string> = {
-  ai: 'ai',
+  ai: 'integrations',
   'garden-watch': 'watch',
-  'soil-sensors': 'sensors',
-  agents: 'agents',
+  'soil-sensors': 'integrations',
+  agents: 'integrations',
   account: 'account',
   appearance: 'appearance',
 };

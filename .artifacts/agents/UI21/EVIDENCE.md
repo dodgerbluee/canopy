@@ -39,4 +39,4 @@ All evidence is in `.artifacts/agents/UI21/`:
 - `contracts.log`, `generation-proof.txt`: all documents/types validated, generated bindings byte-identical on regeneration. `plan-gates.log`: DAG/packet/boundary checks.
 - `migration-applied.log`: migration 00011 applied locally. `runtime-live.json`, `runtime-binaries.json`: compatible API/worker builds with preserved database, shared media and provider settings. `published.json`, `live-check.json`: same frontend build on ports 4300, 4311 and LAN 4313.
 
-Published: `http://localhost:4300/calendar/year`, `http://localhost:4311/calendar/year`, `http://192.168.20.159:4313/calendar/year`. Start with Garden location and explicitly enable regional guidance; this queues existing plants as well as future additions.
+Published: `http://localhost:4300/calendar/year`, `http://localhost:4311/calendar/year`, `http://192.168.1.50:4313/calendar/year`. Start with Garden location and explicitly enable regional guidance; this queues existing plants as well as future additions.

@@ -27,7 +27,7 @@ test('connects WH51 probes and a model, then reads and acts on both', async ({ p
   });
 
   // ── a model, found rather than typed ─────────────────────────────────────
-  await page.goto('/settings/ai');
+  await page.goto('/settings/integrations');
   await page.getByRole('button', { name: 'Add connection', exact: true }).click();
   const ai = page.getByRole('dialog', { name: 'Add AI connection' });
   await ai.getByLabel('API base URL').fill(`${HOME}/v1`);
@@ -52,7 +52,6 @@ test('connects WH51 probes and a model, then reads and acts on both', async ({ p
   await expect(choose).toBeHidden();
 
   // ── Home Assistant: a bad token is explained, a good one finds probes ────
-  await page.getByRole('link', { name: 'Soil sensors' }).click();
   await page.getByRole('button', { name: 'Connect Home Assistant' }).click();
   const ha = page.getByRole('dialog', { name: 'Connect Home Assistant' });
   await ha.getByLabel('Home Assistant address').fill(HOME);
@@ -80,10 +79,10 @@ test('connects WH51 probes and a model, then reads and acts on both', async ({ p
   await page.reload();
   await expect(page.getByText('Just watered')).toBeVisible();
   await expect(page.getByRole('button', { name: 'Mark watered' })).toHaveCount(0);
-  await page.getByText('Water need: average').or(page.getByText('Water need: medium')).click();
+  await page.getByRole('button', { name: 'Edit needs' }).click();
   await page.getByLabel('Water need').selectOption({ label: 'High: likes steady moisture' });
   await page.getByRole('button', { name: 'Save needs' }).click();
-  await expect(page.getByText('The outlook above now uses it')).toBeVisible();
+  await expect(page.getByText('The outlook now uses it')).toBeVisible();
 
   // ── the brief comes from the worker and cites this garden's evidence ─────
   await page.goto('/watch');

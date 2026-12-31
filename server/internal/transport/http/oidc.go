@@ -21,12 +21,16 @@ func (a *Auth) handleOIDCSettings(w http.ResponseWriter, r *http.Request) {
 func (a *Auth) handleOIDCSave(w http.ResponseWriter, r *http.Request) {
 	p, _ := PrincipalFrom(r.Context())
 	var in identity.OIDCInput
-	if !a.decode(w, r, &in) {
+	if !a.decode(w, r, &in) || !a.passwordTry(w, r, p, in.CurrentPassword) {
 		return
 	}
 	cfg, err := a.oidc.Save(r.Context(), p.OwnerID, p.UserID, in)
 	if err != nil {
-		if !errors.Is(err, identity.ErrAccess) && !errors.Is(err, identity.ErrConflict) && !errors.Is(err, identity.ErrNeedsPassword) {
+		known := false
+		for _, e := range []error{identity.ErrAccess, identity.ErrConflict, identity.ErrNeedsPassword, identity.ErrInvalidCredential, identity.ErrAdminNoPassword, identity.ErrBusy} {
+			known = known || errors.Is(err, e)
+		}
+		if !known {
 			platform.WriteProblem(w, r, a.log, 400, "INVALID_CONNECTION", "Check the issuer, client ID and secret. Changing issuer or client ID requires entering the secret again. SSO requires an HTTPS public URL.")
 			return
 		}
@@ -38,8 +42,24 @@ func (a *Auth) handleOIDCSave(w http.ResponseWriter, r *http.Request) {
 }
 func (a *Auth) handleOIDCTest(w http.ResponseWriter, r *http.Request) {
 	p, _ := PrincipalFrom(r.Context())
-	if err := a.oidc.Test(r.Context(), p.OwnerID); err != nil {
-		platform.WriteProblem(w, r, a.log, 400, "CONNECTION_FAILED", "Discovery failed. Check the issuer, TLS certificate and connection settings.")
+	// With a body it tests what is typed in the form; without one, what is saved.
+	var draft *identity.OIDCInput
+	if r.ContentLength != 0 {
+		draft = &identity.OIDCInput{}
+		if !a.decode(w, r, draft) {
+			return
+		}
+	}
+	if !a.limiter.Allow("oidc-test:" + uuidString(p.UserID)) {
+		platform.WriteProblem(w, r, a.log, http.StatusTooManyRequests, "RATE_LIMITED", "Too many tests. Wait a few minutes and try again.")
+		return
+	}
+	problem, err := a.oidc.Test(r.Context(), p.OwnerID, draft)
+	if err != nil {
+		problem = "The saved connection could not be read. Edit it and enter the client secret again."
+	}
+	if problem != "" {
+		platform.WriteProblem(w, r, a.log, 400, "CONNECTION_FAILED", problem)
 		return
 	}
 	writeJSON(w, 200, map[string]string{"message": "Canopy can reach this provider. To check the whole sign-in, connect your own account."})
@@ -52,8 +72,7 @@ func (a *Auth) oidcCookie(w http.ResponseWriter, value string, remove bool) {
 	http.SetCookie(w, &http.Cookie{Name: "canopy_oidc", Value: value, Path: "/api/auth/oidc", HttpOnly: true, Secure: a.cfg.CookieSecure, SameSite: http.SameSiteLaxMode, MaxAge: age})
 }
 func (a *Auth) handleOIDCStart(w http.ResponseWriter, r *http.Request) {
-	if !a.limiter.Allow("oidc:" + clientIP(r)) {
-		platform.WriteProblem(w, r, a.log, 429, "RATE_LIMITED", "Too many attempts")
+	if !a.allowAddress(w, r, "oidc") {
 		return
 	}
 	var owner pgtype.UUID
@@ -70,11 +89,28 @@ func (a *Auth) handleOIDCStart(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Cache-Control", "no-store")
 	http.Redirect(w, r, target, 303)
 }
+
+// currentPassword reads the confirmation for connecting and disconnecting.
+func (a *Auth) currentPassword(w http.ResponseWriter, r *http.Request, p Principal) (password string, ok bool) {
+	var in struct {
+		CurrentPassword string `json:"currentPassword"`
+	}
+	ok = a.decode(w, r, &in) && a.passwordTry(w, r, p, in.CurrentPassword)
+	return in.CurrentPassword, ok
+}
 func (a *Auth) handleOIDCLink(w http.ResponseWriter, r *http.Request) {
 	p, _ := PrincipalFrom(r.Context())
-	target, _, browser, err := a.oidc.Start(r.Context(), p.OwnerID, p.UserID, p.SessionID)
-	if err != nil {
+	password, ok := a.currentPassword(w, r, p)
+	if !ok {
+		return
+	}
+	target, browser, err := a.oidc.Link(r.Context(), p.OwnerID, p.UserID, p.SessionID, password)
+	if errors.Is(err, identity.ErrOIDC) {
 		platform.WriteProblem(w, r, a.log, 400, "CONNECTION_FAILED", "Could not start SSO. Check the connection and HTTPS public URL.")
+		return
+	}
+	if err != nil {
+		a.userError(w, r, err)
 		return
 	}
 	a.oidcCookie(w, browser, false)
@@ -82,8 +118,12 @@ func (a *Auth) handleOIDCLink(w http.ResponseWriter, r *http.Request) {
 }
 func (a *Auth) handleOIDCUnlink(w http.ResponseWriter, r *http.Request) {
 	p, _ := PrincipalFrom(r.Context())
-	if err := a.oidc.Unlink(r.Context(), p.OwnerID, p.UserID); err != nil {
-		platform.WriteProblem(w, r, a.log, 400, "PASSWORD_REQUIRED", "Set a local password before disconnecting SSO.")
+	password, ok := a.currentPassword(w, r, p)
+	if !ok {
+		return
+	}
+	if err := a.oidc.Unlink(r.Context(), p.OwnerID, p.UserID, password); err != nil {
+		a.userError(w, r, err)
 		return
 	}
 	writeJSON(w, 200, map[string]bool{"disconnected": true})

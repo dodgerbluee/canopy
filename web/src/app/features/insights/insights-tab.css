@@ -35,15 +35,15 @@
 }
 
 .chip-warn {
-  border-color: var(--warn, #8a6d1a);
-  color: var(--warn, #8a6d1a);
+  border-color: var(--warning);
+  color: var(--warning);
 }
 
 /* the pair picker now lives inside the shared modal, so it follows the
    .entry-form rhythm: 16px between fields, 24px between groups, 44px targets */
 fieldset {
-  border: 1px solid var(--line, #d8d2c8);
-  border-radius: var(--r-2, 8px);
+  border: 1px solid var(--border-decorative);
+  border-radius: var(--radius-field);
   padding: var(--sp-2) var(--sp-3);
   margin: 0;
   display: grid;

@@ -437,7 +437,7 @@ body:has(.dialog-panel) .toasts {
 
 /* ---------- dialog (shared shell: fixed header, contained-scroll body) ---------- */
 .dialog-backdrop {
-  background: rgba(16, 43, 46, 0.55);
+  background: var(--backdrop);
 }
 .dialog-panel {
   background: var(--surface-base);
@@ -921,7 +921,7 @@ a.menu-item {
     background: var(--surface-base);
     border-top: 1px solid var(--border-decorative);
     padding: var(--sp-2) var(--sp-2) calc(var(--sp-2) + env(safe-area-inset-bottom));
-    box-shadow: 0 -2px 14px rgba(23, 41, 29, 0.08);
+    box-shadow: var(--shadow-bar);
   }
   /* bottom nav sits on the canvas, not the forest: it gets its own palette */
   .bottom-nav .nav-link {

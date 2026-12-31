@@ -22,6 +22,6 @@ describe('unknown addresses', () => {
     expect(shell.path).toBe('');
     expect(shell.canActivate).toHaveLength(1);
     expect(shell.children!.at(-1)!.path).toBe('**');
-    expect(routes.some((r) => r.path === 'release')).toBe(true);
+    expect(routes.some((r) => r.path === 'login')).toBe(true);
   });
 });

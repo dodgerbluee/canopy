@@ -74,6 +74,52 @@ def gql(query,variables=None,field=None):
         if value.get('problems'):raise RuntimeError('Application refused release smoke mutation: '+field)
     return value
 
+def in_app(script):
+    return dc('exec','-T','canopy','/bin/bash','-c',script).decode()
+
+def check_client_address():
+    """The bundled web server decides who a request is from; try it with made-up headers."""
+    seen=lambda trusted,headers: in_app(f'''
+        cd "$(mktemp -d)"
+        export XDG_DATA_HOME=$PWD XDG_CONFIG_HOME=$PWD
+        printf '%s\\n' '{{' 'admin off' '}}' 'http://127.0.0.1:8098 {{' \\
+          'respond "{{header.X-Canopy-Client-IP}} {{header.X-Canopy-Peer-IP}} {{header.X-Forwarded-Proto}}"' '}}' > echo
+        caddy run --config echo --adapter caddyfile 2>/dev/null & one=$!
+        CANOPY_TRUSTED_PROXY='{trusted}' CANOPY_SITE=http://:8099 CANOPY_API_UPSTREAM=127.0.0.1:8098 \\
+          caddy run --config /etc/caddy/Caddyfile --adapter caddyfile 2>/dev/null & two=$!
+        for _ in $(seq 50); do
+          wget -q -O /dev/null http://127.0.0.1:8099/healthz && break; sleep .1
+        done
+        wget -q -O - {' '.join(f"--header '{h}'" for h in headers)} http://127.0.0.1:8099/api/x
+        kill $one $two; wait''').strip()
+    forged=['X-Forwarded-For: 203.0.113.9','X-Canopy-Client-IP: 203.0.113.8','X-Canopy-Peer-IP: 203.0.113.7']
+    for trusted,headers,expected in (
+        ('',forged,'127.0.0.1 127.0.0.1 http'),
+        ('10.9.8.7',forged,'127.0.0.1 127.0.0.1 http'),
+        ('',['X-Forwarded-Proto: https'],'127.0.0.1 127.0.0.1 https'),
+        ('',['X-Forwarded-Proto: gopher'],'127.0.0.1 127.0.0.1 http'),
+        ('127.0.0.1 10.9.8.7',forged,'203.0.113.9 127.0.0.1 http'),
+        ('127.0.0.1',['X-Forwarded-For: 203.0.113.1, 203.0.113.9'],'203.0.113.9 127.0.0.1 http'),
+    ):
+        got=seen(trusted,headers)
+        if got!=expected:raise RuntimeError(f'Trusting {trusted!r}, {headers} was seen as {got!r}, not {expected!r}')
+
+def check_sign_in_limit():
+    """Guess at one account from many made-up addresses, with a junk flood between."""
+    guess=lambda name,count:in_app(f'''for i in $(seq {count}); do
+        wget -S -q -O /dev/null --header 'Content-Type: application/json' --header "X-Forwarded-For: 198.18.0.$i" \\
+          --post-data '{{"username":"{name}","password":"nope-nope-1"}}' http://127.0.0.1/api/auth/login 2>&1 | awk '/HTTP\\//{{print $2}}'
+    done''').split()
+    assert guess('smoke-one',12)==['401']*10+['429']*2
+    in_app('''exec 3<>/dev/tcp/127.0.0.1/80
+        for i in $(seq 10100); do
+          printf 'POST /api/auth/login HTTP/1.1\\r\\nHost: x\\r\\nContent-Type: application/json\\r\\nX-Forwarded-For: 100.70.%d.%d\\r\\nContent-Length: 1\\r\\n\\r\\nx' $((i/250)) $((i%250))
+        done >&3 & cat <&3 >/dev/null & sleep 20; kill %1 %2 2>/dev/null; true''')
+    assert guess('smoke-one',3)==['429']*3
+    # Everyone may share this address, and it is used up. The owner still gets in.
+    session=json.loads(request('/api/auth/login',{'password':password}))
+    return session['csrfToken']
+
 try:
     dc('config','-q')
     services=json.loads(dc('config','--format','json'))['services']
@@ -144,7 +190,9 @@ try:
             except (OSError,urllib.error.URLError):stable=0
         if time.monotonic()>deadline:raise RuntimeError('Bundled worker failure was not recovered')
         time.sleep(1)
-    result={'compose':True,'twoServices':True,'noDockerSocketOrHostMounts':True,'faviconAssetsAnd404':True,'bundledFrontendAPIWorker':True,'ownerLogin':True,'spaDeepLink':True,'mcpRequiresCredential':True,'queuedPhotoProcessed':True,'originalCaptureDate':True,'privateDerivative':True,'supervisedRestart':True,'bootstrapSurvivesRestart':True}
+    check_client_address()
+    csrf=check_sign_in_limit()
+    result={'compose':True,'clientAddressNotChosenByClient':True,'signInLimitSurvivesFlood':True,'twoServices':True,'noDockerSocketOrHostMounts':True,'faviconAssetsAnd404':True,'bundledFrontendAPIWorker':True,'ownerLogin':True,'spaDeepLink':True,'mcpRequiresCredential':True,'queuedPhotoProcessed':True,'originalCaptureDate':True,'privateDerivative':True,'supervisedRestart':True,'bootstrapSurvivesRestart':True}
     report=Path(os.environ.get('CANOPY_RELEASE_SMOKE_REPORT',str(root/'.artifacts/agents/DEP02/smoke.json')))
     report.parent.mkdir(parents=True,exist_ok=True);report.write_text(json.dumps(result,indent=2)+'\n')
     print(json.dumps(result))

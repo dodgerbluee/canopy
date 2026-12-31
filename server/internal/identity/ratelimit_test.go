@@ -75,3 +75,41 @@ func TestLimiterSprayKeepsFreshKeys(t *testing.T) {
 		t.Fatalf("cap exceeded: %d", size)
 	}
 }
+
+func TestSprayCannotFreeAnAccount(t *testing.T) {
+	accounts := NewLoginLimiter(10)
+	addresses := accounts.NewSibling()
+	now := withFakeClock(accounts, time.Unix(0, 0).UTC())
+	addresses.now = accounts.now
+	for range 10 {
+		accounts.Allow("account:gardener")
+	}
+	// Later addresses and made-up accounts, each more than fits.
+	*now = now.Add(time.Minute)
+	for i := range accounts.maxEntries + 100 {
+		addresses.Allow("ip:" + strconv.Itoa(i))
+		accounts.Allow("account:made-up-" + strconv.Itoa(i))
+	}
+	if accounts.Allow("account:gardener") {
+		t.Fatal("a spray reset the account's counter")
+	}
+	if len(accounts.hits) > accounts.maxEntries || len(addresses.hits) > addresses.maxEntries {
+		t.Fatalf("grew to %d and %d", len(accounts.hits), len(addresses.hits))
+	}
+}
+
+func TestRefundAndForget(t *testing.T) {
+	l := NewLoginLimiter(3)
+	l.Refund("a")
+	for range 3 {
+		l.Allow("a")
+	}
+	l.Refund("a")
+	if l.AllowFew("a") || !l.Allow("a") || l.Allow("a") {
+		t.Fatal("refund")
+	}
+	l.Forget("a")
+	if !l.AllowFew("a") || l.AllowFew("a") {
+		t.Fatal("forget")
+	}
+}

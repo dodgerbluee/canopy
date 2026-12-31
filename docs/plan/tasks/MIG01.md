@@ -15,7 +15,7 @@ owner/workspace/entity IDs stay unchanged. Existing sessions are revoked and
 public registration stays closed. No user password is chosen by the agent.
 
 
-Permanent operator location: `/Users/dodgerbluee/dev/canopy-local/` (private
+Permanent operator location: `~/dev/canopy-local/` (private
 compose/env files, registration opener and pre-migration backup). Source legacy
 API/worker and UI containers were stopped gracefully, not deleted. Source DB
 and storage remain retained/frozen. The target preserves localhost:4311,

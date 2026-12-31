@@ -18,5 +18,5 @@ page/navigation after the local page agent repeated unrelated inspection.
 61 focused and413 full frontend tests, production build without warnings,
 9 browser scenarios (axe0/overflow0/errors0), plan/boundary checks and all three
 published previews passed. Evidence: .artifacts/agents/UI15/SUMMARY.md.
-Phone: http://192.168.20.159:4313/rounds. Existing4300/4311 also updated.
+Phone: http://192.168.1.50:4313/rounds. Existing4300/4311 also updated.
 No owner data changed by checks; hardware camera remains an owner-device test.

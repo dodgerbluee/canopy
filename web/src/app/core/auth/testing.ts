@@ -7,6 +7,7 @@ export const MEMBER: GardenUser = {
   id: 'member',
   username: 'helper',
   displayName: 'Helper',
+  email: '',
   role: 'MEMBER',
   instanceAdmin: false,
   disabled: false,

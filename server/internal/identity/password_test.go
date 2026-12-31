@@ -1,8 +1,13 @@
 package identity
 
 import (
+	"context"
+	"errors"
 	"strings"
+	"sync"
+	"sync/atomic"
 	"testing"
+	"time"
 )
 
 // cheap test params; production calibration is exercised via the decode
@@ -11,17 +16,17 @@ var testParams = Argon2Params{Memory: 64, Iterations: 1, Parallelism: 1}
 
 func TestHashVerifyRoundTrip(t *testing.T) {
 	h := NewPasswordHasher(testParams)
-	enc, err := h.Hash("correct horse battery staple")
+	enc, err := h.Hash(context.Background(), "correct horse battery staple")
 	if err != nil {
 		t.Fatal(err)
 	}
 	if !strings.HasPrefix(enc, "$argon2id$v=19$m=64,t=1,p=1$") {
 		t.Fatalf("unexpected envelope: %s", enc)
 	}
-	if !VerifyPassword(enc, "correct horse battery staple") {
+	if err := VerifyPassword(context.Background(), enc, "correct horse battery staple"); err != nil {
 		t.Fatal("valid password rejected")
 	}
-	if VerifyPassword(enc, "wrong password") {
+	if err := VerifyPassword(context.Background(), enc, "wrong password"); !errors.Is(err, ErrInvalidCredential) {
 		t.Fatal("wrong password accepted")
 	}
 }
@@ -30,22 +35,22 @@ func TestParamsStoredAlongsideHash(t *testing.T) {
 	// a hash created with one calibration must still verify after the
 	// production defaults move on
 	h := NewPasswordHasher(Argon2Params{Memory: 128, Iterations: 2, Parallelism: 1})
-	enc, err := h.Hash("pw")
+	enc, err := h.Hash(context.Background(), "pw")
 	if err != nil {
 		t.Fatal(err)
 	}
 	if !strings.Contains(enc, "m=128,t=2,p=1") {
 		t.Fatalf("params not embedded: %s", enc)
 	}
-	if !VerifyPassword(enc, "pw") {
+	if err := VerifyPassword(context.Background(), enc, "pw"); err != nil {
 		t.Fatal("verification must use embedded params, not current defaults")
 	}
 }
 
 func TestSaltsDiffer(t *testing.T) {
 	h := NewPasswordHasher(testParams)
-	a, _ := h.Hash("same")
-	b, _ := h.Hash("same")
+	a, _ := h.Hash(context.Background(), "same")
+	b, _ := h.Hash(context.Background(), "same")
 	if a == b {
 		t.Fatal("two hashes of the same password are identical — salt missing")
 	}
@@ -53,21 +58,21 @@ func TestSaltsDiffer(t *testing.T) {
 
 func TestEmptyAndPasswordLimits(t *testing.T) {
 	h := NewPasswordHasher(testParams)
-	if _, err := h.Hash(""); err == nil {
+	if _, err := h.Hash(context.Background(), ""); err == nil {
 		t.Fatal("empty password accepted")
 	}
-	if _, err := h.Hash(strings.Repeat("x", MaxPasswordLen+1)); err == nil {
+	if _, err := h.Hash(context.Background(), strings.Repeat("x", MaxPasswordLen+1)); err == nil {
 		t.Fatal("oversized password accepted")
 	}
-	enc, _ := h.Hash("ok")
-	if VerifyPassword(enc, "") {
+	enc, _ := h.Hash(context.Background(), "ok")
+	if err := VerifyPassword(context.Background(), enc, ""); !errors.Is(err, ErrInvalidCredential) {
 		t.Fatal("empty password verifies")
 	}
 }
 
 func TestMalformedHashesRejected(t *testing.T) {
 	h := NewPasswordHasher(testParams)
-	good, _ := h.Hash("pw")
+	good, _ := h.Hash(context.Background(), "pw")
 	cases := []string{
 		"",
 		"plaintext",
@@ -94,8 +99,59 @@ func TestMalformedHashesRejected(t *testing.T) {
 	tampered := good[:len(good)-1] + string(flip)
 	cases = append(cases, tampered)
 	for _, c := range cases {
-		if VerifyPassword(c, "pw") {
+		if err := VerifyPassword(context.Background(), c, "pw"); !errors.Is(err, ErrInvalidCredential) {
 			t.Errorf("accepted malformed/tampered hash %q", c)
 		}
+	}
+}
+
+func TestOnlyAFewPasswordsAreHashedAtOnce(t *testing.T) {
+	ctx, h := context.Background(), NewPasswordHasher(testParams)
+	enc, err := h.Hash(ctx, "pw")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for range maxHashing {
+		hashing <- struct{}{}
+	}
+	wait := hashingWait
+	hashingWait = 20 * time.Millisecond
+	defer func() { hashingWait = wait }()
+	if _, err := h.Hash(ctx, "pw"); !errors.Is(err, ErrBusy) {
+		t.Fatalf("hashing past the limit: %v", err)
+	}
+	if err := VerifyPassword(ctx, enc, "pw"); !errors.Is(err, ErrBusy) {
+		t.Fatalf("checking past the limit: %v", err)
+	}
+	if err := VerifyPassword(ctx, h.Decoy(), "pw"); !errors.Is(err, ErrBusy) {
+		t.Fatalf("the decoy is outside the limit: %v", err)
+	}
+	hashingWait = time.Minute
+	var group sync.WaitGroup
+	var failed atomic.Int32
+	for range 20 {
+		group.Go(func() {
+			if VerifyPassword(ctx, enc, "pw") != nil {
+				failed.Add(1)
+			}
+		})
+	}
+	for range maxHashing {
+		<-hashing
+	}
+	group.Wait()
+	if failed.Load() != 0 || len(hashing) != 0 {
+		t.Fatalf("%d waiting checks failed, %d turns not given back", failed.Load(), len(hashing))
+	}
+}
+
+func TestDecoyCostsTheSameAndMatchesNothing(t *testing.T) {
+	h := NewPasswordHasher(ProductionParams)
+	p, salt, key, err := decodeHash(h.Decoy())
+	if err != nil || p != ProductionParams || len(salt) != saltLen || len(key) != keyLen {
+		t.Fatalf("%+v %d %d %v", p, len(salt), len(key), err)
+	}
+	if h.Decoy() == h.Decoy() {
+		t.Fatal("the decoy is predictable")
 	}
 }

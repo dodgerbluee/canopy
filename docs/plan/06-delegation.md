@@ -4,8 +4,8 @@
 
 Inspected 2026-11-01:
 
-- CLI: `/Users/dodgerbluee/.opencode/bin/opencode`, version **v2.0.29**.
-- Config: `/Users/dodgerbluee/.config/opencode/opencode.jsonc` (contains credentials; never attach/copy into prompts/repository).
+- CLI: `~/.opencode/bin/opencode`, version **v2.0.29**.
+- Config: `~/.config/opencode/opencode.jsonc` (contains credentials; never attach/copy into prompts/repository).
 - Provider alias: **strata**; model alias: **flash-next**; provider model ID: **qwen3.8-flash-next-iq3_s**.
 - Variants: **fast** (reasoning none), **deep** (reasoning high); configured default reasoning low.
 - Advertised context 131,072, input 114,688, output 16,384; **text input/output only**, tools supported. No vision capability inferred.

@@ -1,10 +1,25 @@
 #!/bin/bash
 # Run API, worker and frontend together; codec tools run as local processes.
 set -eu
-rm -f /run/canopy-ready
-
-install -d -o 10001 -g 10001 /var/lib/canopy "${TMPDIR:-/tmp/canopy}"
+storage="${CANOPY_STORAGE_ROOT:-/var/lib/canopy}"
 export TMPDIR="${TMPDIR:-/tmp/canopy}"
+ready=/run/canopy/ready
+
+if [ "$(id -u)" = 0 ]; then
+  # Volumes may belong to root. Hand them over, then run everything without it.
+  rm -f "$ready"
+  owned=("$storage" "$TMPDIR" "${XDG_DATA_HOME:-/data}" "${XDG_CONFIG_HOME:-/config}" /run/canopy)
+  mkdir -p "${owned[@]}"
+  # Not every mount allows a change of owner; the app reports what it cannot open.
+  find "${owned[@]}" ! -user 10001 -exec chown -h 10001:10001 {} + \
+    || echo 'canopy: could not take ownership of every file' >&2
+  drop=(setpriv --no-new-privs --reuid=10001 --regid=10001 --init-groups)
+  # Ports 80 and 443 need this one right on hosts that reserve them for root.
+  low=("${drop[@]}" --inh-caps=-all,+net_bind_service --ambient-caps=-all,+net_bind_service)
+  if "${low[@]}" true 2>/dev/null; then exec "${low[@]}" "$0" "$@"; fi
+  exec "${drop[@]}" "$0" "$@"
+fi
+rm -f "$ready"
 public_url="${CANOPY_PUBLIC_URL:-http://localhost:7080}"
 public_url="${public_url%/}"
 authority="${public_url#*://}"
@@ -13,6 +28,14 @@ case "$authority" in ''|*/*|*'?'*|*'#'*|*'@'*) echo 'canopy: public URL must be 
 case "$public_url" in
   https://*) export CANOPY_COOKIE_SECURE="${CANOPY_COOKIE_SECURE:-1}" ;;
 esac
+# Caddy wants spaces between addresses; people also write commas.
+trusted="${CANOPY_TRUSTED_PROXY:-}"
+export CANOPY_TRUSTED_PROXY="${trusted//,/ }"
+if [ -n "$CANOPY_TRUSTED_PROXY" ] \
+  && ! /usr/local/bin/caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile >/dev/null 2>&1; then
+  echo 'canopy: CANOPY_TRUSTED_PROXY takes IP addresses or ranges, not names; ignoring it' >&2
+  export CANOPY_TRUSTED_PROXY=''
+fi
 export CANOPY_MCP_PUBLIC_URL="${CANOPY_MCP_PUBLIC_URL:-$public_url/mcp}"
 export CANOPY_MCP_ALLOWED_HOSTS="${CANOPY_MCP_ALLOWED_HOSTS:-$authority}"
 
@@ -25,7 +48,7 @@ fi
 unset CANOPY_INITIAL_PASSWORD
 cleanup_password() { if [ -n "$password_file" ]; then rm -f "$password_file"; fi; }
 trap cleanup_password EXIT
-setpriv --reuid=10001 --regid=10001 --init-groups /usr/local/bin/migrate up
+/usr/local/bin/migrate up "$storage/backups"
 if [ -n "$password_file" ]; then
   result_file=$(mktemp)
   if /usr/local/bin/admin owner create --workspace 'My garden' --timezone "${TZ:-UTC}" --currency USD --password-file "$password_file" >"$result_file" 2>&1; then
@@ -45,30 +68,30 @@ fi
 pids=()
 start() { "$@" & pids+=("$!"); }
 stop_children() {
-  rm -f /run/canopy-ready
+  rm -f "$ready"
   if [ "${#pids[@]}" -gt 0 ]; then
     kill "${pids[@]}" 2>/dev/null || true
     wait "${pids[@]}" 2>/dev/null || true
   fi
 }
 trap 'stop_children; exit 0' TERM INT
-start setpriv --no-new-privs --reuid=10001 --regid=10001 --init-groups /usr/local/bin/api
+start /usr/local/bin/api
 start /usr/local/bin/caddy run --config /etc/caddy/Caddyfile --adapter caddyfile
-ready=0
+api_ready=0
 for _ in $(seq 1 90); do
   if ! kill -0 "${pids[0]}" 2>/dev/null || ! kill -0 "${pids[1]}" 2>/dev/null; then
     break
   fi
-  if wget -q -O /dev/null http://127.0.0.1:8080/readyz; then ready=1; break; fi
+  if wget -q -O /dev/null http://127.0.0.1:8080/readyz; then api_ready=1; break; fi
   sleep 1
 done
-if [ "$ready" -ne 1 ]; then stop_children; exit 1; fi
-start setpriv --no-new-privs --reuid=10001 --regid=10001 --init-groups /usr/local/bin/worker
+if [ "$api_ready" -ne 1 ]; then stop_children; exit 1; fi
+start /usr/local/bin/worker
 sleep 2
 for pid in "${pids[@]}"; do
   if ! kill -0 "$pid" 2>/dev/null; then stop_children; exit 1; fi
 done
-touch /run/canopy-ready
+touch "$ready"
 # Any service failure tears down its peers so Docker restarts one coherent app.
 while true; do
   for pid in "${pids[@]}"; do

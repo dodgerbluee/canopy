@@ -26,7 +26,8 @@ with tarfile.open(out/f'canopy-{version}-deploy.tar.gz', 'w:gz') as archive:
     info = tarfile.TarInfo('compose.yaml'); info.size = len(data); info.mode = 0o644
     archive.addfile(info, io.BytesIO(data))
     # This template contains placeholders only; never archive a live .env.
-    template = (root/'deploy/.env.example').read_text().replace('ghcr.io/dodgerbluee/canopy', prefix).replace('CANOPY_VERSION=local', 'CANOPY_VERSION='+version)
+    template = (root/'deploy/.env.example').read_text().replace('ghcr.io/dodgerbluee/canopy', prefix)
+    template = re.sub(r'(?m)^CANOPY_VERSION=.*$', 'CANOPY_VERSION='+version, template)
     data = template.encode()
     info = tarfile.TarInfo('.env.example'); info.size=len(data); info.mode=0o644
     archive.addfile(info, io.BytesIO(data))

@@ -17,10 +17,18 @@ export interface GardenPerson {
   disabled: boolean;
 }
 export interface GardenUser extends GardenPerson {
+  /** Optional, for people to read. Nobody signs in with it. */
+  email: string;
   hasPassword: boolean;
   oidcLinked: boolean;
   createdAt: string;
   lastLoginAt: string | null;
+}
+/** An account with only single sign-on has nothing to confirm a change with. */
+export function askForPassword(user: GardenUser): string {
+  return user.instanceAdmin
+    ? 'Ask another instance admin to set a password for you, or run admin owner recover on the server.'
+    : 'Ask an instance admin to set a password for you.';
 }
 export interface Invite {
   id: string;
@@ -57,10 +65,13 @@ export interface OIDCSettings {
 export interface UserDraft {
   username: string;
   displayName: string;
+  email: string;
   role: GardenRole;
   disabled: boolean;
   password: string;
   instanceAdmin: boolean;
+  /** Your own, when needsConfirming in admin/users.ts says so. */
+  currentPassword: string;
 }
 export interface SetupDraft {
   username: string;

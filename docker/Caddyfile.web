@@ -1,7 +1,12 @@
 {
 	admin off
 	servers {
-		trusted_proxies static private_ranges
+		# Nobody by default: anyone could be on a private address. With none listed,
+		# a forwarded address is ignored and sign-in limits count per account.
+		trusted_proxies static {$CANOPY_TRUSTED_PROXY}
+		# Read forwarded addresses from the nearest proxy outwards, so nobody can
+		# put a made-up one in front.
+		trusted_proxies_strict
 	}
 }
 
@@ -9,8 +14,19 @@
 	encode zstd gzip
 	@api path /api/* /mcp /agent/* /healthz /readyz
 	handle @api {
+		# Any proxy may say that people reach it over HTTPS. The API only compares it
+		# with the page a request came from, and no page can set this header.
+		map {header.X-Forwarded-Proto} {canopy_scheme} {
+			https https
+			http http
+			default {scheme}
+		}
 		reverse_proxy {$CANOPY_API_UPSTREAM:127.0.0.1:8080} {
 			flush_interval -1
+			# Sign-in limits count by this address (server/internal/transport/http).
+			header_up X-Canopy-Client-IP {client_ip}
+			header_up X-Canopy-Peer-IP {remote_host}
+			header_up X-Forwarded-Proto {canopy_scheme}
 		}
 	}
 	# Never turn a missing icon into a cacheable HTML response.
@@ -18,6 +34,16 @@
 	handle @icons {
 		root * /srv
 		header Cache-Control "no-cache"
+		header X-Content-Type-Options "nosniff"
+		file_server
+	}
+	# Built files carry a hash of their content in their name, so they never change.
+	# One from before an upgrade is gone: say so instead of sending a page.
+	@built path_regexp -[A-Za-z0-9_-]{8}\.(js|css)$
+	handle @built {
+		root * /srv
+		@present file
+		header @present Cache-Control "public, max-age=31536000, immutable"
 		header X-Content-Type-Options "nosniff"
 		file_server
 	}

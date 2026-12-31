@@ -29,13 +29,14 @@ import (
 
 const usage = `usage:
   admin owner create  [--workspace NAME] [--timezone TZ] [--currency CUR] [--password-file PATH]
-  admin owner recover [--password-file PATH]
+  admin owner recover [--username NAME] [--password-file PATH]
   admin owner handover --url ORIGIN --output PRIVATE_FILE
   admin backup   [--dest DIR] [--key-file PATH]
   admin restore  --archive PATH [--ledger PATH] [--key-file PATH]
 
 Passwords are prompted interactively or read from a file (mounted secret);
-they are never accepted as command-line arguments. backup quiesces the
+they are never accepted as command-line arguments. recover resets the first
+account, or the one named with --username, and enables it again. backup quiesces the
 stack (maintenance flag + queue drain) for the snapshot and always
 reopens it afterwards. restore only ever applies a set to a blank host.`
 
@@ -67,6 +68,7 @@ func runOwner(args []string) {
 
 	fs := flag.NewFlagSet("owner "+verb, flag.ExitOnError)
 	passwordFile := fs.String("password-file", "", "read the password from this file (mounted secret)")
+	username := fs.String("username", "", "whose password to reset (recover; default: the first account)")
 	workspace := fs.String("workspace", "My garden", "workspace display name (create)")
 	timezone := fs.String("timezone", "UTC", "workspace timezone (create)")
 	currency := fs.String("currency", "USD", "workspace default currency (create)")
@@ -144,13 +146,21 @@ func runOwner(args []string) {
 			fmt.Fprintln(os.Stderr, "admin:", err)
 			os.Exit(1)
 		}
+		if *username != "" {
+			if err := identity.NewUsers(pool, sessions).ResetPassword(ctx, *username, pw); err != nil {
+				fmt.Fprintln(os.Stderr, "admin:", err)
+				os.Exit(1)
+			}
+			fmt.Printf("password of %s reset; their sessions are revoked\n", *username)
+			return
+		}
 		owner, err := owners.Recover(ctx, pw)
 		if errors.Is(err, identity.ErrNoOwner) {
 			fmt.Fprintln(os.Stderr, "no owner configured; use `admin owner create`")
 			os.Exit(1)
 		}
 		if errors.Is(err, identity.ErrInvalidPassword) {
-			fmt.Fprintln(os.Stderr, "password rejected (empty or too long)")
+			fmt.Fprintf(os.Stderr, "password rejected: use at least %d characters and at most %d bytes\n", identity.MinPasswordLength, identity.MaxPasswordLen)
 			os.Exit(1)
 		}
 		if err != nil {

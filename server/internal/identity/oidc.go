@@ -4,12 +4,14 @@ import (
 	"context"
 	"crypto/rand"
 	"crypto/subtle"
+	"crypto/x509"
 	"errors"
 	"fmt"
 	"net"
 	"net/http"
 	"net/url"
 	"strings"
+	"syscall"
 	"time"
 
 	"canopy/server/internal/platform"
@@ -43,12 +45,29 @@ type OIDCInput struct {
 	Enabled      bool   `json:"enabled"`
 	AutoJoin     bool   `json:"autoJoin"`
 	Revision     int    `json:"revision"`
+	// CurrentPassword is the acting admin's own. See trustsAnew.
+	CurrentPassword string `json:"currentPassword"`
 }
 type OIDC struct {
 	Users     *Users
 	PublicURL string
 	box       *credentialBox
 	Client    *http.Client
+}
+
+// maxProviderAnswer is far more than provider details or keys ever need.
+const maxProviderAnswer = 1 << 20
+
+// cappedTransport fails a read past the cap, so no address an admin types in can
+// fill the server's memory.
+type cappedTransport struct{ next http.RoundTripper }
+
+func (t cappedTransport) RoundTrip(r *http.Request) (*http.Response, error) {
+	res, err := t.next.RoundTrip(r)
+	if err == nil {
+		res.Body = http.MaxBytesReader(nil, res.Body, maxProviderAnswer)
+	}
+	return res, err
 }
 
 func NewOIDC(users *Users, keyPath, publicURL string) (*OIDC, error) {
@@ -61,7 +80,7 @@ func NewOIDC(users *Users, keyPath, publicURL string) (*OIDC, error) {
 	if err != nil {
 		return nil, err
 	}
-	return &OIDC{Users: users, PublicURL: publicURL, box: box, Client: &http.Client{Timeout: 15 * time.Second, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}}, nil
+	return &OIDC{Users: users, PublicURL: publicURL, box: box, Client: &http.Client{Transport: cappedTransport{http.DefaultTransport}, Timeout: 15 * time.Second, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}}, nil
 }
 
 // Local HTTP deployments can keep using passwords. OIDC itself requires a secure
@@ -86,6 +105,16 @@ func (s *OIDC) Settings(ctx context.Context, owner pgtype.UUID) (out OIDCSetting
 	}
 	return
 }
+
+// trustsAnew says whether saving in over old lets a provider, or a different
+// one, vouch for people: whoever runs it could then sign in as an admin who is
+// connected. Renaming, turning off and who may join as a user do not.
+func trustsAnew(in OIDCInput, old OIDCSettings) bool {
+	return old.Revision == 0 || in.Issuer != old.Issuer || in.ClientID != old.ClientID || in.ClientSecret != "" || in.Enabled && !old.Enabled
+}
+
+// Save adds or changes the provider. The acting admin's own password comes
+// first when trustsAnew.
 func (s *OIDC) Save(ctx context.Context, owner, actor pgtype.UUID, in OIDCInput) (OIDCSettings, error) {
 	in.Issuer = strings.TrimSpace(in.Issuer)
 	in.DisplayName = strings.TrimSpace(in.DisplayName)
@@ -99,6 +128,19 @@ func (s *OIDC) Save(ctx context.Context, owner, actor pgtype.UUID, in OIDCInput)
 	me, err := s.Users.ByID(ctx, owner, actor)
 	if err != nil {
 		return OIDCSettings{}, err
+	}
+	if !me.InstanceAdmin || me.Disabled {
+		return OIDCSettings{}, ErrAccess
+	}
+	old, err := s.Settings(ctx, owner)
+	if err != nil {
+		return OIDCSettings{}, err
+	}
+	proved := ""
+	if trustsAnew(in, old) {
+		if proved, err = s.Users.confirmAdmin(ctx, owner, actor, in.CurrentPassword); err != nil {
+			return OIDCSettings{}, err
+		}
 	}
 	tx, err := s.Users.Pool.Begin(ctx)
 	if err != nil {
@@ -118,12 +160,18 @@ func (s *OIDC) Save(ctx context.Context, owner, actor pgtype.UUID, in OIDCInput)
 	var secret []byte
 	var revision int
 	var oldIssuer, oldClient string
-	err = tx.QueryRow(ctx, "SELECT secret,revision,issuer,client_id FROM oidc_connections WHERE owner_id=$1", owner).Scan(&secret, &revision, &oldIssuer, &oldClient)
+	var wasEnabled bool
+	err = tx.QueryRow(ctx, "SELECT secret,revision,issuer,client_id,enabled FROM oidc_connections WHERE owner_id=$1", owner).Scan(&secret, &revision, &oldIssuer, &oldClient, &wasEnabled)
 	if err != nil && !errors.Is(err, pgx.ErrNoRows) {
 		return OIDCSettings{}, err
 	}
 	if revision != in.Revision {
 		return OIDCSettings{}, ErrConflict
+	}
+	if trustsAnew(in, OIDCSettings{Revision: revision, Issuer: oldIssuer, ClientID: oldClient, Enabled: wasEnabled}) {
+		if err = stillConfirmed(ctx, tx, owner, actor, proved); err != nil {
+			return OIDCSettings{}, err
+		}
 	}
 	if !me.HasPassword && (!in.Enabled || in.Issuer != oldIssuer) {
 		return OIDCSettings{}, ErrNeedsPassword
@@ -159,35 +207,97 @@ func (s *OIDC) config(ctx context.Context, owner pgtype.UUID) (OIDCSettings, str
 	secret, err := s.box.open(enc, uuidString(owner))
 	return cfg, secret, err
 }
+func usableProvider(p *oidc.Provider) bool {
+	var metadata struct {
+		JWKS string `json:"jwks_uri"`
+	}
+	ep := p.Endpoint()
+	return p.Claims(&metadata) == nil && validOIDCURL(ep.AuthURL) && validOIDCURL(ep.TokenURL) && validOIDCURL(metadata.JWKS)
+}
 func (s *OIDC) provider(ctx context.Context, cfg OIDCSettings, secret string) (*oidc.Provider, oauth2.Config, error) {
 	p, err := oidc.NewProvider(oidc.ClientContext(ctx, s.Client), cfg.Issuer)
 	if err != nil {
 		return nil, oauth2.Config{}, ErrOIDC
 	}
-	ep := p.Endpoint()
-	var metadata struct {
-		JWKS string `json:"jwks_uri"`
-	}
-	if err = p.Claims(&metadata); err != nil {
+	if !usableProvider(p) {
 		return nil, oauth2.Config{}, ErrOIDC
 	}
-	if !validOIDCURL(ep.AuthURL) || !validOIDCURL(ep.TokenURL) || !validOIDCURL(metadata.JWKS) {
-		return nil, oauth2.Config{}, ErrOIDC
-	}
-	return p, oauth2.Config{ClientID: cfg.ClientID, ClientSecret: secret, RedirectURL: s.callback(), Endpoint: ep, Scopes: []string{oidc.ScopeOpenID, "profile", "email"}}, nil
+	return p, oauth2.Config{ClientID: cfg.ClientID, ClientSecret: secret, RedirectURL: s.callback(), Endpoint: p.Endpoint(), Scopes: []string{oidc.ScopeOpenID, "profile", "email"}}, nil
 }
-func (s *OIDC) Test(ctx context.Context, owner pgtype.UUID) error {
+
+// Test looks the provider up and says what is wrong in words. With draft it
+// checks values that are not saved yet. No secret is sent either way.
+func (s *OIDC) Test(ctx context.Context, owner pgtype.UUID, draft *OIDCInput) (problem string, err error) {
 	ctx, cancel := context.WithTimeout(ctx, 20*time.Second)
 	defer cancel()
-	cfg, secret, err := s.config(ctx, owner)
-	if err != nil {
-		return err
+	var cfg OIDCSettings
+	if draft != nil {
+		cfg.Issuer, cfg.ClientID = strings.TrimSpace(draft.Issuer), strings.TrimSpace(draft.ClientID)
+	} else if cfg, _, err = s.config(ctx, owner); err != nil {
+		return "", err
 	}
-	_, _, err = s.provider(ctx, cfg, secret)
-	return err
+	if !validOIDCURL(cfg.Issuer) || len(cfg.Issuer) > 2048 {
+		return "Enter the issuer address, starting with https://. Only localhost may use http://.", nil
+	}
+	if !validOIDCURL(s.PublicURL) {
+		return "Single sign-on needs Canopy itself on HTTPS. Set CANOPY_PUBLIC_URL to its https:// address.", nil
+	}
+	p, err := oidc.NewProvider(oidc.ClientContext(ctx, s.Client), cfg.Issuer)
+	if err != nil {
+		return discoveryProblem(err), nil
+	}
+	if !usableProvider(p) {
+		return "The provider answered, but its sign-in addresses do not use HTTPS.", nil
+	}
+	return "", nil
+}
+
+// discoveryProblem names the cause without repeating what the other server said.
+func discoveryProblem(err error) string {
+	var dns *net.DNSError
+	var timeout net.Error
+	var unknown x509.UnknownAuthorityError
+	var host x509.HostnameError
+	var expired x509.CertificateInvalidError
+	switch text := err.Error(); {
+	case errors.As(err, &dns):
+		return "That address was not found. Check the host name in the issuer address."
+	case errors.As(err, &unknown), errors.As(err, &host), errors.As(err, &expired):
+		return "The provider’s HTTPS certificate is not trusted, has expired or is for another name."
+	case errors.Is(err, context.DeadlineExceeded), errors.As(err, &timeout) && timeout.Timeout():
+		return "The provider did not answer in time. Check that Canopy’s server can reach it."
+	case errors.Is(err, syscall.ECONNREFUSED):
+		return "The connection was refused. Check the port and that the provider is running."
+	case strings.Contains(text, "body too large"):
+		return "That address answered with far more than provider details. Check the issuer address."
+	case strings.Contains(text, "issuer did not match"), strings.Contains(text, "issuer URL provided to client"):
+		return "The provider calls itself by another issuer address. Copy it exactly, including any slash at the end."
+	case strings.HasPrefix(text, "404"):
+		return "The server answered, but there is no provider at that address (404). Check the path."
+	case len(text) > 3 && text[3] == ' ' && text[0] >= '3' && text[0] <= '5':
+		return "The server answered with status " + text[:3] + " instead of its provider details."
+	case strings.Contains(text, "failed to decode"):
+		return "That address answered, but not as an OpenID Connect provider."
+	}
+	return "The provider could not be reached. Check the issuer address."
 }
 func (s *OIDC) Start(ctx context.Context, owner, user, session pgtype.UUID) (authURL, state, browser string, err error) {
 	return s.start(ctx, owner, user, session, pgtype.UUID{})
+}
+
+// Link starts connecting the signed-in person's own provider account. Their
+// password comes first: nothing is sent to the provider without it. The session
+// that asked must still be open when they come back, and a new password, a role
+// given by someone else or a disabled account closes it.
+func (s *OIDC) Link(ctx context.Context, owner, user, session pgtype.UUID, current string) (authURL, browser string, err error) {
+	if _, err = s.Users.Confirm(ctx, owner, user, current); err != nil {
+		return "", "", err
+	}
+	authURL, _, browser, err = s.Start(ctx, owner, user, session)
+	if err != nil {
+		return "", "", fmt.Errorf("%w: %w", ErrOIDC, err)
+	}
+	return authURL, browser, nil
 }
 
 // StartInvite signs in someone new. Their invite is used up only once the
@@ -387,14 +497,10 @@ func (s *OIDC) Delete(ctx context.Context, owner, actor pgtype.UUID) error {
 	_, err = s.Users.Pool.Exec(ctx, "DELETE FROM oidc_connections WHERE owner_id=$1", owner)
 	return err
 }
-func (s *OIDC) Unlink(ctx context.Context, owner, user pgtype.UUID) error {
-	u, err := s.Users.ByID(ctx, owner, user)
-	if err != nil {
+func (s *OIDC) Unlink(ctx context.Context, owner, user pgtype.UUID, current string) error {
+	if _, err := s.Users.Confirm(ctx, owner, user, current); err != nil {
 		return err
 	}
-	if !u.HasPassword {
-		return errors.New("ask an instance admin to set you a password before disconnecting")
-	}
-	_, err = s.Users.Pool.Exec(ctx, "DELETE FROM oidc_identities WHERE user_id=$1", user)
+	_, err := s.Users.Pool.Exec(ctx, "DELETE FROM oidc_identities WHERE user_id=$1", user)
 	return err
 }

@@ -83,7 +83,7 @@
       <div class="brief-foot">
         @if (w.settings.briefUnavailableReason) {
           <p class="caption">{{ w.settings.briefUnavailableReason }}</p>
-          <a class="btn" routerLink="/settings/ai">Connect Qwen4 or another model</a>
+          <a class="btn" routerLink="/settings/integrations">Connect Qwen4 or another model</a>
         } @else {
           <button
             type="button"
@@ -182,7 +182,7 @@
           <p class="caption">Driest first. Tap a sensor for its history.</p>
         </div>
         @if (w.sensors.length) {
-          <a routerLink="/settings/sensors">Manage sensors</a>
+          <a routerLink="/settings/integrations">Manage sensors</a>
         }
       </div>
       @if (w.sensors.length) {
@@ -196,7 +196,7 @@
           Connect Ecowitt WH51 or other soil sensors through Home Assistant and watering advice
           switches from estimates to measurements.
         </p>
-        <a class="btn" routerLink="/settings/sensors">Connect soil sensors</a>
+        <a class="btn" routerLink="/settings/integrations">Connect soil sensors</a>
       }
     </section>
 
@@ -262,7 +262,7 @@
       <div class="section-heading">
         <h2 id="photo-h">What your photos show</h2>
         @if (w.settings.photoUnavailableReason) {
-          <a routerLink="/settings/ai">Connect a model that can see</a>
+          <a routerLink="/settings/integrations">Connect a model that can see</a>
         } @else if (!w.settings.photoChecksActive) {
           <a routerLink="/settings/watch">Check new photos automatically</a>
         }

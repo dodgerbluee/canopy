@@ -110,6 +110,12 @@ func TestRecoveryRevokesAllAndBumpsPrivacyEpoch(t *testing.T) {
 	_, a, _ := svc.Login(ctx, "old-pw")
 	_, b, _ := svc.Login(ctx, "old-pw")
 
+	if _, err := svc.Recover(ctx, "short"); !errors.Is(err, ErrInvalidPassword) {
+		t.Fatalf("a five-character password was accepted: %v", err)
+	}
+	if _, err := sm.Verify(ctx, a.Token); err != nil {
+		t.Fatalf("a refused recovery changed something: %v", err)
+	}
 	if _, err := svc.Recover(ctx, "forced-new-pw"); err != nil {
 		t.Fatal(err)
 	}

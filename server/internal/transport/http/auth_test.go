@@ -317,7 +317,7 @@ func TestRecoveryInvalidatesSessionsHTTP(t *testing.T) {
 	ck1, _ := e.login("old-pw")
 	ck2, _ := e.login("old-pw")
 
-	if _, err := e.owners.Recover(context.Background(), "forced-pw"); err != nil {
+	if _, err := e.owners.Recover(context.Background(), "forced-passphrase"); err != nil {
 		t.Fatal(err)
 	}
 	for _, ck := range []*http.Cookie{ck1, ck2} {
@@ -327,7 +327,7 @@ func TestRecoveryInvalidatesSessionsHTTP(t *testing.T) {
 		}
 		res.Body.Close()
 	}
-	res := e.call("POST", "/api/auth/login", reqOpts{body: e.loginBody("forced-pw"), contentType: "application/json"})
+	res := e.call("POST", "/api/auth/login", reqOpts{body: e.loginBody("forced-passphrase"), contentType: "application/json"})
 	defer res.Body.Close()
 	if res.StatusCode != http.StatusOK {
 		t.Fatalf("recovered password rejected: %d", res.StatusCode)
@@ -340,7 +340,7 @@ func TestCrossWorkspacePrincipal(t *testing.T) {
 
 	// second owner+workspace fixture (cross-workspace linkage check)
 	hasher := identity.NewPasswordHasher(identity.Argon2Params{Memory: 64, Iterations: 1, Parallelism: 1})
-	hB, err := hasher.Hash("pw-b")
+	hB, err := hasher.Hash(context.Background(), "pw-b")
 	if err != nil {
 		t.Fatal(err)
 	}

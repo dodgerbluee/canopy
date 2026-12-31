@@ -1,6 +1,6 @@
 # HOUSE01 — House standard
 
-Status: implemented and checked locally. Not reviewed or accepted yet.
+Status: implemented and checked locally. Reviewed once at a4e4294; its findings are fixed below. Not accepted yet.
 
 ## Checks run
 
@@ -20,10 +20,33 @@ Status: implemented and checked locally. Not reviewed or accepted yet.
 - The build of main before this change starts and signs in on a database at migration 30.
 - The install and backup commands in the README were run as written, with only the image name and port changed.
 
-## Sign-in limits, through the bundled web server from a private peer
+## Sign-in limits
 
-- One account from eleven addresses: ten refusals, then 429. Another account from another address at that moment: still 401, not 429.
-- One address with eleven accounts and forged `X-Forwarded-For` and `X-Canopy-Client-IP` values: ten refusals, then 429.
+An earlier version of this file said that one address was stopped after ten tries whatever `X-Forwarded-For` it sent. That was wrong for clients on a private address: the web server believed them, so each made-up address got its own count. A review found it. The runs below replace that claim. "Before" is commit a4e4294. Both images ran with 1 GB of memory and an empty database, and the client was another container on the same private network.
+
+| Test | Before | After |
+|---|---|---|
+| 12 guesses at one account, each with its own `X-Forwarded-For` | 10 × 401, 2 × 429 | 10 × 401, 2 × 429 |
+| 10,100 junk requests from made-up addresses, then 12 more guesses | 10 × 401, 2 × 429: the count was lost | 12 × 429 |
+| 60 sign-ins at once for unknown accounts | 2 × 401, 58 × 502, killed for memory | 60 × 401, no restart, 609 MB at most |
+
+- One address that tries many different accounts is not stopped unless a trusted proxy names it; each account then gets 3 guesses instead of 10. This is deliberate: behind a proxy nobody has named, everyone shares that address.
+- Behind a separate HTTPS proxy, `CANOPY_TRUSTED_PROXY` empty: one person used up an account and the address; another person then signed in with a secure cookie. A page from another site, or from `http://`, got 403.
+- The same with the proxy's address set: the first device got 429 for every account, the other device signed in.
+- `CANOPY_TRUSTED_PROXY=traefik` (not an address): a message in the log, and the app started.
+- `scripts/release/smoke.py` now checks the address the bundled web server reports for made-up headers, and that a junk flood does not reset an account's count.
+
+## Upgrades that fail or take long
+
+- v1.2.0 to this build with migration 30 made to fail: 7 starts, database at migration 29, one copy, still holding migration 24. After the cause was removed the upgrade finished and the copy was kept.
+- A copy that took 230 seconds: `starting` throughout, then `healthy` at 240 seconds; never `unhealthy`.
+- A table locked by another session: the copy gave up after 30 seconds, the log said so, and the upgrade went on.
+
+## Exports, single sign-on test, recovery, on the running image
+
+- A member asking for an admin's export by its ID: 403 from both the query and the download. The admin: `READY` and 200.
+- Twelve single sign-on tests in a row: ten answers, then 429.
+- `admin owner recover` with 5 characters: refused, exit 1. With 12: done.
 
 ## Not tested
 

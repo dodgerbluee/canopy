@@ -36,14 +36,25 @@ import { UiTheme } from '../ui/theme';
       <ui-icon name="sign-out" [size]="18" />Sign out
     </button>
     @if (version(); as v) {
-      <a
-        uiMenuItem
-        class="version"
-        href="https://github.com/dodgerbluee/canopy/releases"
-        target="_blank"
-        rel="noopener"
-        >Version {{ v }}</a
-      >
+      <div class="release" role="presentation">
+        <a
+          uiMenuItem
+          href="https://github.com/dodgerbluee/canopy"
+          target="_blank"
+          rel="noopener noreferrer"
+          aria-label="Canopy on GitHub"
+          ><ui-icon class="github" name="github" [size]="16" [stroke]="2" />GitHub</a
+        >
+        <a
+          uiMenuItem
+          class="version"
+          href="https://github.com/dodgerbluee/canopy/releases"
+          target="_blank"
+          rel="noopener noreferrer"
+          [attr.aria-label]="'Version ' + v + ', release notes'"
+          >{{ v }}<ui-icon name="tag" [size]="14" [stroke]="2"
+        /></a>
+      </div>
     }
   </ui-menu>`,
   styles: `
@@ -77,9 +88,21 @@ import { UiTheme } from '../ui/theme';
         display: none;
       }
     }
+    .menu-item:focus-visible {
+      background: var(--surface-raised);
+    }
+    .release {
+      display: flex;
+    }
+    /* As wide as the icons above, so the words line up. */
+    .github {
+      margin-inline: 1px;
+    }
     .version {
+      width: auto;
+      gap: 6px;
       color: var(--text-muted);
-      font-size: var(--fs-caption);
+      font-size: 13px;
     }
   `,
 })

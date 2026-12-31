@@ -73,7 +73,7 @@ A brief never hides an urgent measured warning. Today gives every one its own jo
 
 1. In Home Assistant, set up the [Ecowitt integration](https://www.home-assistant.io/integrations/ecowitt) so each WH51 shows up as a moisture sensor.
 2. Open your Home Assistant profile → Security and create a long-lived access token.
-3. In Canopy, Settings → Soil sensors → **Connect Home Assistant**. Enter the address you use for Home Assistant and the token.
+3. In Canopy, Settings → Integrations → **Connect Home Assistant**. Enter the address you use for Home Assistant and the token.
 4. If the address uses a self-signed certificate, the first attempt shows its SHA-256 fingerprint. Compare it with your Home Assistant's, then paste it in to trust exactly that certificate. A renewed certificate must be trusted again.
 5. Pick the probes. Moisture sensors that sound like something else, such as a leak detector, a basement or a fridge, are listed but not ticked. Then **Place** each one on a plant or a bed.
 
@@ -81,13 +81,13 @@ Canopy only reads from Home Assistant, at about five-minute detail, reads each p
 
 ## WH51 without Home Assistant
 
-An Ecowitt gateway can upload to Canopy directly. In Settings → Soil sensors, open *No Home Assistant?* and create an address. In the Ecowitt app, open the gateway's **Customized** upload, choose the *Ecowitt* protocol, and copy in the server, path and port shown. Most gateways upload over plain HTTP only, so keep this on your own network. Channels appear by themselves. A new address replaces the old one immediately.
+An Ecowitt gateway can upload to Canopy directly. In Settings → Integrations, open *No Home Assistant?* and create an address. In the Ecowitt app, open the gateway's **Customized** upload, choose the *Ecowitt* protocol, and copy in the server, path and port shown. Most gateways upload over plain HTTP only, so keep this on your own network. Channels appear by themselves. A new address replaces the old one immediately.
 
 A channel you remove stays removed, although the gateway keeps sending it. *Bring back* under *Removed channels* lets it return with the next upload, without its earlier history.
 
 ## Canopy's advice in Home Assistant
 
-Settings → Soil sensors → *Show Canopy's advice in Home Assistant* gives a ready YAML block with a read-only key. It adds three sensors:
+Settings → Integrations → *Show Canopy's advice in Home Assistant* gives a ready YAML block with a read-only key. It adds three sensors:
 
 - **Canopy garden attention**: number of warnings, with `top`, `urgent`, `water`, `check`, `brief` and `season` as attributes. `top` says what is missing when neither weather nor soil is being checked.
 - **Canopy plants to water**: how many plants need water now (`water_count`; names in `water`).

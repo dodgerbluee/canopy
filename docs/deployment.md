@@ -37,11 +37,14 @@ docker compose pull
 docker compose up -d
 ```
 
-For a source build, tag the image named in `.env` first:
+For a source build, set `CANOPY_VERSION=local` in `.env` and build that tag:
 
 ```sh
 docker build -t ghcr.io/dodgerbluee/canopy:local .
 ```
+
+A source build calls itself “Version dev” in the account menu. To give it a number, add
+`--build-arg VERSION=1.4.0`; anything that is not a release number shows as `dev`.
 
 ## Settings
 
@@ -90,7 +93,7 @@ volumes. No database or media migration is required.
 ## MCP and operator tools
 
 MCP is at `CANOPY_PUBLIC_URL/mcp`. Create its scoped credential under Settings →
-Agents. AI connections are configured in Settings; no provider keys
+Integrations. AI connections are configured there too; no provider keys
 or personal garden records are baked into the image.
 
 The existing operator CLI is included. In the Canopy container's console:
@@ -106,8 +109,29 @@ one requires backup/restore, not mounting unrelated development files.
 
 ## Updates and releases
 
-Back up before upgrading. Pin the image version and update the Canopy service;
-its API, worker and frontend always move together. Migrations run before startup.
+`CANOPY_VERSION=latest` follows releases; a number such as `1.2.0` pins one. To
+upgrade, run `docker compose pull && docker compose up -d`. The API, worker and
+frontend always move together. The account menu shows which version is running.
+
+Migrations run before startup. When an upgrade is about to change the database,
+Canopy first writes a copy to `backups/before-upgrade-v<migration>-<time>.dump` in
+the application volume and keeps the newest three. If the copy cannot be made (for
+instance, PostgreSQL is newer than the bundled client), the log says so and the
+upgrade continues, so keep your own backups as well. The copy holds the database
+only, not photos or keys. Migrations only go forward: to go back, stop Canopy,
+restore the copy into an empty database and start the older version.
+
+```sh
+docker compose stop canopy
+docker compose run --rm --no-deps --entrypoint sh canopy -c 'ls /var/lib/canopy/backups'
+docker compose exec postgres sh -c 'dropdb -U canopy --force canopy && createdb -U canopy canopy'
+docker compose run --rm --no-deps -T --entrypoint sh canopy -c \
+  'pg_restore --no-owner -d "$DATABASE_URL" /var/lib/canopy/backups/FILE.dump'
+```
+
+The container starts as root only to hand its volumes to user 10001, then drops
+root before Canopy runs. Volumes made by earlier versions need no change.
+
 A child-process failure stops the bundled app so Docker restarts the whole
 unit. Existing owner credentials are retained across restarts and recreation.
 
@@ -146,14 +170,17 @@ for seven days. The person chooses their own username and password, or uses sing
 sign-on. A link is shown only when it is created, and stops working if the admin
 who made it loses that role.
 
-**Accounts.** Everyone changes their own name, picture and password in Settings →
-Account. Instance admins can also add an account with a first password, reset
-passwords, disable and delete under Admin → Users. Disabling an account or
-resetting its password signs it out everywhere. Deleting one keeps what the person
+**Accounts.** Everyone changes their own name, email, picture and password in
+Settings → Account. The email is optional and only for people to read: nobody
+signs in with it. Settings → Your data exports the garden and, for everyone but
+the first account, deletes your own account. Instance admins can also add an account with a first password, reset
+passwords, disable and delete under Admin → Users. Disabling an account,
+resetting its password or changing its role signs it out everywhere. Deleting one keeps what the person
 recorded in the garden. The original account starts with username `owner`;
 password-only API clients keep working. If every admin is locked out,
 `admin owner recover` restores the original account's access, including both admin
-roles.
+roles. `admin owner recover --username NAME` sets a new password for another
+account and enables it again.
 
 **Logs.** Admin → Logs shows the newest 500 messages from the web server since it
 started. The background worker's messages are only in its container log.
@@ -168,7 +195,7 @@ PKCE S256 and `openid profile email` scopes. No extra container is required.
 Authentik, Authelia, Keycloak and other standards-compatible providers can use
 this generic connection; provider-specific live credentials are not included.
 
-Test discovery to verify provider metadata. Then use “Connect” on your own
+**Test connection** checks the provider, saved or not, and says what is wrong. Then use “Connect” on your own
 account to verify the client credentials and complete callback. Discovery alone
 does not prove client authentication. Enabling the connection shows its button
 on the login page. Password login remains available.

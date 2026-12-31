@@ -366,7 +366,12 @@ func (s *Users) confirmEdit(ctx context.Context, owner, actor, id pgtype.UUID, i
 	if !needsConfirming(in, !id.Valid, before.InstanceAdmin) {
 		return "", nil
 	}
-	proved, err = s.Confirm(ctx, owner, actor, in.CurrentPassword)
+	return s.confirmAdmin(ctx, owner, actor, in.CurrentPassword)
+}
+
+// confirmAdmin is Confirm for someone who has nobody above them to ask.
+func (s *Users) confirmAdmin(ctx context.Context, owner, actor pgtype.UUID, current string) (string, error) {
+	proved, err := s.Confirm(ctx, owner, actor, current)
 	if errors.Is(err, ErrNoPassword) {
 		err = ErrAdminNoPassword
 	}
@@ -441,6 +446,9 @@ func confirmed(hash, proved string) error {
 }
 func (s *Users) ChangePassword(ctx context.Context, owner, id pgtype.UUID, current, next string) (IssuedSession, error) {
 	proved, err := s.prove(ctx, owner, id, current)
+	if err == nil && proved == "" {
+		err = ErrInvalidCredential
+	}
 	if err != nil {
 		return IssuedSession{}, err
 	}

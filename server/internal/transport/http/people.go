@@ -66,9 +66,11 @@ func (a *Auth) handleMeUpdate(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, 200, u)
 }
 
-// passwordTry limits guesses at the current password from an open session.
+// passwordTry limits guesses at the current password from an open session. Each
+// session has its own count, so a stolen one cannot shut its owner out; getting
+// another session takes the password.
 func (a *Auth) passwordTry(w http.ResponseWriter, r *http.Request, p Principal, password string) bool {
-	if password == "" || a.limiter.Allow("self:"+uuidString(p.UserID)) {
+	if password == "" || a.limiter.Allow("confirm:"+uuidString(p.SessionID)) {
 		return true
 	}
 	platform.WriteProblem(w, r, a.log, 429, "RATE_LIMITED", "Too many attempts. Wait a few minutes and try again.")

@@ -45,7 +45,7 @@ func TestConnectingAsksForThePasswordBeforeAnythingElse(t *testing.T) {
 		http.NotFound(w, nil)
 	}))
 	defer provider.Close()
-	first.do(t, "PUT", "/api/auth/oidc/settings", `{"displayName":"Test","issuer":"`+provider.URL+`","clientId":"c","clientSecret":"s","enabled":false,"autoJoin":false,"revision":0}`, 200)
+	first.do(t, "PUT", "/api/auth/oidc/settings", `{"displayName":"Test","issuer":"`+provider.URL+`","clientId":"c","clientSecret":"s","enabled":false,"autoJoin":false,"revision":0,"currentPassword":"garden-passphrase"}`, 200)
 	before := asked.Load()
 	for _, path := range []string{"/api/auth/oidc/link", "/api/auth/oidc/unlink"} {
 		first.do(t, "POST", path, "", 400)
@@ -61,7 +61,7 @@ func TestConnectingAsksForThePasswordBeforeAnythingElse(t *testing.T) {
 		t.Fatalf("the right password went no further: %s", msg)
 	}
 	// Every kind of account change counts towards the same limit.
-	for range 97 {
+	for range 96 { // the provider was saved with one
 		first.do(t, "PUT", "/api/auth/me", `{"username":"other","displayName":"G","currentPassword":"wrong-passphrase"}`, 401)
 	}
 	for _, path := range []string{"/api/auth/oidc/link", "/api/auth/oidc/unlink"} {

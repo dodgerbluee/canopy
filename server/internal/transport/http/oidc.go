@@ -21,12 +21,16 @@ func (a *Auth) handleOIDCSettings(w http.ResponseWriter, r *http.Request) {
 func (a *Auth) handleOIDCSave(w http.ResponseWriter, r *http.Request) {
 	p, _ := PrincipalFrom(r.Context())
 	var in identity.OIDCInput
-	if !a.decode(w, r, &in) {
+	if !a.decode(w, r, &in) || !a.passwordTry(w, r, p, in.CurrentPassword) {
 		return
 	}
 	cfg, err := a.oidc.Save(r.Context(), p.OwnerID, p.UserID, in)
 	if err != nil {
-		if !errors.Is(err, identity.ErrAccess) && !errors.Is(err, identity.ErrConflict) && !errors.Is(err, identity.ErrNeedsPassword) {
+		known := false
+		for _, e := range []error{identity.ErrAccess, identity.ErrConflict, identity.ErrNeedsPassword, identity.ErrInvalidCredential, identity.ErrAdminNoPassword, identity.ErrBusy} {
+			known = known || errors.Is(err, e)
+		}
+		if !known {
 			platform.WriteProblem(w, r, a.log, 400, "INVALID_CONNECTION", "Check the issuer, client ID and secret. Changing issuer or client ID requires entering the secret again. SSO requires an HTTPS public URL.")
 			return
 		}

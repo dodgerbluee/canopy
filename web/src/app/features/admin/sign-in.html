@@ -184,6 +184,14 @@
         ></span
       ></label
     >
+    @if (needsConfirming()) {
+      <admin-own-password
+        why="Adding a provider, changing where it leads or turning it on"
+        [me]="mine()"
+        [busy]="busy()"
+        [(password)]="draft.currentPassword"
+      />
+    }
     @if (draftResult()) {
       <p class="note" role="status">{{ draftResult() }}</p>
     }

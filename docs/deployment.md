@@ -206,6 +206,10 @@ that exists asks for your own current password. An instance admin without a pass
 cannot do these until another one, or `admin owner recover --username NAME`, sets it.
 Invites never give instance admin.
 
+The same goes for adding a sign-in provider, changing its address, client ID or secret,
+and turning it on. Renaming it, turning it off and choosing who may join do not ask.
+Each session gets 10 tries at the current password in 15 minutes.
+
 **Logs.** Admin → Logs shows the newest 500 messages from the web server since it
 started. The background worker's messages are only in its container log.
 

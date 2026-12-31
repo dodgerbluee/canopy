@@ -60,7 +60,11 @@ An earlier version of this file said that one address was stopped after ten trie
 - A refused request never reaches the hashing of the new password. The check is repeated inside the transaction.
 - Replacing your own password there asks too. Otherwise an open session could choose the password it is then asked for.
 - Invites give a garden role only, so they do not ask. A test sends `instanceAdmin` and an unknown role to both invite requests and gets 400.
-- The built image at 390 and 1280 pixels, light and dark: adding an instance admin, making one and resetting a password each refused a wrong password, kept the form, and worked with the right one. An ordinary account and a demotion did not ask. An admin without a password saw who can set one. Too many tries gave the waiting message. No page errors, Axe violations or sideways scrolling.
+- Adding a provider, changing its address, client ID or secret, and turning it on were tried the same way. Renaming it, letting people join and turning it off do not ask. Auto-join gives a user account, never instance admin.
+- No request in the web app imports or restores accounts. Restoring is the container command.
+- The limit on confirmations counted per account, so a stolen session could use up its owner's tries. It now counts per session. A test uses up one session on every request that asks, and another session of the same person still gets through.
+- An account without a password got 403 through HTTP for a new username, a new email, connecting, disconnecting and deleting itself, with an empty password and with its old one.
+- The built image at 390 and 1280 pixels, light and dark: adding an instance admin, making one and resetting a password each refused a wrong password, kept the form, and worked with the right one. An ordinary account and a demotion did not ask. An admin without a password saw who can set one. Too many tries gave the waiting message. Adding a provider, giving it a new address and turning it on asked in the same way; renaming it and turning it off did not. No page errors, Axe violations or sideways scrolling.
 
 ## Not tested
 

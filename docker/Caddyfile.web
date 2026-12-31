@@ -28,7 +28,7 @@
 	}
 	# Built files carry a hash of their content in their name, so they never change.
 	# One from before an upgrade is gone: say so instead of sending a page.
-	@built path_regexp -[A-Z0-9]{8}\.(js|css)$
+	@built path_regexp -[A-Za-z0-9_-]{8}\.(js|css)$
 	handle @built {
 		root * /srv
 		@present file

@@ -2,6 +2,9 @@ name: Pre-release (dev)
 on:
   push:
     branches: [main, master]
+  # Weekly, so `dev` gets fixes in its system packages.
+  schedule:
+    - cron: '44 9 * * 5'
   workflow_dispatch:
 permissions:
   contents: read

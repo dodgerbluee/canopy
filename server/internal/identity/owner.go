@@ -3,7 +3,9 @@ package identity
 import (
 	"context"
 	"errors"
+	"fmt"
 	"log/slog"
+	"unicode/utf8"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
@@ -173,6 +175,9 @@ func (s *OwnerService) Recover(ctx context.Context, password string) (dbgen.Owne
 	}
 	if err != nil {
 		return dbgen.Owner{}, err
+	}
+	if utf8.RuneCountInString(password) < MinPasswordLength {
+		return dbgen.Owner{}, fmt.Errorf("%w: use at least %d characters", ErrInvalidPassword, MinPasswordLength)
 	}
 	hash, err := s.hasher.Hash(ctx, password)
 	if err != nil {

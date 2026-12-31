@@ -160,7 +160,7 @@ func runOwner(args []string) {
 			os.Exit(1)
 		}
 		if errors.Is(err, identity.ErrInvalidPassword) {
-			fmt.Fprintln(os.Stderr, "password rejected (empty or too long)")
+			fmt.Fprintf(os.Stderr, "password rejected: use at least %d characters and at most %d bytes\n", identity.MinPasswordLength, identity.MaxPasswordLen)
 			os.Exit(1)
 		}
 		if err != nil {

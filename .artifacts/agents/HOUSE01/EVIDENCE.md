@@ -54,6 +54,14 @@ An earlier version of this file said that one address was stopped after ten trie
 - An account without a password saw advice instead of the forms, and could still change its name. `admin owner recover --username` gave an instance admin without a password one, and their connection stayed.
 - Go tests: a started connection cannot be finished after a new password, a changed role or a disabled account.
 
+## Confirming instance admins and password resets
+
+- `POST /api/auth/users` and `PUT /api/auth/users/{id}` are the only requests that make an instance admin or set someone else's password. Each was tried through HTTP with a missing, empty, wrong and someone else's password, with the right one, by an admin without a password, and past the limit. After every refusal the accounts, password hashes and sessions were identical.
+- A refused request never reaches the hashing of the new password. The check is repeated inside the transaction.
+- Replacing your own password there asks too. Otherwise an open session could choose the password it is then asked for.
+- Invites give a garden role only, so they do not ask. A test sends `instanceAdmin` and an unknown role to both invite requests and gets 400.
+- The built image at 390 and 1280 pixels, light and dark: adding an instance admin, making one and resetting a password each refused a wrong password, kept the form, and worked with the right one. An ordinary account and a demotion did not ask. An admin without a password saw who can set one. Too many tries gave the waiting message. No page errors, Axe violations or sideways scrolling.
+
 ## Not tested
 
 - A real identity provider, model, Home Assistant, gateway or phone. AMD64 was not built here.

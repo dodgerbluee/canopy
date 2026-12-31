@@ -31,6 +31,9 @@ var ErrInput = errors.New("invalid account details")
 // there is no password to confirm it with.
 var ErrNoPassword = errors.New("this account has no password to confirm this with; ask an instance admin to set one for you")
 
+// ErrAdminNoPassword is the same for someone who is an instance admin already.
+var ErrAdminNoPassword = errors.New("your account has no password to confirm this with; ask another instance admin to set one, or run admin owner recover on the server")
+
 const MinPasswordLength = 10
 
 var usernamePattern = regexp.MustCompile(`^[a-z0-9][a-z0-9_.-]{1,63}$`)
@@ -62,6 +65,8 @@ type UserInput struct {
 	Email *string `json:"email"`
 	// Omitted keeps what an existing account has, and is false for a new one.
 	InstanceAdmin *bool `json:"instanceAdmin"`
+	// CurrentPassword is the acting admin's own. See Edit for when it is needed.
+	CurrentPassword string `json:"currentPassword"`
 }
 type SetupInput struct {
 	Username      string `json:"username"`
@@ -232,7 +237,9 @@ func (s *Users) List(ctx context.Context, owner pgtype.UUID) ([]User, error) {
 	return out, rows.Err()
 }
 
-// Edit creates or changes any account. Only an instance administrator may.
+// Edit creates or changes any account. Only an instance administrator may. Making
+// an instance admin and replacing a password also take the acting admin's own
+// password, so a stolen session cannot leave itself a lasting way in.
 func (s *Users) Edit(ctx context.Context, owner, actor, id pgtype.UUID, in UserInput) (User, error) {
 	in.Username = strings.ToLower(strings.TrimSpace(in.Username))
 	in.DisplayName = strings.TrimSpace(in.DisplayName)
@@ -241,6 +248,11 @@ func (s *Users) Edit(ctx context.Context, owner, actor, id pgtype.UUID, in UserI
 	}
 	hash := ""
 	email, err := cleanEmail(in.Email)
+	if err != nil {
+		return User{}, err
+	}
+	creating := !id.Valid
+	proved, err := s.confirmEdit(ctx, owner, actor, id, in)
 	if err != nil {
 		return User{}, err
 	}
@@ -266,9 +278,13 @@ func (s *Users) Edit(ctx context.Context, owner, actor, id pgtype.UUID, in UserI
 	if !allowed {
 		return User{}, ErrAccess
 	}
-	creating := !id.Valid
 	accessChanged := false
 	if creating {
+		if needsConfirming(in, true, false) {
+			if err = stillConfirmed(ctx, tx, owner, actor, proved); err != nil {
+				return User{}, err
+			}
+		}
 		if hash == "" {
 			return User{}, fmt.Errorf("%w: set an initial password", ErrInput)
 		}
@@ -279,6 +295,11 @@ func (s *Users) Edit(ctx context.Context, owner, actor, id pgtype.UUID, in UserI
 		var role string
 		if err = tx.QueryRow(ctx, "SELECT is_primary,role,coalesce(instance_admin,false) FROM auth_users WHERE id=$1 AND owner_id=$2", id, owner).Scan(&primary, &role, &instance); err != nil {
 			return User{}, ErrConflict
+		}
+		if needsConfirming(in, false, instance) {
+			if err = stillConfirmed(ctx, tx, owner, actor, proved); err != nil {
+				return User{}, err
+			}
 		}
 		if role != in.Role || (in.InstanceAdmin != nil && *in.InstanceAdmin != instance) {
 			if err = endConnecting(ctx, tx, id); err != nil {
@@ -314,6 +335,54 @@ func (s *Users) Edit(ctx context.Context, owner, actor, id pgtype.UUID, in UserI
 	return s.ByID(ctx, owner, id)
 }
 
+// needsConfirming says whether an edit makes an instance admin or replaces the
+// password of an account that exists. That includes the admin's own account:
+// otherwise a stolen session could choose the password it is then asked for.
+func needsConfirming(in UserInput, creating, instance bool) bool {
+	return in.InstanceAdmin != nil && *in.InstanceAdmin && !instance || !creating && in.Password != ""
+}
+
+// confirmEdit checks the acting admin's password when the edit needs it. It
+// comes before the new password is hashed and before the transaction, which
+// repeats the decision on what it finds once locked.
+func (s *Users) confirmEdit(ctx context.Context, owner, actor, id pgtype.UUID, in UserInput) (proved string, err error) {
+	me, err := s.ByID(ctx, owner, actor)
+	if errors.Is(err, pgx.ErrNoRows) || err == nil && (!me.InstanceAdmin || me.Disabled) {
+		return "", ErrAccess
+	}
+	if err != nil {
+		return "", err
+	}
+	var before User
+	if id.Valid {
+		before, err = s.ByID(ctx, owner, id)
+		if errors.Is(err, pgx.ErrNoRows) {
+			return "", ErrConflict
+		}
+		if err != nil {
+			return "", err
+		}
+	}
+	if !needsConfirming(in, !id.Valid, before.InstanceAdmin) {
+		return "", nil
+	}
+	proved, err = s.Confirm(ctx, owner, actor, in.CurrentPassword)
+	if errors.Is(err, ErrNoPassword) {
+		err = ErrAdminNoPassword
+	}
+	return proved, err
+}
+
+// stillConfirmed refuses when the acting admin's password changed since.
+func stillConfirmed(ctx context.Context, tx pgx.Tx, owner, actor pgtype.UUID, proved string) error {
+	var hash string
+	if err := tx.QueryRow(ctx, `SELECT CASE WHEN u.is_primary THEN o.password_hash ELSE u.password_hash END
+ FROM auth_users u JOIN owner o ON o.id=u.owner_id WHERE u.id=$1 AND u.owner_id=$2`, actor, owner).Scan(&hash); err != nil {
+		return err
+	}
+	return confirmed(hash, proved)
+}
+
 // endConnecting drops connections to single sign-on that were started but not
 // finished. Ending someone's sessions does the same, since finishing needs the
 // session that started it; this is for people who change their own role.
@@ -342,21 +411,22 @@ func (s *Users) prove(ctx context.Context, owner, id pgtype.UUID, current string
 	return hash, err
 }
 
-// Confirm lets someone change how they get into their account only with their
-// current password, so a stolen session cannot make itself permanent.
-func (s *Users) Confirm(ctx context.Context, owner, id pgtype.UUID, current string) error {
+// Confirm lets someone change how they, or others, get in only with their own
+// current password, so a stolen session cannot make itself permanent. It returns
+// the stored hash that matched.
+func (s *Users) Confirm(ctx context.Context, owner, id pgtype.UUID, current string) (string, error) {
 	proved, err := s.prove(ctx, owner, id, current)
 	if err != nil || proved != "" {
-		return err
+		return proved, err
 	}
 	u, err := s.ByID(ctx, owner, id)
 	if err != nil {
-		return err
+		return "", err
 	}
 	if !u.HasPassword {
-		return ErrNoPassword
+		return "", ErrNoPassword
 	}
-	return ErrInvalidCredential
+	return "", ErrInvalidCredential
 }
 
 // confirmed says whether proved, from prove, is still the stored hash.

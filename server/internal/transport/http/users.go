@@ -71,7 +71,7 @@ func (a *Auth) userError(w http.ResponseWriter, r *http.Request, err error) {
 		status, code, message = 409, "CONFLICT", err.Error()
 	case errors.Is(err, identity.ErrInput):
 		status, code, message = 400, "INVALID_REQUEST", err.Error()
-	case errors.Is(err, identity.ErrNoPassword):
+	case errors.Is(err, identity.ErrNoPassword), errors.Is(err, identity.ErrAdminNoPassword):
 		status, code, message = 403, "PASSWORD_REQUIRED", err.Error()
 	case errors.Is(err, identity.ErrInvalidCredential):
 		status, code, message = 401, "INVALID_CREDENTIALS", "That password is not right"
@@ -189,7 +189,7 @@ func (a *Auth) handleUserEdit(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	var in identity.UserInput
-	if !a.decode(w, r, &in) {
+	if !a.decode(w, r, &in) || !a.passwordTry(w, r, p, in.CurrentPassword) {
 		return
 	}
 	u, err := a.users.Edit(r.Context(), p.OwnerID, p.UserID, id, in)

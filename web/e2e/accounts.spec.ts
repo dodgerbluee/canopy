@@ -146,6 +146,11 @@ test('setup → invite → roles → admin → what a user may not do', async ({
   await page.getByRole('button', { name: /^Garden helper/ }).click();
   const edit = page.getByRole('dialog', { name: 'Garden helper' });
   await edit.getByLabel('New password').fill('reset-by-the-admin');
+  await edit.getByLabel('Your current password').fill('not-my-password');
+  await edit.getByRole('button', { name: 'Save user' }).click();
+  await expect(edit.getByRole('alert')).toContainText('not right');
+  await clean(page, 'admin-user-confirm');
+  await edit.getByLabel('Your current password').fill(PASSWORD);
   await edit.getByRole('button', { name: 'Save user' }).click();
   await expect(edit).toBeHidden();
   await helper.goto('/');
@@ -181,6 +186,11 @@ test('setup → invite → roles → admin → what a user may not do', async ({
   await password.getByRole('button', { name: 'Change password', exact: true }).click();
   await expect(password.getByRole('alert')).toBeVisible();
   await password.getByLabel('Current password', { exact: true }).fill('reset-by-the-admin');
+  await edit.getByLabel('Your current password').fill('not-my-password');
+  await edit.getByRole('button', { name: 'Save user' }).click();
+  await expect(edit.getByRole('alert')).toContainText('not right');
+  await clean(page, 'admin-user-confirm');
+  await edit.getByLabel('Your current password').fill(PASSWORD);
   await password.getByRole('button', { name: 'Change password', exact: true }).click();
   await expect(password).toBeHidden();
 

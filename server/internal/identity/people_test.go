@@ -15,7 +15,7 @@ import (
 func addUser(t *testing.T, s *Users, admin User, name, role string, instance bool) (User, pgtype.UUID) {
 	t.Helper()
 	owner := parseTestID(admin.ID)
-	u, err := s.Edit(context.Background(), owner, owner, pgtype.UUID{}, UserInput{Username: name, DisplayName: name, Role: role, Password: name + "-passphrase", InstanceAdmin: &instance})
+	u, err := s.Edit(context.Background(), owner, owner, pgtype.UUID{}, UserInput{Username: name, DisplayName: name, Role: role, Password: name + "-passphrase", InstanceAdmin: &instance, CurrentPassword: "garden-passphrase"})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -243,7 +243,7 @@ func TestAccessChangesEndThatPersonsSessions(t *testing.T) {
 			return err
 		}, false},
 		"5 instance admin": {func() error {
-			_, err := s.Edit(ctx, owner, owner, helperID, UserInput{Username: "helper", DisplayName: "Helper", Role: "MEMBER", InstanceAdmin: &yes})
+			_, err := s.Edit(ctx, owner, owner, helperID, UserInput{Username: "helper", DisplayName: "Helper", Role: "MEMBER", InstanceAdmin: &yes, CurrentPassword: "garden-passphrase"})
 			return err
 		}, true},
 	} {

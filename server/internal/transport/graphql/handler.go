@@ -203,7 +203,7 @@ func containsAdminField(set ast.SelectionSet) bool {
 		switch n := selection.(type) {
 		case *ast.Field:
 			switch n.Name {
-			case "updateWorkspace", "aiConnections", "saveAIConnection", "saveAIFeatureBindings", "deleteAIConnection", "testAIConnection", "discoverAIModels", "sensorSources", "saveHomeAssistant", "discoverSoilSensors", "addSoilSensors", "saveSoilSensor", "removeSoilSensor", "restoreSoilChannel", "removeSensorSource", "rotateSensorToken", "saveWatchSettings", "agentSettings", "saveAgentGrant", "rotateAgentCredential", "revokeAgentGrant", "decideAgentAction", "requestExport":
+			case "updateWorkspace", "aiConnections", "saveAIConnection", "saveAIFeatureBindings", "deleteAIConnection", "testAIConnection", "discoverAIModels", "sensorSources", "saveHomeAssistant", "discoverSoilSensors", "addSoilSensors", "saveSoilSensor", "removeSoilSensor", "restoreSoilChannel", "removeSensorSource", "rotateSensorToken", "saveWatchSettings", "agentSettings", "saveAgentGrant", "rotateAgentCredential", "revokeAgentGrant", "decideAgentAction", "requestExport", "exportJob":
 				return true
 			}
 			if containsAdminField(n.SelectionSet) {

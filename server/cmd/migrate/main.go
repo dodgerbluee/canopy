@@ -3,18 +3,28 @@ package main
 import (
 	"context"
 	"database/sql"
+	"errors"
 	"fmt"
 	"io/fs"
 	"os"
 	"os/signal"
+	"strings"
 	"syscall"
 
+	"github.com/jackc/pgx/v5/pgconn"
 	_ "github.com/jackc/pgx/v5/stdlib"
 	"github.com/pressly/goose/v3"
 
 	candb "canopy/server/db"
 	"canopy/server/internal/platform"
 )
+
+// databaseFilesDenied tells a PostgreSQL that cannot open its own files from
+// one that refuses a role, which has the same code.
+func databaseFilesDenied(err error) bool {
+	var pg *pgconn.PgError
+	return errors.As(err, &pg) && pg.Code == "42501" && strings.HasSuffix(pg.Message, ": Permission denied")
+}
 
 func main() {
 	cmd := "up"
@@ -70,6 +80,9 @@ func main() {
 		results, err := provider.Up(ctx)
 		if err != nil {
 			log.Error("migration failed", "cmd", cmd, "err", err)
+			if databaseFilesDenied(err) {
+				log.Error("PostgreSQL may not read its own files. Their owner on the host was probably changed; give the database folder back to the user PostgreSQL runs as (999 in the official image) and restart it")
+			}
 			os.Exit(1)
 		}
 		for _, r := range results {

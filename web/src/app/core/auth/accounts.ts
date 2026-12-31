@@ -41,6 +41,11 @@ export interface InviteOffer {
   role: GardenRole;
   invitedBy: string;
 }
+/** An account here that has the provider's username, waiting for its password. */
+export interface ConnectOffer {
+  username: string;
+  provider: string;
+}
 export interface LogEntry {
   time: string;
   level: string;

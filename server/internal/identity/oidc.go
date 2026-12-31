@@ -351,6 +351,9 @@ func (s *OIDC) start(ctx context.Context, owner, user, session, invite pgtype.UU
 	authURL = client.AuthCodeURL(state, oidc.Nonce(nonce), oauth2.S256ChallengeOption(verifier))
 	return
 }
+
+// Finish completes what start began. For a first sign-in whose username is taken
+// here the error is a *ConnectOffer, or says why that account cannot be connected.
 func (s *OIDC) Finish(ctx context.Context, state, browser, code string) (User, IssuedSession, bool, error) {
 	ctx, cancel := context.WithTimeout(ctx, 20*time.Second)
 	defer cancel()
@@ -428,10 +431,31 @@ func (s *OIDC) Finish(ctx context.Context, state, browser, code string) (User, I
 			if err = tx.QueryRow(ctx, "SELECT EXISTS(SELECT 1 FROM oidc_identities WHERE issuer=$1 AND subject=$2)", cfg.Issuer, verified.Subject).Scan(&bound); err != nil {
 				return User{}, IssuedSession{}, false, err
 			}
+			if bound {
+				return User{}, IssuedSession{}, false, ErrLinkDisabled
+			}
+			var claims struct {
+				Name     string `json:"name"`
+				Username string `json:"preferred_username"`
+			}
+			_ = verified.Claims(&claims)
+			username := strings.ToLower(strings.TrimSpace(claims.Username))
+			usable := usernamePattern.MatchString(username)
+			if usable {
+				// Comes before joining, so nobody gets a second account and an invite
+				// is not spent on someone who has one.
+				offer, err := offerConnect(ctx, tx, owner, cfg.Issuer, verified.Subject, username, revision)
+				if err == nil && offer != nil {
+					if err = tx.Commit(ctx); err == nil {
+						err = offer
+					}
+				}
+				if err != nil {
+					return User{}, IssuedSession{}, false, err
+				}
+			}
 			role := "MEMBER"
 			switch {
-			case bound:
-				return User{}, IssuedSession{}, false, ErrNotLinked
 			case invite.Valid:
 				if role, err = claimInvite(ctx, tx, invite); err != nil {
 					return User{}, IssuedSession{}, false, err
@@ -440,24 +464,12 @@ func (s *OIDC) Finish(ctx context.Context, state, browser, code string) (User, I
 				return User{}, IssuedSession{}, false, ErrNotLinked
 			}
 			user = platform.UUIDv4{}.New()
-			var claims struct {
-				Name     string `json:"name"`
-				Username string `json:"preferred_username"`
-			}
-			_ = verified.Claims(&claims)
 			name := strings.TrimSpace(claims.Name)
 			if name == "" || len(name) > 160 {
 				name = "Garden member"
 			}
-			// Their usual username when it is valid and free, so people can recognize them.
-			username := strings.ToLower(strings.TrimSpace(claims.Username))
-			taken := !usernamePattern.MatchString(username)
-			if !taken {
-				if err = tx.QueryRow(ctx, "SELECT EXISTS(SELECT 1 FROM auth_users WHERE username=$1)", username).Scan(&taken); err != nil {
-					return User{}, IssuedSession{}, false, err
-				}
-			}
-			if taken {
+			// Their usual username when it is valid, so people can recognize them.
+			if !usable {
 				username = "sso-" + strings.ReplaceAll(uuidString(user), "-", "")
 			}
 			_, err = tx.Exec(ctx, "INSERT INTO auth_users(id,owner_id,username,display_name,role) VALUES($1,$2,$3,$4,$5)", user, owner, username, name, role)

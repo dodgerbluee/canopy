@@ -301,7 +301,7 @@ func (s *Users) Edit(ctx context.Context, owner, actor, id pgtype.UUID, in UserI
 				return User{}, err
 			}
 		}
-		if role != in.Role || (in.InstanceAdmin != nil && *in.InstanceAdmin != instance) {
+		if in.Disabled || role != in.Role || (in.InstanceAdmin != nil && *in.InstanceAdmin != instance) {
 			if err = endConnecting(ctx, tx, id); err != nil {
 				return User{}, err
 			}
@@ -392,7 +392,10 @@ func stillConfirmed(ctx context.Context, tx pgx.Tx, owner, actor pgtype.UUID, pr
 // finished. Ending someone's sessions does the same, since finishing needs the
 // session that started it; this is for people who change their own role.
 func endConnecting(ctx context.Context, tx pgx.Tx, person pgtype.UUID) error {
-	_, err := tx.Exec(ctx, "DELETE FROM oidc_attempts WHERE user_id=$1", person)
+	if _, err := tx.Exec(ctx, "DELETE FROM oidc_attempts WHERE user_id=$1", person); err != nil {
+		return err
+	}
+	_, err := tx.Exec(ctx, "DELETE FROM oidc_pending_links WHERE user_id=$1", person)
 	return err
 }
 func endSessions(ctx context.Context, tx pgx.Tx, owner, person pgtype.UUID) error {

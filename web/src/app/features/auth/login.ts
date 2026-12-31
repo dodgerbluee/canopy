@@ -7,6 +7,24 @@ import { UiTheme } from '../../ui/theme';
 import { UiIcon } from '../../ui/icon';
 import { UiReveal } from '../../ui/reveal';
 
+/** Why single sign-on ended here instead of in the garden. */
+const SSO_PROBLEMS = new Map([
+  [
+    'unlinked',
+    'This SSO account is not linked. Sign in with your password, then connect SSO in Settings.',
+  ],
+  ['invite', 'This invite has expired or was already used. Ask for a new one.'],
+  ['disabled', 'Your account here is disabled. Ask an admin to enable it.'],
+  [
+    'nopassword',
+    'An account with your username already exists, but it has no password to confirm with. Ask an admin to set one, then try again.',
+  ],
+  [
+    'taken',
+    'An account with your username already exists and is connected to another SSO account. Ask an admin for help.',
+  ],
+]);
+
 /**
  * Typed reactive login. The server returns one generic credential error for
  * every failure mode; the UI mirrors that (no user enumeration).
@@ -35,11 +53,8 @@ export class LoginPage {
     const status = this.route.snapshot.queryParamMap.get('oidc');
     if (status)
       this.serverError.set(
-        status === 'unlinked'
-          ? 'This SSO account is not linked. Sign in with your password, then connect SSO in Settings.'
-          : status === 'invite'
-            ? 'This invite has expired or was already used. Ask for a new one.'
-            : 'SSO sign-in could not be verified. Try again or use your password.',
+        SSO_PROBLEMS.get(status) ??
+          'SSO sign-in could not be verified. Try again or use your password.',
       );
     void this.loadOptions();
   }

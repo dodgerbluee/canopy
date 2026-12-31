@@ -75,6 +75,9 @@ func main() {
 		for _, r := range results {
 			log.Info("applied", "version", r.Source.Version, "name", r.Source.Path, "duration", r.Duration)
 		}
+		if len(os.Args) > 2 {
+			upgraded(log, os.Args[2])
+		}
 	case "down":
 		r, err := provider.Down(ctx)
 		if err != nil {

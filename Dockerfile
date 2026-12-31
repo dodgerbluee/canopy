@@ -72,5 +72,7 @@ LABEL org.opencontainers.image.version=$VERSION \
       org.opencontainers.image.licenses=PolyForm-Noncommercial-1.0.0
 WORKDIR /work
 EXPOSE 80 443
-HEALTHCHECK --start-period=30s --interval=10s --timeout=5s --retries=18 CMD test -f /run/canopy/ready && wget -q -O /dev/null http://127.0.0.1/readyz || exit 1
+# Copying a large database before an upgrade can take long. Until the first
+# success the container is "starting", and it still turns healthy at once.
+HEALTHCHECK --start-period=6h --interval=10s --timeout=5s --retries=18 CMD test -f /run/canopy/ready && wget -q -O /dev/null http://127.0.0.1/readyz || exit 1
 CMD ["/usr/local/bin/canopy-run"]

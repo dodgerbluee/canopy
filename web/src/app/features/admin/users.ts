@@ -31,6 +31,7 @@ import { UiReveal } from '../../ui/reveal';
 const BLANK: UserDraft = {
   username: '',
   displayName: '',
+  email: '',
   role: 'MEMBER',
   disabled: false,
   password: '',
@@ -100,6 +101,7 @@ export class AdminUsers {
       ? {
           username: user.username,
           displayName: user.displayName,
+          email: user.email,
           role: user.role,
           disabled: user.disabled,
           password: '',
@@ -107,6 +109,14 @@ export class AdminUsers {
         }
       : { ...BLANK };
     this.open.set(true);
+  }
+  protected accessChanged(): boolean {
+    const u = this.editing();
+    return (
+      !!u &&
+      u.id !== this.me()?.id &&
+      (u.role !== this.draft.role || u.instanceAdmin !== this.draft.instanceAdmin)
+    );
   }
   close(): void {
     this.open.set(false);

@@ -17,6 +17,8 @@ export interface GardenPerson {
   disabled: boolean;
 }
 export interface GardenUser extends GardenPerson {
+  /** Optional, for people to read. Nobody signs in with it. */
+  email: string;
   hasPassword: boolean;
   oidcLinked: boolean;
   createdAt: string;
@@ -57,6 +59,7 @@ export interface OIDCSettings {
 export interface UserDraft {
   username: string;
   displayName: string;
+  email: string;
   role: GardenRole;
   disabled: boolean;
   password: string;

@@ -104,6 +104,19 @@
           [disabled]="busy()"
       /></label>
     </div>
+    <label for="user-email"
+      >Email (optional)<input
+        id="user-email"
+        class="input"
+        type="email"
+        name="email"
+        maxlength="254"
+        autocomplete="off"
+        autocapitalize="none"
+        spellcheck="false"
+        [(ngModel)]="draft.email"
+        [disabled]="busy()"
+    /></label>
     <label for="user-password"
       >{{ editing() ? 'New password' : 'First password'
       }}<input
@@ -160,6 +173,9 @@
         /></label>
       }
     </div>
+    @if (accessChanged()) {
+      <p class="field-hint">Changing what they can do signs them out.</p>
+    }
     @if (formError()) {
       <p class="field-error" role="alert">{{ formError() }}</p>
     }

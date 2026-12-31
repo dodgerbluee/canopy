@@ -28,10 +28,6 @@ export const routes: Routes = [
     canActivate: [authGuard],
     loadComponent: () => import('./features/rounds/rounds').then((m) => m.RoundPage),
   },
-  {
-    path: 'release',
-    loadComponent: () => import('./release-page').then((m) => m.ReleasePage),
-  },
   ...STORIES_ROUTES,
   // Last: its `**` child answers every address nothing above claimed.
   {
@@ -165,6 +161,10 @@ export const routes: Routes = [
         pathMatch: 'full',
         redirectTo: settingsHome,
       },
+      // These three were tabs of their own before Integrations.
+      { path: 'settings/ai', redirectTo: 'settings/integrations' },
+      { path: 'settings/sensors', redirectTo: 'settings/integrations' },
+      { path: 'settings/agents', redirectTo: 'settings/integrations' },
       {
         path: 'settings/:tab',
         canDeactivate: [entryGuard],

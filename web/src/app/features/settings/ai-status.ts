@@ -101,6 +101,8 @@ export class AiStatusPanel {
   /** Home servers first: they are what Canopy is built around. */
   readonly examples = EXAMPLES;
   readonly busy = signal(false);
+  /** Which button to show as working while everything waits. */
+  readonly doing = signal<'save' | 'test' | 'find' | null>(null);
   readonly open = signal(false);
   readonly assignmentsOpen = signal(false);
   readonly deleting = signal<Connection | null>(null);
@@ -318,6 +320,7 @@ export class AiStatusPanel {
   }
   async save(): Promise<void> {
     if (this.busy()) return;
+    this.doing.set('save');
     this.busy.set(true);
     this.formError.set('');
     try {
@@ -348,11 +351,13 @@ export class AiStatusPanel {
       if (!this.abort.signal.aborted)
         this.formError.set(e instanceof Error ? e.message : 'Connection could not be saved.');
     } finally {
+      this.doing.set(null);
       this.busy.set(false);
     }
   }
   async test(c?: Connection): Promise<void> {
     if (this.busy()) return;
+    this.doing.set('test');
     this.busy.set(true);
     this.formError.set('');
     this.error.set('');
@@ -375,11 +380,13 @@ export class AiStatusPanel {
           e instanceof Error ? e.message : 'Connection test failed.',
         );
     } finally {
+      this.doing.set(null);
       this.busy.set(false);
     }
   }
   async findModels(): Promise<void> {
     if (this.busy()) return;
+    this.doing.set('find');
     this.busy.set(true);
     this.findError.set('');
     try {
@@ -394,6 +401,7 @@ export class AiStatusPanel {
       if (!this.abort.signal.aborted)
         this.findError.set(e instanceof Error ? e.message : 'Models could not be listed.');
     } finally {
+      this.doing.set(null);
       this.busy.set(false);
     }
     if (this.findError())

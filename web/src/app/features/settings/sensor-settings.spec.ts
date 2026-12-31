@@ -182,6 +182,21 @@ describe('soil sensor settings', () => {
     f.detectChanges();
     expect(f.nativeElement.textContent).toContain('/api/ingest/ecowitt/abc123');
   });
+
+  it('asks before replacing an address that readings arrive at', async () => {
+    const f = await render();
+    const c = f.componentInstance as unknown as {
+      askToken(kind: string, replaces?: boolean): void;
+      replacing(): string | null;
+    };
+    c.askToken('ECOWITT', true);
+    f.detectChanges();
+    expect(mutate).not.toHaveBeenCalled();
+    expect(document.body.textContent).toContain('Your gateway stops sending readings');
+    mutate.mockResolvedValue(ok({ rotateSensorToken: { token: 'next', problems: [] } }));
+    await f.componentInstance.createToken('ECOWITT');
+    expect(c.replacing()).toBeNull();
+  });
 });
 
 describe('garden watch settings', () => {
@@ -203,9 +218,16 @@ describe('garden watch settings', () => {
     f.detectChanges();
     await settle(f);
     const c = f.componentInstance;
-    expect(c.brief).toBe('AUTO');
-    c.brief = 'OFF';
-    await c.save();
+    const field = (f.nativeElement as HTMLElement).querySelector<HTMLSelectElement>(
+      '[aria-label="Morning brief"]',
+    )!;
+    const choose = async (value: string) => {
+      field.value = value;
+      field.dispatchEvent(new Event('change'));
+      await settle(f);
+    };
+    expect(field.value).toBe('AUTO');
+    await choose('OFF');
     expect(mutate.mock.calls[0][1].input).toEqual({
       dailyBrief: false,
       photoChecks: null,
@@ -217,6 +239,12 @@ describe('garden watch settings', () => {
       expectedRevision: 1,
     });
     expect(c.error()).toBe('');
+    // The next choice builds on what was saved, and a refused one goes back.
+    mutate.mockRejectedValueOnce(new Error('No.'));
+    await choose('ON');
+    expect(mutate.mock.calls[1][1].input).toMatchObject({ dailyBrief: true, expectedRevision: 2 });
+    expect(field.value).toBe('OFF');
+    expect(c.error()).not.toBe('');
   });
 
   it('edits warning lines in the shown units without drifting', async () => {
@@ -231,15 +259,19 @@ describe('garden watch settings', () => {
     f.detectChanges();
     await settle(f);
     const c = f.componentInstance;
+    expect(f.nativeElement.textContent).toContain('Lows at or below 36°F');
+    c.edit();
     expect([c.frost, c.heat, c.wind]).toEqual([36, 95, 37]);
     c.frost = 41;
-    c.switchUnits('METRIC');
-    expect([c.frost, c.heat, c.wind]).toEqual([5, 35, 60]);
-    await c.save();
+    await c.saveWarnings();
     expect(mutate.mock.calls[0][1].input).toMatchObject({ frostC: 5, heatC: 35, windKmh: 60 });
+    expect(c.open()).toBe(false);
+    c.settings.set({ ...watch().settings, frostC: 5, units: 'METRIC' });
+    c.edit();
+    expect([c.frost, c.heat, c.wind]).toEqual([5, 35, 60]);
     c.frost = null;
-    await c.save();
+    await c.saveWarnings();
     expect(mutate).toHaveBeenCalledTimes(1);
-    expect(c.error()).toContain('warning lines');
+    expect(c.formError()).toContain('warning lines');
   });
 });

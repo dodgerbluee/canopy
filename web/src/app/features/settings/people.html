@@ -153,20 +153,21 @@
 </ui-entry-dialog>
 
 <ui-confirm
-  [open]="stepping()"
-  title="Stop being an admin?"
-  description="You will no longer invite people or change AI, soil sensors and agents. Only another admin can make you one again."
-  action="Become a user"
+  [open]="!!changing()"
+  [title]="question().title"
+  [description]="question().detail"
+  [action]="question().action"
+  [danger]="changing()?.role === 'MEMBER'"
   [busy]="busy()"
   [error]="formError()"
-  (confirmed)="stepDown()"
-  (dismissed)="stepping.set(false)"
+  (confirmed)="confirmRole()"
+  (dismissed)="changing.set(null)"
 />
 <ui-confirm
   [open]="!!removing()"
   [title]="'Remove ' + (removing()?.displayName ?? '') + '?'"
   description="Their account is deleted and they are signed out everywhere. What they recorded in the garden stays."
-  action="Remove"
+  action="Remove person"
   [busy]="busy()"
   [error]="formError()"
   (confirmed)="remove()"

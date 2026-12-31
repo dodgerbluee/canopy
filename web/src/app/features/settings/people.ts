@@ -21,6 +21,7 @@ import {
 import { SessionService } from '../../core/auth/session';
 import { refocus } from '../../ui/a11y';
 import { UiAvatar } from '../../ui/avatar';
+import { copyText } from '../../ui/copy';
 import { UiConfirm } from '../../ui/confirm';
 import { UiEntryDialog } from '../../ui/entry-dialog';
 import { UiIcon } from '../../ui/icon';
@@ -61,7 +62,7 @@ export class PeopleSettings {
   readonly busy = signal(false);
   readonly inviting = signal(false);
   readonly link = signal('');
-  readonly stepping = signal(false);
+  readonly changing = signal<{ person: GardenPerson; role: GardenRole } | null>(null);
   readonly removing = signal<GardenPerson | null>(null);
   readonly revoking = signal<Invite | null>(null);
   role: GardenRole = 'MEMBER';
@@ -98,7 +99,7 @@ export class PeopleSettings {
       afterNextRender(() => refocus(this.heading()?.nativeElement), { injector: this.injector });
     } catch (e) {
       this.formError.set((e as Error).message);
-      if (!this.removing() && !this.revoking() && !this.stepping()) {
+      if (!this.removing() && !this.revoking() && !this.changing()) {
         this.toasts.error((e as Error).message);
         await this.load();
       }
@@ -106,18 +107,38 @@ export class PeopleSettings {
       this.busy.set(false);
     }
   }
-  /** The list keeps showing what the server has until it has agreed. */
-  protected pick(p: GardenPerson, field: HTMLSelectElement): void {
+  /** Other access signs that person out, so every change is asked about. The
+   * list keeps showing what the server has until it has agreed. */
+  protected pick(person: GardenPerson, field: HTMLSelectElement): void {
     const role = field.value as GardenRole;
-    field.value = p.role;
-    if (p.id === this.me()?.id && role === 'MEMBER') {
-      this.formError.set('');
-      this.stepping.set(true);
-    } else void this.setRole(p, role);
+    field.value = person.role;
+    this.formError.set('');
+    this.changing.set({ person, role });
   }
-  stepDown(): Promise<void> {
-    const me = this.people()!.find((p) => p.id === this.me()?.id)!;
-    return this.setRole(me, 'MEMBER');
+  protected readonly question = computed(() => {
+    const c = this.changing();
+    if (!c) return { title: '', detail: '', action: '' };
+    if (c.person.id === this.me()?.id)
+      return {
+        title: 'Stop being an admin?',
+        detail:
+          'You will no longer invite people or change AI, soil sensors and agents. Only another admin can make you one again.',
+        action: 'Become a user',
+      };
+    const to = c.role === 'ADMIN' ? 'an admin' : 'a user';
+    return {
+      title: `Make ${c.person.displayName} ${to}?`,
+      detail:
+        (c.role === 'ADMIN'
+          ? 'They can invite and remove people and change AI, soil sensors and agents.'
+          : 'They can no longer invite people or change AI, soil sensors and agents.') +
+        ' They are signed out and sign in again.',
+      action: `Make ${to}`,
+    };
+  });
+  confirmRole(): Promise<void> {
+    const { person, role } = this.changing()!;
+    return this.setRole(person, role);
   }
   setRole(p: GardenPerson, role: GardenRole): Promise<void> {
     return this.change(
@@ -126,7 +147,7 @@ export class PeopleSettings {
         if (p.id === this.me()?.id) await this.session.refresh();
       },
       `${p.displayName} is now ${role === 'ADMIN' ? 'an admin' : 'a user'}.`,
-      () => this.stepping.set(false),
+      () => this.changing.set(null),
     );
   }
   remove(): Promise<void> {
@@ -167,14 +188,7 @@ export class PeopleSettings {
       this.busy.set(false);
     }
   }
-  async copyLink(field: HTMLInputElement): Promise<void> {
-    try {
-      await navigator.clipboard.writeText(this.link());
-      this.toasts.ok('Link copied.');
-    } catch {
-      // Plain HTTP has no clipboard access; select it so a key press can copy.
-      field.select();
-      this.toasts.error('Copy did not work here. The link is selected: copy it yourself.');
-    }
+  copyLink(field: HTMLInputElement): Promise<void> {
+    return copyText(this.toasts, this.link(), field);
   }
 }

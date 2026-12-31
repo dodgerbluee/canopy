@@ -33,7 +33,7 @@
   <section class="settings-section" aria-labelledby="ai-saved-h">
     <div class="section-head">
       <div>
-        <h2 id="ai-saved-h">Connections</h2>
+        <h2 id="ai-saved-h">AI connections</h2>
         <p class="caption">
           A test sends a made-up message and an optional sample image, never your garden. Passing
           means the model answered, not that its advice is good.
@@ -224,7 +224,7 @@
       @if (draft.protocol !== 'GEMINI') {
         <div class="find-models">
           <button class="btn" type="button" (click)="findModels()">
-            {{ busy() ? 'Working…' : 'Find models' }}
+            {{ doing() === 'find' ? 'Looking…' : 'Find models' }}
           </button>
           @if (findError()) {
             <p #findErrorBox role="alert" tabindex="-1" class="field-error find-error">
@@ -357,7 +357,7 @@
             [disabled]="!draft.supportsVision"
           /><span>Include a sample image in the test</span></label
         ><button class="btn" type="button" (click)="test()">
-          {{ busy() ? 'Working…' : 'Test draft connection' }}
+          {{ doing() === 'test' ? 'Testing…' : 'Test connection' }}
         </button>
       </div>
     </fieldset>
@@ -373,7 +373,7 @@
       <button class="btn" type="button" [disabled]="busy()" (click)="editor.requestClose()">
         Cancel</button
       ><button class="btn btn-primary" type="submit" [disabled]="busy()">
-        {{ busy() ? 'Working…' : 'Save connection' }}
+        {{ doing() === 'save' ? 'Saving…' : 'Save connection' }}
       </button>
     </div>
   </form>
@@ -421,7 +421,7 @@
       >
         Cancel</button
       ><button class="btn btn-primary" type="submit" [disabled]="busy()">
-        Save feature choices
+        {{ busy() ? 'Saving…' : 'Save choices' }}
       </button>
     </div>
   </form>

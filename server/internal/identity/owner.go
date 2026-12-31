@@ -63,9 +63,9 @@ func (s *OwnerService) Bootstrap(ctx context.Context, in BootstrapInput) (dbgen.
 	if n > 0 {
 		return dbgen.Owner{}, dbgen.Workspace{}, ErrOwnerExists
 	}
-	hash, err := s.hasher.Hash(in.Password)
+	hash, err := s.hasher.Hash(ctx, in.Password)
 	if err != nil {
-		return dbgen.Owner{}, dbgen.Workspace{}, ErrInvalidPassword
+		return dbgen.Owner{}, dbgen.Workspace{}, rejected(err)
 	}
 	owner, err := s.store.InsertOwner(ctx, dbgen.InsertOwnerParams{ID: s.ids.New(), PasswordHash: hash})
 	if err != nil {
@@ -97,8 +97,8 @@ func (s *OwnerService) Login(ctx context.Context, password string) (dbgen.Owner,
 	if err != nil {
 		return dbgen.Owner{}, IssuedSession{}, err
 	}
-	if !VerifyPassword(owner.PasswordHash, password) {
-		return dbgen.Owner{}, IssuedSession{}, ErrInvalidCredential
+	if err := VerifyPassword(ctx, owner.PasswordHash, password); err != nil {
+		return dbgen.Owner{}, IssuedSession{}, err
 	}
 	sess, err := s.sessions.New(ctx, owner.ID)
 	if err != nil {
@@ -130,13 +130,15 @@ func (s *OwnerService) ChangePassword(ctx context.Context, ownerID pgtype.UUID, 
 	if err != nil {
 		return dbgen.Owner{}, IssuedSession{}, err
 	}
-	if !VerifyPassword(owner.PasswordHash, current) {
-		s.log.Warn("auth.password_change_bad_current", "owner_id", uuidString(ownerID))
-		return dbgen.Owner{}, IssuedSession{}, ErrInvalidCredential
+	if err := VerifyPassword(ctx, owner.PasswordHash, current); err != nil {
+		if errors.Is(err, ErrInvalidCredential) {
+			s.log.Warn("auth.password_change_bad_current", "owner_id", uuidString(ownerID))
+		}
+		return dbgen.Owner{}, IssuedSession{}, err
 	}
-	hash, err := s.hasher.Hash(next)
+	hash, err := s.hasher.Hash(ctx, next)
 	if err != nil {
-		return dbgen.Owner{}, IssuedSession{}, ErrInvalidPassword
+		return dbgen.Owner{}, IssuedSession{}, rejected(err)
 	}
 	updated, err := s.store.UpdateOwnerPassword(ctx, dbgen.UpdateOwnerPasswordParams{ID: owner.ID, PasswordHash: hash})
 	if err != nil {
@@ -153,6 +155,14 @@ func (s *OwnerService) ChangePassword(ctx context.Context, ownerID pgtype.UUID, 
 	return updated, sess, nil
 }
 
+// rejected keeps "try again" apart from "choose another password".
+func rejected(err error) error {
+	if errors.Is(err, ErrBusy) {
+		return err
+	}
+	return ErrInvalidPassword
+}
+
 // Recover is the local admin path (no public reset): it sets a new
 // password without the old one, revokes every session and bumps the
 // privacy epoch so previously minted private media URLs stop validating.
@@ -164,9 +174,9 @@ func (s *OwnerService) Recover(ctx context.Context, password string) (dbgen.Owne
 	if err != nil {
 		return dbgen.Owner{}, err
 	}
-	hash, err := s.hasher.Hash(password)
+	hash, err := s.hasher.Hash(ctx, password)
 	if err != nil {
-		return dbgen.Owner{}, ErrInvalidPassword
+		return dbgen.Owner{}, rejected(err)
 	}
 	updated, err := s.store.UpdateOwnerPassword(ctx, dbgen.UpdateOwnerPasswordParams{ID: owner.ID, PasswordHash: hash})
 	if err != nil {

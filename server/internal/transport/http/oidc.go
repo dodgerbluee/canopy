@@ -64,8 +64,7 @@ func (a *Auth) oidcCookie(w http.ResponseWriter, value string, remove bool) {
 	http.SetCookie(w, &http.Cookie{Name: "canopy_oidc", Value: value, Path: "/api/auth/oidc", HttpOnly: true, Secure: a.cfg.CookieSecure, SameSite: http.SameSiteLaxMode, MaxAge: age})
 }
 func (a *Auth) handleOIDCStart(w http.ResponseWriter, r *http.Request) {
-	if !a.limiter.Allow("oidc:" + a.clientIP(r)) {
-		platform.WriteProblem(w, r, a.log, 429, "RATE_LIMITED", "Too many attempts")
+	if !a.allowAddress(w, r, "oidc") {
 		return
 	}
 	var owner pgtype.UUID

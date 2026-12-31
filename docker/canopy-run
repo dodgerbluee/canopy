@@ -28,6 +28,14 @@ case "$authority" in ''|*/*|*'?'*|*'#'*|*'@'*) echo 'canopy: public URL must be 
 case "$public_url" in
   https://*) export CANOPY_COOKIE_SECURE="${CANOPY_COOKIE_SECURE:-1}" ;;
 esac
+# Caddy wants spaces between addresses; people also write commas.
+trusted="${CANOPY_TRUSTED_PROXY:-}"
+export CANOPY_TRUSTED_PROXY="${trusted//,/ }"
+if [ -n "$CANOPY_TRUSTED_PROXY" ] \
+  && ! /usr/local/bin/caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile >/dev/null 2>&1; then
+  echo 'canopy: CANOPY_TRUSTED_PROXY takes IP addresses or ranges, not names; ignoring it' >&2
+  export CANOPY_TRUSTED_PROXY=''
+fi
 export CANOPY_MCP_PUBLIC_URL="${CANOPY_MCP_PUBLIC_URL:-$public_url/mcp}"
 export CANOPY_MCP_ALLOWED_HOSTS="${CANOPY_MCP_ALLOWED_HOSTS:-$authority}"
 

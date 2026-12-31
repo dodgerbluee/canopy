@@ -150,6 +150,10 @@ func (s *Users) Remove(ctx context.Context, owner, actor, person pgtype.UUID) er
 // RemoveSelf deletes the signed-in person's own account. The first account holds
 // the garden itself, and somebody must stay in charge, so those are refused.
 func (s *Users) RemoveSelf(ctx context.Context, owner, id pgtype.UUID, current string) error {
+	proved, err := s.prove(ctx, owner, id, current)
+	if err != nil {
+		return err
+	}
 	tx, err := s.Pool.Begin(ctx)
 	if err != nil {
 		return err
@@ -166,7 +170,7 @@ func (s *Users) RemoveSelf(ctx context.Context, owner, id pgtype.UUID, current s
 	if primary {
 		return errFirstAccount
 	}
-	if hash != "" && !VerifyPassword(hash, current) {
+	if hash != "" && hash != proved {
 		return ErrInvalidCredential
 	}
 	if err = deleteAccount(ctx, tx, owner, id); err != nil {
@@ -209,6 +213,10 @@ func (s *Users) UpdateSelf(ctx context.Context, owner, id pgtype.UUID, in SelfIn
 	if err != nil {
 		return User{}, err
 	}
+	proved, err := s.prove(ctx, owner, id, in.CurrentPassword)
+	if err != nil {
+		return User{}, err
+	}
 	tx, err := s.Pool.Begin(ctx)
 	if err != nil {
 		return User{}, err
@@ -222,7 +230,7 @@ func (s *Users) UpdateSelf(ctx context.Context, owner, id pgtype.UUID, in SelfIn
 	if email == nil {
 		email = &oldEmail
 	}
-	if (in.Username != old || *email != oldEmail) && hash != "" && !VerifyPassword(hash, in.CurrentPassword) {
+	if (in.Username != old || *email != oldEmail) && hash != "" && hash != proved {
 		return User{}, ErrInvalidCredential
 	}
 	if _, err = tx.Exec(ctx, "UPDATE auth_users SET username=$3,display_name=$4,email=nullif($5,'') WHERE id=$1 AND owner_id=$2", id, owner, in.Username, in.DisplayName, *email); err != nil {
@@ -362,7 +370,7 @@ func (s *Users) AcceptInvite(ctx context.Context, token string, in UserInput) (U
 	if err != nil {
 		return User{}, IssuedSession{}, err
 	}
-	hash, err := s.password(in.Password)
+	hash, err := s.password(ctx, in.Password)
 	if err != nil {
 		return User{}, IssuedSession{}, err
 	}

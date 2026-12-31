@@ -105,7 +105,7 @@ func TestInviteAndRoleHTTPBoundaries(t *testing.T) {
 	}
 }
 
-func TestSignInLimitIsPerAccountAndPerRealAddress(t *testing.T) {
+func TestSignInLimitsBehindATrustedProxy(t *testing.T) {
 	e := userHTTPEnv(t)
 	first := signIn(t, e, "/api/auth/setup", `{"username":"gardener","password":"garden-passphrase","workspaceName":"Trees","timezone":"UTC","currency":"USD"}`)
 	e.srv.Close()
@@ -127,6 +127,7 @@ func TestSignInLimitIsPerAccountAndPerRealAddress(t *testing.T) {
 		r.RemoteAddr = remote + ":5000"
 		if claimed != "" {
 			r.Header.Set(ClientIPHeader, claimed)
+			r.Header.Set(PeerIPHeader, "10.0.0.2")
 		}
 		w := httptest.NewRecorder()
 		mux.ServeHTTP(w, r)
@@ -150,10 +151,69 @@ func TestSignInLimitIsPerAccountAndPerRealAddress(t *testing.T) {
 	for range 3 {
 		try("198.51.100.1", "203.0.113.10", "spoof-"+string(rune('a')))
 	}
-	if code := try("198.51.100.1", "203.0.113.11", "other"); code != 429 {
+	try("198.51.100.1", "203.0.113.11", "other")
+	if code := try("198.51.100.1", "203.0.113.12", "other"); code != 429 {
 		t.Fatalf("a client chose its own address: %d", code)
 	}
 	_ = first
+}
+
+// Behind a proxy that was never named, everyone shares its address. One person
+// must not be able to guess freely, nor shut the others out.
+func TestSharedAddressLocksNobodyElseOut(t *testing.T) {
+	e := userHTTPEnv(t)
+	signIn(t, e, "/api/auth/setup", `{"username":"gardener","password":"garden-passphrase","workspaceName":"Trees","timezone":"UTC","currency":"USD"}`)
+	e.srv.Close()
+	users := identity.NewUsers(e.pool, e.sessions)
+	users.Hasher = identity.NewPasswordHasher(identity.Argon2Params{Memory: 64, Iterations: 1, Parallelism: 1})
+	oidc, err := identity.NewOIDC(users, filepath.Join(t.TempDir(), "oidc.key"), "http://localhost:7080")
+	if err != nil {
+		t.Fatal(err)
+	}
+	cfg := e.cfg
+	cfg.TrustProxyProto = true
+	mux := http.NewServeMux()
+	auth := NewAuth(e.owners, e.sessions, identity.NewLoginLimiter(9), cfg, slog.New(slog.DiscardHandler))
+	auth.Register(mux)
+	auth.EnableUsers(mux, users, oidc)
+	post := func(path, body string) int {
+		r := httptest.NewRequest("POST", path, strings.NewReader(body))
+		r.Header.Set("Content-Type", "application/json")
+		r.RemoteAddr = "127.0.0.1:5000"
+		r.Header.Set(ClientIPHeader, "10.0.0.2")
+		r.Header.Set(PeerIPHeader, "10.0.0.2")
+		w := httptest.NewRecorder()
+		mux.ServeHTTP(w, r)
+		return w.Code
+	}
+	try := func(name, password string) int {
+		return post("/api/auth/login", `{"username":"`+name+`","password":"`+password+`"}`)
+	}
+	for range 40 {
+		post("/api/auth/login", "junk")
+	}
+	for i := range 12 {
+		want := 401
+		if i >= 3 {
+			want = 429 // the address is used up, so an account gets a third
+		}
+		if code := try("somebody", "wrong-passphrase"); code != want {
+			t.Fatalf("guess %d: %d, want %d", i, code, want)
+		}
+	}
+	if code := try("gardener", "wrong-passphrase"); code != 401 {
+		t.Fatalf("a typing mistake was refused: %d", code)
+	}
+	for range 5 { // signing in clears the account's count
+		if code := try("gardener", "garden-passphrase"); code != 200 {
+			t.Fatalf("one person locked out another: %d", code)
+		}
+	}
+	for range 30 {
+		if code := post("/api/auth/invite", `{"token":"nope"}`); code == 429 {
+			t.Fatal("one person used up everyone's invites")
+		}
+	}
 }
 
 func TestSessionShowsVersionAndSelfRemovalSignsOut(t *testing.T) {

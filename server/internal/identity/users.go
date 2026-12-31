@@ -7,7 +7,6 @@ import (
 	"net/mail"
 	"regexp"
 	"strings"
-	"sync"
 	"time"
 	"unicode/utf8"
 
@@ -72,9 +71,6 @@ type Users struct {
 	Pool     *pgxpool.Pool
 	Hasher   *PasswordHasher
 	Sessions *SessionManager
-
-	decoyOnce sync.Once
-	decoy     string
 }
 
 func NewUsers(pool *pgxpool.Pool, sessions *SessionManager) *Users {
@@ -99,11 +95,11 @@ func cleanEmail(v *string) (*string, error) {
 	}
 	return &email, nil
 }
-func (s *Users) password(v string) (string, error) {
+func (s *Users) password(ctx context.Context, v string) (string, error) {
 	if utf8.RuneCountInString(v) < MinPasswordLength || len(v) > MaxPasswordLen {
 		return "", fmt.Errorf("%w: use at least %d characters and at most %d bytes", ErrInput, MinPasswordLength, MaxPasswordLen)
 	}
-	return s.Hasher.Hash(v)
+	return s.Hasher.Hash(ctx, v)
 }
 func (s *Users) SetupAvailable(ctx context.Context) (bool, error) {
 	var n int
@@ -128,7 +124,7 @@ func (s *Users) Setup(ctx context.Context, in SetupInput) (User, dbgen.Workspace
 	if !regexp.MustCompile(`^[A-Z]{3}$`).MatchString(in.Currency) {
 		return User{}, dbgen.Workspace{}, ErrInput
 	}
-	hash, err := s.password(in.Password)
+	hash, err := s.password(ctx, in.Password)
 	if err != nil {
 		return User{}, dbgen.Workspace{}, err
 	}
@@ -192,15 +188,13 @@ func (s *Users) Login(ctx context.Context, username, password string) (User, Iss
  (($1='' AND u.is_primary) OR u.username=$1) ORDER BY o.created_at LIMIT 1`, strings.ToLower(strings.TrimSpace(username))).Scan(&id, &owner, &hash)
 	if errors.Is(err, pgx.ErrNoRows) || (err == nil && hash == "") {
 		// Take as long as a wrong password does, so timing names no accounts.
-		s.decoyOnce.Do(func() { s.decoy, _ = s.Hasher.Hash("no such account") })
-		VerifyPassword(s.decoy, password)
-		return User{}, IssuedSession{}, ErrInvalidCredential
+		return User{}, IssuedSession{}, VerifyPassword(ctx, s.Hasher.Decoy(), password)
 	}
 	if err != nil {
 		return User{}, IssuedSession{}, err
 	}
-	if !VerifyPassword(hash, password) {
-		return User{}, IssuedSession{}, ErrInvalidCredential
+	if err := VerifyPassword(ctx, hash, password); err != nil {
+		return User{}, IssuedSession{}, err
 	}
 	return s.SignIn(ctx, owner, id)
 }
@@ -247,7 +241,7 @@ func (s *Users) Edit(ctx context.Context, owner, actor, id pgtype.UUID, in UserI
 		return User{}, err
 	}
 	if in.Password != "" {
-		hash, err = s.password(in.Password)
+		hash, err = s.password(ctx, in.Password)
 		if err != nil {
 			return User{}, err
 		}
@@ -314,8 +308,28 @@ func endSessions(ctx context.Context, tx pgx.Tx, owner, person pgtype.UUID) erro
 	_, err := tx.Exec(ctx, "UPDATE sessions SET revoked_at=now() WHERE owner_id=$1 AND coalesce(user_id,owner_id)=$2 AND revoked_at IS NULL", owner, person)
 	return err
 }
+
+// prove returns the stored hash that a signed-in person's current password
+// matches, or "" when it matches none. Checking can wait for a turn, so it comes
+// before the transaction, which then compares the hash it finds with this one.
+func (s *Users) prove(ctx context.Context, owner, id pgtype.UUID, current string) (string, error) {
+	var hash string
+	err := s.Pool.QueryRow(ctx, `SELECT CASE WHEN u.is_primary THEN o.password_hash ELSE u.password_hash END
+ FROM auth_users u JOIN owner o ON o.id=u.owner_id WHERE u.id=$1 AND u.owner_id=$2 AND NOT u.disabled`, id, owner).Scan(&hash)
+	if err == nil {
+		err = VerifyPassword(ctx, hash, current)
+	}
+	if errors.Is(err, pgx.ErrNoRows) || errors.Is(err, ErrInvalidCredential) {
+		return "", nil
+	}
+	return hash, err
+}
 func (s *Users) ChangePassword(ctx context.Context, owner, id pgtype.UUID, current, next string) (IssuedSession, error) {
-	hash, err := s.password(next)
+	proved, err := s.prove(ctx, owner, id, current)
+	if err != nil {
+		return IssuedSession{}, err
+	}
+	hash, err := s.password(ctx, next)
 	if err != nil {
 		return IssuedSession{}, err
 	}
@@ -331,7 +345,7 @@ func (s *Users) ChangePassword(ctx context.Context, owner, id pgtype.UUID, curre
 	var primary bool
 	err = tx.QueryRow(ctx, `SELECT CASE WHEN u.is_primary THEN o.password_hash ELSE u.password_hash END,u.is_primary
  FROM auth_users u JOIN owner o ON o.id=u.owner_id WHERE u.id=$1 AND u.owner_id=$2 AND NOT u.disabled FOR UPDATE OF u,o`, id, owner).Scan(&old, &primary)
-	if errors.Is(err, pgx.ErrNoRows) || (err == nil && !VerifyPassword(old, current)) {
+	if errors.Is(err, pgx.ErrNoRows) || (err == nil && (old == "" || old != proved)) {
 		return IssuedSession{}, ErrInvalidCredential
 	}
 	if err != nil {
@@ -357,7 +371,7 @@ func (s *Users) ChangePassword(ctx context.Context, owner, id pgtype.UUID, curre
 // ResetPassword is the operator's way in when an administrator is locked out: it
 // sets a new password, enables the account and signs it out everywhere.
 func (s *Users) ResetPassword(ctx context.Context, username, next string) error {
-	hash, err := s.password(next)
+	hash, err := s.password(ctx, next)
 	if err != nil {
 		return err
 	}

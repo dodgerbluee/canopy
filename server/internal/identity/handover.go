@@ -83,7 +83,7 @@ func (s *Users) RegisterExisting(ctx context.Context, token string, in SetupInpu
 	if len(token) < 32 || len(token) > 128 {
 		return User{}, dbgen.Workspace{}, ErrHandover
 	}
-	hash, err := s.password(in.Password)
+	hash, err := s.password(ctx, in.Password)
 	if err != nil {
 		return User{}, dbgen.Workspace{}, err
 	}

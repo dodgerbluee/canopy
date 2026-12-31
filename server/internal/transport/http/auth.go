@@ -26,17 +26,19 @@ import (
 type Auth struct {
 	owners   *identity.OwnerService
 	sessions *identity.SessionManager
-	limiter  *identity.Limiter
-	cfg      identity.SessionConfig
-	log      *slog.Logger
-	users    *identity.Users
-	oidc     *identity.OIDC
+	limiter  *identity.Limiter // accounts
+	// addresses is apart, so made-up addresses cannot push out account counters.
+	addresses *identity.Limiter
+	cfg       identity.SessionConfig
+	log       *slog.Logger
+	users     *identity.Users
+	oidc      *identity.OIDC
 	// Logs holds recent server messages for instance administrators. Optional.
 	Logs *platform.LogBuffer
 }
 
 func NewAuth(owners *identity.OwnerService, sessions *identity.SessionManager, limiter *identity.Limiter, cfg identity.SessionConfig, log *slog.Logger) *Auth {
-	return &Auth{owners: owners, sessions: sessions, limiter: limiter, cfg: cfg, log: log}
+	return &Auth{owners: owners, sessions: sessions, limiter: limiter, addresses: limiter.NewSibling(), cfg: cfg, log: log}
 }
 
 // Register mounts password/session endpoints and private-content guards.
@@ -127,13 +129,19 @@ func (a *Auth) handleLogin(w http.ResponseWriter, r *http.Request) {
 		platform.WriteProblem(w, r, a.log, http.StatusUnsupportedMediaType, "UNSUPPORTED_MEDIA_TYPE", "Expected application/json")
 		return
 	}
-	source := a.clientIP(r)
+	source, vouched := a.clientIP(r)
 	limited := func() {
 		platform.WriteProblem(w, r, a.log, http.StatusTooManyRequests, "RATE_LIMITED", "Too many login attempts")
 	}
-	if !a.limiter.Allow("ip:" + source) {
-		limited()
-		return
+	// Without a trusted proxy, everyone may share one address, so using it up only
+	// lowers how many tries each account has left. It never shuts the others out.
+	allow := a.limiter.Allow
+	if !a.addresses.Allow("ip:" + source) {
+		if vouched {
+			limited()
+			return
+		}
+		allow = a.limiter.AllowFew
 	}
 	r.Body = http.MaxBytesReader(w, r.Body, 1<<16)
 	var body struct {
@@ -145,7 +153,8 @@ func (a *Auth) handleLogin(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	// Each account has its own budget, so guessing at one leaves the others open.
-	if !a.limiter.Allow("account:" + strings.ToLower(strings.TrimSpace(body.Username))) {
+	account := "account:" + strings.ToLower(strings.TrimSpace(body.Username))
+	if !allow(account) {
 		limited()
 		return
 	}
@@ -158,6 +167,11 @@ func (a *Auth) handleLogin(w http.ResponseWriter, r *http.Request) {
 	} else {
 		owner, sess, err = a.owners.Login(r.Context(), body.Password)
 	}
+	if errors.Is(err, identity.ErrBusy) {
+		a.limiter.Refund(account) // no password was checked
+		a.userError(w, r, err)
+		return
+	}
 	if errors.Is(err, identity.ErrInvalidCredential) {
 		// generic for unknown owner AND wrong password; no enumeration
 		a.owners.LogLoginFailure(source)
@@ -168,6 +182,7 @@ func (a *Auth) handleLogin(w http.ResponseWriter, r *http.Request) {
 		platform.WriteProblem(w, r, a.log, http.StatusInternalServerError, "INTERNAL", "Internal server error")
 		return
 	}
+	a.limiter.Forget(account)
 	ws, err := a.owners.Workspace(r.Context(), owner.ID)
 	if err != nil {
 		platform.WriteProblem(w, r, a.log, http.StatusInternalServerError, "INTERNAL", "Internal server error")
@@ -226,6 +241,9 @@ func (a *Auth) handlePassword(w http.ResponseWriter, r *http.Request) {
 		_, sess, err = a.owners.ChangePassword(r.Context(), p.OwnerID, body.CurrentPassword, body.NewPassword)
 	}
 	switch {
+	case errors.Is(err, identity.ErrBusy):
+		a.userError(w, r, err)
+		return
 	case errors.Is(err, identity.ErrInvalidCredential):
 		platform.WriteProblem(w, r, a.log, http.StatusUnauthorized, "INVALID_CREDENTIALS", "Invalid credentials")
 		return
@@ -357,24 +375,42 @@ func writeJSON(w http.ResponseWriter, status int, v any) {
 	_ = json.NewEncoder(w).Encode(v)
 }
 
-// ClientIPHeader carries the address the bundled web server worked out for the
-// person's device. It always overwrites whatever the client sent.
-const ClientIPHeader = "X-Canopy-Client-IP"
+// The bundled web server names the device a request came from and the machine
+// that connected to it. It always overwrites whatever the client sent. The two
+// differ only when that machine is a proxy listed in CANOPY_TRUSTED_PROXY.
+const (
+	ClientIPHeader = "X-Canopy-Client-IP"
+	PeerIPHeader   = "X-Canopy-Peer-IP"
+)
 
 // clientIP is what rate limits count by, so a client must not be able to choose
-// it. The header counts only from the web server inside the same container;
-// anyone else is known by the address they connect from.
-func (a *Auth) clientIP(r *http.Request) string {
+// it. The headers count only from the web server inside the same container;
+// anyone else is known by the address they connect from. vouched is true when a
+// trusted proxy named the device, so the address is not shared by everyone.
+func (a *Auth) clientIP(r *http.Request) (address string, vouched bool) {
 	host, _, err := net.SplitHostPort(r.RemoteAddr)
 	if err != nil {
-		return r.RemoteAddr
+		return r.RemoteAddr, false
 	}
 	if a.cfg.TrustProxyProto && net.ParseIP(host).IsLoopback() {
 		if ip := net.ParseIP(r.Header.Get(ClientIPHeader)); ip != nil {
-			return ip.String()
+			peer := net.ParseIP(r.Header.Get(PeerIPHeader))
+			return ip.String(), peer != nil && !peer.Equal(ip)
 		}
 	}
-	return host
+	return host, false
+}
+
+// allowAddress limits the public calls that check a one-use token or start
+// single sign-on. No account is being guessed at, so an address everyone may
+// share is not limited: one person could stop the rest from getting in.
+func (a *Auth) allowAddress(w http.ResponseWriter, r *http.Request, action string) bool {
+	address, vouched := a.clientIP(r)
+	if a.addresses.Allow(action+":"+address) || !vouched {
+		return true
+	}
+	platform.WriteProblem(w, r, a.log, http.StatusTooManyRequests, "RATE_LIMITED", "Too many attempts. Wait a few minutes and try again.")
+	return false
 }
 
 func uuidString(u pgtype.UUID) string {

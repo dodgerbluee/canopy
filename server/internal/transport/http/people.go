@@ -224,8 +224,7 @@ func (a *Auth) inviteRequest(w http.ResponseWriter, r *http.Request) (in inviteB
 		platform.WriteProblem(w, r, a.log, 403, "ORIGIN_REJECTED", "Origin rejected")
 		return in, false
 	}
-	if !a.limiter.Allow("invite:" + a.clientIP(r)) {
-		platform.WriteProblem(w, r, a.log, 429, "RATE_LIMITED", "Too many attempts. Wait a few minutes and try again.")
+	if !a.allowAddress(w, r, "invite") {
 		return in, false
 	}
 	w.Header().Set("Cache-Control", "no-store")

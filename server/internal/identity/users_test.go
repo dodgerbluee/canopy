@@ -177,7 +177,7 @@ func TestUpgradeExistingGardenAndSessionFromVersion16(t *testing.T) {
 	if _, err = pool.Exec(ctx, parts[1]); err != nil {
 		t.Fatal(err)
 	}
-	hash, err := NewPasswordHasher(testParams).Hash("original-owner-password")
+	hash, err := NewPasswordHasher(testParams).Hash(context.Background(), "original-owner-password")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -218,12 +218,12 @@ func TestSetupTenCharacterPasswordAndUsernameDisplayDefault(t *testing.T) {
 	users.Hasher = NewPasswordHasher(testParams)
 	ctx := context.Background()
 	for _, password := range []string{"123456789", "🌱🌱🌱🌱🌱🌱🌱🌱🌱"} {
-		if _, err := users.password(password); !errors.Is(err, ErrInput) {
+		if _, err := users.password(context.Background(), password); !errors.Is(err, ErrInput) {
 			t.Fatalf("accepted fewer than ten characters: %v", err)
 		}
 	}
 	for _, password := range []string{"1234567890", "🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱"} {
-		if _, err := users.password(password); err != nil {
+		if _, err := users.password(context.Background(), password); err != nil {
 			t.Fatalf("rejected ten characters: %v", err)
 		}
 	}

@@ -50,6 +50,9 @@ func (a *Auth) decode(w http.ResponseWriter, r *http.Request, out any) bool {
 func (a *Auth) userError(w http.ResponseWriter, r *http.Request, err error) {
 	status, code, message := 500, "INTERNAL", "The request could not be completed."
 	switch {
+	case errors.Is(err, identity.ErrBusy):
+		w.Header().Set("Retry-After", "5")
+		status, code, message = 503, "BUSY", err.Error()
 	case errors.Is(err, identity.ErrHandover):
 		status, code, message = 400, "INVALID_REGISTRATION_LINK", err.Error()
 	case errors.Is(err, identity.ErrInvite):
@@ -126,8 +129,7 @@ func (a *Auth) handleSetup(w http.ResponseWriter, r *http.Request) {
 		platform.WriteProblem(w, r, a.log, 403, "ORIGIN_REJECTED", "Origin rejected")
 		return
 	}
-	if !a.limiter.Allow("setup:" + a.clientIP(r)) {
-		platform.WriteProblem(w, r, a.log, 429, "RATE_LIMITED", "Too many attempts")
+	if !a.allowAddress(w, r, "setup") {
 		return
 	}
 	var in identity.SetupInput
@@ -216,8 +218,7 @@ func (a *Auth) handleClaimExchange(w http.ResponseWriter, r *http.Request) {
 		platform.WriteProblem(w, r, a.log, 403, "ORIGIN_REJECTED", "Origin rejected")
 		return
 	}
-	if !a.limiter.Allow("registration:" + a.clientIP(r)) {
-		platform.WriteProblem(w, r, a.log, 429, "RATE_LIMITED", "Too many attempts")
+	if !a.allowAddress(w, r, "registration") {
 		return
 	}
 	var in struct {

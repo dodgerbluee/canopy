@@ -20,9 +20,20 @@ The default configuration matches the local application: HTTP and a database
 reachable only on the Docker network. No database port is published.
 
 For an HTTPS reverse proxy, set `CANOPY_PUBLIC_URL=https://your-hostname`.
-Secure cookies are enabled for that URL; the frontend proxy preserves forwarded
-scheme information from private-network proxies. Direct public HTTP exposure is
-not intended. The existing production configuration remains available for
+Secure cookies are enabled for that URL. The proxy must keep the `Host` header and
+send `X-Forwarded-Proto`, as most do. Direct public HTTP exposure is not intended.
+
+Also set `CANOPY_TRUSTED_PROXY` to the address the proxy connects from, such as
+`172.20.0.5`; a range such as `172.20.0.0/24` and several entries separated by commas work too.
+List only the proxy: whatever is listed may say who a request comes from.
+
+| | Not set | Set |
+| --- | --- | --- |
+| Wrong passwords for one account | 10 in 15 minutes | 10 in 15 minutes |
+| After 10 sign-in attempts from one address | Everyone may share it, so nobody is shut out; each account gets 3 wrong passwords instead of 10 | That device waits; others are not affected |
+| Invite links and starting single sign-on | Not limited by address | 10 in 15 minutes for each device |
+
+Signing in clears the account's count. `CANOPY_LOGIN_LIMIT` changes the 10. The existing production configuration remains available for
 operators supplying their own TLS database and HTTPS setup.
 
 The published Canopy image is public; registry credentials are not required.
@@ -55,6 +66,8 @@ Everything here is optional; the Compose file sets what a normal install needs. 
 | `DATABASE_URL` | set by Compose | PostgreSQL connection |
 | `CANOPY_PUBLIC_URL` | `http://localhost:7080` | Address people and agents use; `https` turns on secure cookies |
 | `CANOPY_INITIAL_PASSWORD` | empty | Creates the first owner; empty shows the setup screen |
+| `CANOPY_TRUSTED_PROXY` | empty: trust none | Address or range of your reverse proxy, so sign-in limits can tell devices apart |
+| `CANOPY_LOGIN_LIMIT` | `10` | Wrong passwords in 15 minutes for one account, and attempts from one device |
 | `CANOPY_STORAGE_ROOT` | the data volume | Photos, receipts and private keys |
 | `CANOPY_AI_CREDENTIALS_KEY_FILE` | `.private/ai-credentials.key` in storage | Encrypts saved model keys and the Home Assistant token |
 | `CANOPY_QUOTA_BYTES` | 10 GiB | Media storage per garden |
@@ -114,9 +127,14 @@ upgrade, run `docker compose pull && docker compose up -d`. The API, worker and
 frontend always move together. The account menu shows which version is running.
 
 Migrations run before startup. When an upgrade is about to change the database,
-Canopy first writes a copy to `backups/before-upgrade-v<migration>-<time>.dump` in
-the application volume and keeps the newest three. If the copy cannot be made (for
-instance, PostgreSQL is newer than the bundled client), the log says so and the
+Canopy first writes a copy to `backups/before-upgrade-from-v<migration>-<time>.dump` in
+the application volume. The number is the version the copy holds. If the upgrade
+fails, restarting does not replace that copy: while it keeps failing, Canopy adds
+at most one more a day and removes none. Once an upgrade succeeds, it keeps the
+newest three and the one that upgrade started from. The container shows as
+`starting` while a large database is copied. If the copy cannot be made (for
+instance, PostgreSQL is newer than the bundled client, or another program locks a
+table for more than 30 seconds), the log says so and the
 upgrade continues, so keep your own backups as well. The copy holds the database
 only, not photos or keys. Migrations only go forward: to go back, stop Canopy,
 restore the copy into an empty database and start the older version.
@@ -180,7 +198,7 @@ resetting its password or changing its role signs it out everywhere. Deleting on
 recorded in the garden. The original account starts with username `owner`;
 password-only API clients keep working. If every admin is locked out,
 `admin owner recover` restores the original account's access, including both admin
-roles. `admin owner recover --username NAME` sets a new password for another
+roles, with a new password of at least 10 characters. `admin owner recover --username NAME` sets a new password for another
 account and enables it again.
 
 **Logs.** Admin → Logs shows the newest 500 messages from the web server since it

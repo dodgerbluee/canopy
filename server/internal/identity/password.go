@@ -4,6 +4,7 @@
 package identity
 
 import (
+	"context"
 	"crypto/rand"
 	"crypto/subtle"
 	"encoding/base64"
@@ -12,6 +13,7 @@ import (
 	"io"
 	"strconv"
 	"strings"
+	"time"
 
 	"golang.org/x/crypto/argon2"
 )
@@ -45,6 +47,32 @@ var ProductionParams = Argon2Params{Memory: 65536, Iterations: 3, Parallelism: 2
 // larger is rejected before argon2 runs.
 var cheapParams = Argon2Params{Memory: 1 << 22, Iterations: 1 << 16, Parallelism: 64}
 
+// Each hash holds 64 MiB while it runs, so only a few run at once and the rest
+// wait their turn. The limit is for the whole process, whoever is asking.
+const maxHashing = 3
+
+var (
+	hashing     = make(chan struct{}, maxHashing)
+	hashingWait = 10 * time.Second
+)
+
+// ErrBusy means the password was neither checked nor stored: too many others
+// were waiting.
+var ErrBusy = errors.New("too many people are signing in; try again in a moment")
+
+// deriveKey is the only caller of argon2.
+func deriveKey(ctx context.Context, password string, salt []byte, p Argon2Params, size uint32) ([]byte, error) {
+	ctx, cancel := context.WithTimeout(ctx, hashingWait)
+	defer cancel()
+	select {
+	case hashing <- struct{}{}:
+	case <-ctx.Done():
+		return nil, ErrBusy
+	}
+	defer func() { <-hashing }()
+	return argon2.IDKey([]byte(password), salt, p.Iterations, p.Memory, p.Parallelism, size), nil
+}
+
 type PasswordHasher struct {
 	Params Argon2Params
 	rnd    io.Reader
@@ -55,7 +83,7 @@ func NewPasswordHasher(p Argon2Params) *PasswordHasher {
 }
 
 // Hash produces $argon2id$v=19$m=,t=,p=$salt$hash (RawStd base64).
-func (h *PasswordHasher) Hash(password string) (string, error) {
+func (h *PasswordHasher) Hash(ctx context.Context, password string) (string, error) {
 	if password == "" || len(password) > MaxPasswordLen {
 		return "", errors.New("password must be non-empty and at most 1024 bytes")
 	}
@@ -63,27 +91,48 @@ func (h *PasswordHasher) Hash(password string) (string, error) {
 	if _, err := io.ReadFull(h.rnd, salt); err != nil {
 		return "", fmt.Errorf("salt: %w", err)
 	}
-	key := argon2.IDKey([]byte(password), salt, h.Params.Iterations, h.Params.Memory, h.Params.Parallelism, keyLen)
+	key, err := deriveKey(ctx, password, salt, h.Params, keyLen)
+	if err != nil {
+		return "", err
+	}
+	return encodeHash(h.Params, salt, key), nil
+}
+
+// Decoy is a hash no password matches. Checking against it costs as much as
+// checking a real one.
+func (h *PasswordHasher) Decoy() string {
+	random := make([]byte, saltLen+keyLen)
+	_, _ = rand.Read(random)
+	return encodeHash(h.Params, random[:saltLen], random[saltLen:])
+}
+
+func encodeHash(p Argon2Params, salt, key []byte) string {
 	return fmt.Sprintf("$argon2id$v=19$m=%d,t=%d,p=%d$%s$%s",
-		h.Params.Memory, h.Params.Iterations, h.Params.Parallelism,
+		p.Memory, p.Iterations, p.Parallelism,
 		base64.RawStdEncoding.EncodeToString(salt),
 		base64.RawStdEncoding.EncodeToString(key),
-	), nil
+	)
 }
 
 // VerifyPassword decodes the stored parameters and compares the derived
-// key in constant time. It reports false for malformed input rather than
-// surfacing parse errors to auth call sites.
-func VerifyPassword(encoded, password string) bool {
+// key in constant time. A wrong password and a malformed hash are both
+// ErrInvalidCredential; ErrBusy means nothing was compared.
+func VerifyPassword(ctx context.Context, encoded, password string) error {
 	if password == "" || len(password) > MaxPasswordLen {
-		return false
+		return ErrInvalidCredential
 	}
 	p, salt, key, err := decodeHash(encoded)
 	if err != nil {
-		return false
+		return ErrInvalidCredential
 	}
-	got := argon2.IDKey([]byte(password), salt, p.Iterations, p.Memory, p.Parallelism, uint32(len(key)))
-	return subtle.ConstantTimeCompare(key, got) == 1
+	got, err := deriveKey(ctx, password, salt, p, uint32(len(key)))
+	if err != nil {
+		return err
+	}
+	if subtle.ConstantTimeCompare(key, got) != 1 {
+		return ErrInvalidCredential
+	}
+	return nil
 }
 
 func decodeHash(s string) (Argon2Params, []byte, []byte, error) {

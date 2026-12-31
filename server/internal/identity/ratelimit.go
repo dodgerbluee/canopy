@@ -19,8 +19,9 @@ type Limiter struct {
 	now        func() time.Time
 }
 
-// NewLoginLimiter: limit attempts per 15 minutes per key (config ships 10;
-// callers pass both "ip:<addr>" and "account" keys and require Allow on both).
+// NewLoginLimiter allows limit attempts per 15 minutes per key. Keys that
+// clients can make up freely, such as addresses, need a limiter of their own:
+// see NewSibling.
 func NewLoginLimiter(limit int) *Limiter {
 	return &Limiter{
 		hits:       map[string][]time.Time{},
@@ -31,7 +32,35 @@ func NewLoginLimiter(limit int) *Limiter {
 	}
 }
 
-func (l *Limiter) Allow(key string) bool {
+// NewSibling has the same limit and window but its own memory, so filling one
+// never pushes counters out of the other.
+func (l *Limiter) NewSibling() *Limiter { return NewLoginLimiter(l.limit) }
+
+// Allow counts an attempt, unless the key has used up its limit.
+func (l *Limiter) Allow(key string) bool { return l.take(key, l.limit) }
+
+// AllowFew is Allow with a third of the usual limit.
+func (l *Limiter) AllowFew(key string) bool { return l.take(key, max(1, l.limit/3)) }
+
+// Refund takes back the last attempt, which turned out not to be one.
+func (l *Limiter) Refund(key string) {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	if n := len(l.hits[key]); n > 1 {
+		l.hits[key] = l.hits[key][:n-1]
+	} else {
+		delete(l.hits, key)
+	}
+}
+
+// Forget clears a key once whoever used it has proved who they are.
+func (l *Limiter) Forget(key string) {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	delete(l.hits, key)
+}
+
+func (l *Limiter) take(key string, limit int) bool {
 	l.mu.Lock()
 	defer l.mu.Unlock()
 	now := l.now()
@@ -44,7 +73,7 @@ func (l *Limiter) Allow(key string) bool {
 			kept = append(kept, t)
 		}
 	}
-	if len(kept) >= l.limit {
+	if len(kept) >= limit {
 		l.hits[key] = kept
 		return false
 	}
@@ -57,43 +86,32 @@ func (l *Limiter) Allow(key string) bool {
 }
 
 func (l *Limiter) pruneLocked(cutoff time.Time) {
+	type entry struct {
+		key  string
+		last time.Time
+		hits int
+	}
+	ents := make([]entry, 0, len(l.hits))
 	for k, ts := range l.hits {
-		alive := false
-		for _, t := range ts {
-			if t.After(cutoff) {
-				alive = true
-				break
-			}
-		}
-		if !alive {
+		if last := ts[len(ts)-1]; last.After(cutoff) {
+			ents = append(ents, entry{k, last, len(ts)})
+		} else {
 			delete(l.hits, k)
 		}
 	}
-	// still over the cap (active key spray): evict least-recently-active
-	// keys until back under the cap, breaking ties toward keys with fewer
-	// recorded hits, so the victim's rate-limited counter survives while
-	// the attacker's single-hit keys are dropped.
-	if len(l.hits) > l.maxEntries {
-		type entry struct {
-			key  string
-			last time.Time
-			hits int
-		}
-		ents := make([]entry, 0, len(l.hits))
-		for k, ts := range l.hits {
-			ents = append(ents, entry{k, ts[len(ts)-1], len(ts)})
-		}
-		sort.Slice(ents, func(i, j int) bool {
-			if !ents[i].last.Equal(ents[j].last) {
-				return ents[i].last.Before(ents[j].last)
-			}
+	if len(ents) <= l.maxEntries {
+		return
+	}
+	// Still full: drop the keys with the fewest attempts, oldest first. Made-up
+	// names have one each, so they never push out an account being guessed at.
+	// A tenth goes at once, so a flood does not sort the map on every request.
+	sort.Slice(ents, func(i, j int) bool {
+		if ents[i].hits != ents[j].hits {
 			return ents[i].hits < ents[j].hits
-		})
-		for _, e := range ents {
-			if len(l.hits) <= l.maxEntries {
-				break
-			}
-			delete(l.hits, e.key)
 		}
+		return ents[i].last.Before(ents[j].last)
+	})
+	for _, e := range ents[:len(ents)-l.maxEntries*9/10] {
+		delete(l.hits, e.key)
 	}
 }

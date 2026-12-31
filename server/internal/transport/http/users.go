@@ -31,6 +31,9 @@ func (a *Auth) EnableUsers(mux *http.ServeMux, users *identity.Users, oidc *iden
 	mux.HandleFunc("POST /api/auth/oidc/link", a.RequirePrincipal(a.handleOIDCLink))
 	mux.HandleFunc("POST /api/auth/oidc/unlink", a.RequirePrincipal(a.handleOIDCUnlink))
 	mux.HandleFunc("GET /api/auth/oidc/callback", a.handleOIDCCallback)
+	mux.HandleFunc("GET /api/auth/oidc/connect", a.handleConnectOffer)
+	mux.HandleFunc("POST /api/auth/oidc/connect", a.handleConnect)
+	mux.HandleFunc("DELETE /api/auth/oidc/connect", a.handleConnectCancel)
 	a.enablePeople(mux)
 }
 func (a *Auth) decode(w http.ResponseWriter, r *http.Request, out any) bool {
@@ -55,6 +58,8 @@ func (a *Auth) userError(w http.ResponseWriter, r *http.Request, err error) {
 		status, code, message = 503, "BUSY", err.Error()
 	case errors.Is(err, identity.ErrHandover):
 		status, code, message = 400, "INVALID_REGISTRATION_LINK", err.Error()
+	case errors.Is(err, identity.ErrConnectGone):
+		status, code, message = 410, "CONNECT_EXPIRED", "This has expired or was already used. Continue with single sign-on again."
 	case errors.Is(err, identity.ErrInvite):
 		status, code, message = 410, "INVITE_USED", "This invite has expired or was already used. Ask for a new one."
 	case errors.Is(err, identity.ErrOIDC):

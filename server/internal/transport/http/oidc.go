@@ -139,13 +139,21 @@ func (a *Auth) handleOIDCCallback(w http.ResponseWriter, r *http.Request) {
 	}
 	// The service consumes state once, including failed provider/code responses.
 	u, sess, linked, err := a.oidc.Finish(r.Context(), r.URL.Query().Get("state"), cookie.Value, r.URL.Query().Get("code"))
+	var offer *identity.ConnectOffer
+	if errors.As(err, &offer) {
+		a.connectCookie(w, offer.Token, false)
+		http.Redirect(w, r, "/connect-account", 303)
+		return
+	}
 	if err != nil {
 		code := "failed"
-		if errors.Is(err, identity.ErrNotLinked) {
-			code = "unlinked"
-		}
-		if errors.Is(err, identity.ErrInvite) {
-			code = "invite"
+		for known, name := range map[error]string{
+			identity.ErrNotLinked: "unlinked", identity.ErrInvite: "invite",
+			identity.ErrLinkDisabled: "disabled", identity.ErrLinkNoPassword: "nopassword", identity.ErrLinkTaken: "taken",
+		} {
+			if errors.Is(err, known) {
+				code = name
+			}
 		}
 		destination := "/login?oidc=" + code
 		if current, cookieErr := r.Cookie(a.cfg.CookieName); cookieErr == nil {

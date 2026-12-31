@@ -19,6 +19,11 @@ export const routes: Routes = [
     loadComponent: () => import('./features/auth/invite').then((m) => m.InvitePage),
   },
   {
+    path: 'connect-account',
+    loadComponent: () =>
+      import('./features/auth/connect-account').then((m) => m.ConnectAccountPage),
+  },
+  {
     path: 'login',
     canActivate: [anonGuard],
     loadComponent: () => import('./features/auth/login').then((m) => m.LoginPage),

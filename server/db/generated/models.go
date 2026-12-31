@@ -2282,6 +2282,18 @@ type OidcIdentity struct {
 	UserID  pgtype.UUID
 }
 
+type OidcPendingLink struct {
+	BrowserHash  string
+	OwnerID      pgtype.UUID
+	UserID       pgtype.UUID
+	Username     string
+	PasswordMark string
+	Issuer       string
+	Subject      string
+	Revision     int32
+	ExpiresAt    pgtype.Timestamptz
+}
+
 type Owner struct {
 	ID           pgtype.UUID
 	PasswordHash string

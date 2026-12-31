@@ -241,7 +241,7 @@ func TestOIDCAutoJoinMemberAndDisabledCannotRejoin(t *testing.T) {
 		t.Fatal("disabled SSO session survived")
 	}
 	state, browser, code = beginOIDCTest(t, s, p, owner, pgtype.UUID{}, pgtype.UUID{})
-	if _, _, _, err = s.Finish(ctx, state, browser, code); !errors.Is(err, ErrNotLinked) {
+	if _, _, _, err = s.Finish(ctx, state, browser, code); !errors.Is(err, ErrLinkDisabled) {
 		t.Fatalf("disabled identity rejoined: %v", err)
 	}
 }

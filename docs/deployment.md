@@ -235,10 +235,18 @@ account to verify the client credentials and complete callback. Discovery alone
 does not prove client authentication. Enabling the connection shows its button
 on the login page. Password login remains available.
 
-Existing users must explicitly connect SSO while signed in; matching an email
-never links an account. Optional auto-join gives new SSO identities User access
-only. Enabling it admits everyone authorized for this client by your provider,
-so restrict the application's audience there.
+Nobody is linked by a matching name or email alone. When someone signs in with SSO
+for the first time and their username already exists here, Canopy shows **Connect your
+account** and asks for that account's password. The right one connects the two and signs
+them in; from then on SSO just works. They have 10 minutes, in the same browser, and tries
+count against the normal sign-in limit. If that account is disabled, has no password or is
+connected to another SSO account, Canopy says so and to ask an admin. It never makes a
+second account for a username that is taken. People can also connect SSO under
+Settings → Account.
+
+Optional auto-join gives new SSO identities User access only. Enabling it admits
+everyone authorized for this client by your provider, so restrict the application's
+audience there.
 
 Connecting and disconnecting take the current password, and so do changing a username
 or email and deleting your own account. A connection someone started ends if their

@@ -40,7 +40,9 @@ test('local Garden model returns a cited note, which stays unsaved until normal 
       ? config.connections.find((c: { id: string }) => c.id === binding.connectionId)
       : config.deploymentDefaults.find((d: { feature: string }) => d.feature === 'GARDEN');
   expect(chosen.deploymentLocal).toBe(true);
-  expect(new URL(chosen.endpoint).host).toBe('192.168.1.60:8080');
+  expect(new URL(chosen.endpoint).host).toBe(
+    process.env['CANOPY_E2E_AI_HOST'] ?? '192.168.1.60:8080',
+  );
   await page.goto('/planning');
   const loaded = page.waitForResponse(
     (r) =>

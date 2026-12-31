@@ -24,7 +24,7 @@ func main() {
 	switch cmd {
 	case "up", "down", "status", "version":
 	default:
-		fmt.Fprintln(os.Stderr, "usage: migrate <up|down|status|version>")
+		fmt.Fprintln(os.Stderr, "usage: migrate <up [BACKUP_DIR]|down|status|version>")
 		os.Exit(2)
 	}
 	cfg, err := platform.LoadConfig(os.LookupEnv)
@@ -64,6 +64,9 @@ func main() {
 
 	switch cmd {
 	case "up":
+		if len(os.Args) > 2 {
+			backupFirst(ctx, log, provider, cfg.DatabaseURL, os.Args[2])
+		}
 		results, err := provider.Up(ctx)
 		if err != nil {
 			log.Error("migration failed", "cmd", cmd, "err", err)

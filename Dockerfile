@@ -1,4 +1,4 @@
-FROM --platform=$BUILDPLATFORM golang:1.26-alpine AS go-build
+FROM --platform=$BUILDPLATFORM golang:1.27-alpine AS go-build
 WORKDIR /src/server
 COPY server/go.mod server/go.sum ./
 RUN --mount=type=cache,target=/go/pkg/mod go mod download
@@ -8,7 +8,7 @@ ARG TARGETARCH
 RUN --mount=type=cache,target=/go/pkg/mod --mount=type=cache,target=/root/.cache/go-build \
     CGO_ENABLED=0 GOOS=$TARGETOS GOARCH=$TARGETARCH go build -trimpath -ldflags='-s -w' -o /out/ ./cmd/api ./cmd/worker ./cmd/migrate ./cmd/admin ./cmd/canopy-mcp
 
-FROM --platform=$BUILDPLATFORM node:24 AS web-build
+FROM --platform=$BUILDPLATFORM node:26 AS web-build
 WORKDIR /src/contracts
 COPY contracts/package.json contracts/package-lock.json ./
 RUN --mount=type=cache,target=/root/.npm npm ci --no-audit --no-fund
@@ -22,7 +22,7 @@ RUN npm run build -- --output-path=/out
 FROM caddy:2-alpine AS caddy
 
 # Photo and receipt tools run inside this image as bounded, unprivileged processes.
-FROM ubuntu:24.04@sha256:fe81560990fae86dc4743202b2cb4d3df98d0bcf949173cecef15ce1127ef852
+FROM ubuntu:26.04@sha256:a8417def3fc37c2d8cf513fe69ef871d415a45a27847779fae461c5047710edd
 
 ENV DEBIAN_FRONTEND=noninteractive
 RUN apt-get update \

@@ -244,7 +244,7 @@ describe('ComparePhotos', () => {
     range.dispatchEvent(new Event('input'));
     f.detectChanges();
     const imgs = (f.nativeElement as HTMLElement).querySelectorAll('img');
-    expect(imgs[1].getAttribute('style')).toContain('inset(0 0 0 70%)');
+    expect(imgs[1].getAttribute('style')).toMatch(/inset\(0(px)? 0(px)? 0(px)? 70%\)/);
   });
 
   it('a plant with one photo honestly refuses a comparison', async () => {

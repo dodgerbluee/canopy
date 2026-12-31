@@ -171,6 +171,14 @@ func TestUpgradeExistingGardenAndSessionFromVersion16(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	connecting, err := candb.Migrations.ReadFile("migrations/00031_oidc_connect.sql")
+	if err != nil {
+		t.Fatal(err)
+	}
+	connect := strings.Split(string(connecting), "-- +goose Down")
+	if _, err = pool.Exec(ctx, connect[1]); err != nil {
+		t.Fatal(err)
+	}
 	if _, err = pool.Exec(ctx, people[1]); err != nil {
 		t.Fatal(err)
 	}

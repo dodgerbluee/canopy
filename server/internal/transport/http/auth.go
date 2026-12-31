@@ -119,6 +119,21 @@ func PrincipalFrom(ctx context.Context) (Principal, bool) {
 	return p, ok
 }
 
+// signInBudget counts a password try against the device's address and returns how
+// to count it against the account. ok is false when this device must wait.
+// Without a trusted proxy, everyone may share one address, so using it up only
+// lowers how many tries each account has left. It never shuts the others out.
+func (a *Auth) signInBudget(r *http.Request) (allow func(string) bool, ok bool) {
+	source, vouched := a.clientIP(r)
+	if a.addresses.Allow("ip:" + source) {
+		return a.limiter.Allow, true
+	}
+	return a.limiter.AllowFew, !vouched
+}
+func accountKey(username string) string {
+	return "account:" + strings.ToLower(strings.TrimSpace(username))
+}
+
 func (a *Auth) handleLogin(w http.ResponseWriter, r *http.Request) {
 	if !a.originOK(r) {
 		platform.WriteProblem(w, r, a.log, http.StatusForbidden, "ORIGIN_REJECTED", "Origin rejected")
@@ -129,19 +144,13 @@ func (a *Auth) handleLogin(w http.ResponseWriter, r *http.Request) {
 		platform.WriteProblem(w, r, a.log, http.StatusUnsupportedMediaType, "UNSUPPORTED_MEDIA_TYPE", "Expected application/json")
 		return
 	}
-	source, vouched := a.clientIP(r)
+	allow, ok := a.signInBudget(r)
 	limited := func() {
 		platform.WriteProblem(w, r, a.log, http.StatusTooManyRequests, "RATE_LIMITED", "Too many login attempts")
 	}
-	// Without a trusted proxy, everyone may share one address, so using it up only
-	// lowers how many tries each account has left. It never shuts the others out.
-	allow := a.limiter.Allow
-	if !a.addresses.Allow("ip:" + source) {
-		if vouched {
-			limited()
-			return
-		}
-		allow = a.limiter.AllowFew
+	if !ok {
+		limited()
+		return
 	}
 	r.Body = http.MaxBytesReader(w, r.Body, 1<<16)
 	var body struct {
@@ -153,7 +162,7 @@ func (a *Auth) handleLogin(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	// Each account has its own budget, so guessing at one leaves the others open.
-	account := "account:" + strings.ToLower(strings.TrimSpace(body.Username))
+	account := accountKey(body.Username)
 	if !allow(account) {
 		limited()
 		return
@@ -174,6 +183,7 @@ func (a *Auth) handleLogin(w http.ResponseWriter, r *http.Request) {
 	}
 	if errors.Is(err, identity.ErrInvalidCredential) {
 		// generic for unknown owner AND wrong password; no enumeration
+		source, _ := a.clientIP(r)
 		a.owners.LogLoginFailure(source)
 		platform.WriteProblem(w, r, a.log, http.StatusUnauthorized, "INVALID_CREDENTIALS", "Invalid credentials")
 		return

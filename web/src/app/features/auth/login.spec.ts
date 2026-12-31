@@ -128,6 +128,19 @@ describe('LoginPage', () => {
     });
   });
 
+  it.each([
+    ['disabled', 'disabled. Ask an admin'],
+    ['nopassword', 'no password to confirm with. Ask an admin'],
+    ['taken', 'connected to another SSO account. Ask an admin'],
+    ['constructor', 'could not be verified'],
+  ])('says why single sign-on stopped: %s', (status, text) => {
+    TestBed.inject(ActivatedRoute).snapshot = {
+      queryParamMap: new Map([['oidc', status]]),
+    } as never;
+    const root = render().nativeElement as HTMLElement;
+    expect(root.querySelector('[role="alert"]')?.textContent).toContain(text);
+  });
+
   it('explains an expired session when the guard sent us here', async () => {
     const session = TestBed.inject(SessionService);
     session.state.set('anon');

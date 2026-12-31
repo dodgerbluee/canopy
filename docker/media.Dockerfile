@@ -8,7 +8,7 @@
 # (licenses per ADR-0001: tesseract Apache-2.0, poppler GPL-2.0+/MIT dual).
 # FINDING (T00 step4): Ubuntu 24.04 libheif is plugin-split; the decode
 # plugin package is mandatory for phone HEIC.
-FROM ubuntu:24.04@sha256:fe81560990fae86dc4743202b2cb4d3df98d0bcf949173cecef15ce1127ef852
+FROM ubuntu:26.04@sha256:a8417def3fc37c2d8cf513fe69ef871d415a45a27847779fae461c5047710edd
 
 ENV DEBIAN_FRONTEND=noninteractive
 RUN apt-get update \

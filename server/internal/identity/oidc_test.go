@@ -124,7 +124,7 @@ func oidcFixture(t *testing.T, auto bool) (*OIDC, *testIssuer, User) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	_, err = s.Save(context.Background(), parseTestID(admin.ID), parseTestID(admin.ID), OIDCInput{DisplayName: "Test SSO", Issuer: p.issuer(), ClientID: "canopy-client", ClientSecret: "private-client-secret", Enabled: true, AutoJoin: auto})
+	_, err = s.Save(context.Background(), parseTestID(admin.ID), parseTestID(admin.ID), OIDCInput{DisplayName: "Test SSO", Issuer: p.issuer(), ClientID: "canopy-client", ClientSecret: "private-client-secret", Enabled: true, AutoJoin: auto, CurrentPassword: "garden-passphrase"})
 	if err != nil {
 		t.Fatal(err)
 	}

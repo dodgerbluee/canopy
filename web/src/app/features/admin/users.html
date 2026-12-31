@@ -177,27 +177,12 @@
       <p class="field-hint">Changing what they can do signs them out.</p>
     }
     @if (needsConfirming()) {
-      @if (me()?.hasPassword) {
-        <label for="user-confirm"
-          >Your current password<input
-            id="user-confirm"
-            class="input"
-            type="password"
-            name="currentPassword"
-            autocomplete="current-password"
-            required
-            [(ngModel)]="draft.currentPassword"
-            [disabled]="busy()"
-        /></label>
-        <p class="field-hint">
-          The one you sign in with. Making an instance admin or setting a new password needs it.
-        </p>
-      } @else if (me(); as admin) {
-        <p class="field-hint">
-          Making an instance admin or setting a new password takes a password of your own.
-          {{ askForPassword(admin) }}
-        </p>
-      }
+      <admin-own-password
+        why="Making an instance admin or setting a new password"
+        [me]="me()"
+        [busy]="busy()"
+        [(password)]="draft.currentPassword"
+      />
     }
     @if (formError()) {
       <p class="field-error" role="alert">{{ formError() }}</p>

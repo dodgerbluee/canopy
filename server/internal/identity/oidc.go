@@ -45,6 +45,8 @@ type OIDCInput struct {
 	Enabled      bool   `json:"enabled"`
 	AutoJoin     bool   `json:"autoJoin"`
 	Revision     int    `json:"revision"`
+	// CurrentPassword is the acting admin's own. See trustsAnew.
+	CurrentPassword string `json:"currentPassword"`
 }
 type OIDC struct {
 	Users     *Users
@@ -103,6 +105,16 @@ func (s *OIDC) Settings(ctx context.Context, owner pgtype.UUID) (out OIDCSetting
 	}
 	return
 }
+
+// trustsAnew says whether saving in over old lets a provider, or a different
+// one, vouch for people: whoever runs it could then sign in as an admin who is
+// connected. Renaming, turning off and who may join as a user do not.
+func trustsAnew(in OIDCInput, old OIDCSettings) bool {
+	return old.Revision == 0 || in.Issuer != old.Issuer || in.ClientID != old.ClientID || in.ClientSecret != "" || in.Enabled && !old.Enabled
+}
+
+// Save adds or changes the provider. The acting admin's own password comes
+// first when trustsAnew.
 func (s *OIDC) Save(ctx context.Context, owner, actor pgtype.UUID, in OIDCInput) (OIDCSettings, error) {
 	in.Issuer = strings.TrimSpace(in.Issuer)
 	in.DisplayName = strings.TrimSpace(in.DisplayName)
@@ -116,6 +128,19 @@ func (s *OIDC) Save(ctx context.Context, owner, actor pgtype.UUID, in OIDCInput)
 	me, err := s.Users.ByID(ctx, owner, actor)
 	if err != nil {
 		return OIDCSettings{}, err
+	}
+	if !me.InstanceAdmin || me.Disabled {
+		return OIDCSettings{}, ErrAccess
+	}
+	old, err := s.Settings(ctx, owner)
+	if err != nil {
+		return OIDCSettings{}, err
+	}
+	proved := ""
+	if trustsAnew(in, old) {
+		if proved, err = s.Users.confirmAdmin(ctx, owner, actor, in.CurrentPassword); err != nil {
+			return OIDCSettings{}, err
+		}
 	}
 	tx, err := s.Users.Pool.Begin(ctx)
 	if err != nil {
@@ -135,12 +160,18 @@ func (s *OIDC) Save(ctx context.Context, owner, actor pgtype.UUID, in OIDCInput)
 	var secret []byte
 	var revision int
 	var oldIssuer, oldClient string
-	err = tx.QueryRow(ctx, "SELECT secret,revision,issuer,client_id FROM oidc_connections WHERE owner_id=$1", owner).Scan(&secret, &revision, &oldIssuer, &oldClient)
+	var wasEnabled bool
+	err = tx.QueryRow(ctx, "SELECT secret,revision,issuer,client_id,enabled FROM oidc_connections WHERE owner_id=$1", owner).Scan(&secret, &revision, &oldIssuer, &oldClient, &wasEnabled)
 	if err != nil && !errors.Is(err, pgx.ErrNoRows) {
 		return OIDCSettings{}, err
 	}
 	if revision != in.Revision {
 		return OIDCSettings{}, ErrConflict
+	}
+	if trustsAnew(in, OIDCSettings{Revision: revision, Issuer: oldIssuer, ClientID: oldClient, Enabled: wasEnabled}) {
+		if err = stillConfirmed(ctx, tx, owner, actor, proved); err != nil {
+			return OIDCSettings{}, err
+		}
 	}
 	if !me.HasPassword && (!in.Enabled || in.Issuer != oldIssuer) {
 		return OIDCSettings{}, ErrNeedsPassword

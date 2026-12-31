@@ -15,11 +15,11 @@ import { Router, RouterLink } from '@angular/router';
 import {
   AccountsClient,
   ROLE_NAMES,
-  askForPassword,
   type GardenUser,
   type UserDraft,
 } from '../../core/auth/accounts';
 import { hasMinimumPassword } from '../../core/auth/password';
+import { OwnPassword, ownPasswordProblem } from './own-password';
 import { SessionService } from '../../core/auth/session';
 import { refocus } from '../../ui/a11y';
 import { UiAvatar } from '../../ui/avatar';
@@ -45,6 +45,7 @@ const BLANK: UserDraft = {
 @Component({
   selector: 'admin-users',
   imports: [
+    OwnPassword,
     UiReveal,
     DatePipe,
     FormsModule,
@@ -75,7 +76,6 @@ export class AdminUsers {
   private readonly heading = viewChild<ElementRef<HTMLElement>>('heading');
   private readonly entry = viewChild<UiEntryDialog>('entry');
   protected readonly roles = ROLE_NAMES;
-  protected readonly askForPassword = askForPassword;
   protected readonly me = computed(() => this.session.info()?.user);
   readonly users = signal<GardenUser[] | null>(null);
   readonly error = signal('');
@@ -152,13 +152,9 @@ export class AdminUsers {
       return;
     }
     const confirming = this.needsConfirming();
-    const me = this.me();
-    if (confirming && me && !me.hasPassword) {
-      this.formError.set('This takes a password of your own. ' + askForPassword(me));
-      return;
-    }
-    if (confirming && !this.draft.currentPassword) {
-      this.formError.set('Enter your own current password.');
+    const problem = confirming && ownPasswordProblem(this.me(), this.draft.currentPassword);
+    if (problem) {
+      this.formError.set(problem);
       return;
     }
     if (!confirming) this.draft.currentPassword = '';

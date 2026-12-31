@@ -184,7 +184,9 @@ describe('admin', () => {
     expect(root.textContent).toContain(PROVIDER.callbackUrl);
     page.edit();
     page.draft.clientSecret = 'private-secret';
+    page.draft.currentPassword = 'my-own-passphrase';
     await page.save();
+    expect(page.draft.currentPassword).toBe('');
     fixture.detectChanges();
     expect(page.draft.clientSecret).toBe('');
     expect(page.open()).toBe(false);
@@ -210,6 +212,36 @@ describe('admin', () => {
     expect(page.draftResult()).toContain('can reach');
     expect(page.open()).toBe(true);
     expect(page.settings()?.issuer).toBe(PROVIDER.issuer);
+  });
+
+  it('asks for your own password only to trust a provider anew', async () => {
+    signInAs(OWNER);
+    request.mockResolvedValue(PROVIDER);
+    const { fixture, page } = await render(AdminSignIn);
+    const asks = (change: object) => {
+      page.edit();
+      Object.assign(page.draft, change);
+      fixture.componentRef.injector.get(ChangeDetectorRef).markForCheck();
+      fixture.detectChanges();
+      return !!confirmField();
+    };
+    expect(asks({ displayName: 'Renamed', autoJoin: true })).toBe(false);
+    expect(asks({ enabled: false })).toBe(false);
+    expect(asks({ issuer: 'https://elsewhere.example.com' })).toBe(true);
+    expect(asks({ clientId: 'other' })).toBe(true);
+    expect(asks({ clientSecret: 'other' })).toBe(true);
+    page.settings.set({ ...PROVIDER, enabled: false });
+    expect(asks({ enabled: false })).toBe(false);
+    expect(asks({ enabled: true })).toBe(true);
+    page.settings.set({ ...PROVIDER, revision: 0 });
+    expect(asks({})).toBe(true);
+    request.mockClear();
+    await page.save();
+    expect(page.formError()).toContain('your own current password');
+    expect(request).not.toHaveBeenCalled();
+    page.draft.currentPassword = 'my-own-passphrase';
+    await page.testDraft();
+    expect(JSON.stringify(request.mock.calls)).not.toContain('my-own-passphrase');
   });
 
   it('offers to add a provider when none is saved', async () => {

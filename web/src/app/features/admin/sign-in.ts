@@ -9,6 +9,7 @@ import {
 import { RouterLink } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import { AccountsClient, type OIDCSettings } from '../../core/auth/accounts';
+import { OwnPassword, ownPasswordProblem } from './own-password';
 import { SessionService } from '../../core/auth/session';
 import { copyText } from '../../ui/copy';
 import { UiConfirm } from '../../ui/confirm';
@@ -21,7 +22,16 @@ import { UiReveal } from '../../ui/reveal';
 /** How people get in: passwords always, and one single sign-on provider. */
 @Component({
   selector: 'admin-sign-in',
-  imports: [UiReveal, RouterLink, FormsModule, UiConfirm, UiEntryDialog, UiIcon, UiSetting],
+  imports: [
+    OwnPassword,
+    UiReveal,
+    RouterLink,
+    FormsModule,
+    UiConfirm,
+    UiEntryDialog,
+    UiIcon,
+    UiSetting,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './sign-in.html',
   styles: `
@@ -81,6 +91,7 @@ export class AdminSignIn {
       enabled: c?.enabled ?? true,
       autoJoin: c?.autoJoin ?? false,
       revision: c?.revision ?? 0,
+      currentPassword: '',
     };
   }
   async load(): Promise<void> {
@@ -100,6 +111,7 @@ export class AdminSignIn {
   close(): void {
     this.open.set(false);
     this.draft.clientSecret = '';
+    this.draft.currentPassword = '';
   }
   private async run(work: () => Promise<void>, problem = this.formError): Promise<void> {
     if (this.busy()) return;
@@ -115,8 +127,25 @@ export class AdminSignIn {
       this.busy.set(false);
     }
   }
+  /** Letting a provider, or a different one, vouch for people takes your own
+   * password. The server decides; this only asks for it in time. */
+  protected needsConfirming(): boolean {
+    const d = this.draft;
+    const p = this.provider();
+    return (
+      !p ||
+      d.issuer.trim() !== p.issuer ||
+      d.clientId.trim() !== p.clientId ||
+      !!d.clientSecret ||
+      (d.enabled && !p.enabled)
+    );
+  }
   save(): Promise<void> {
     return this.run(async () => {
+      const confirming = this.needsConfirming();
+      const problem = confirming && ownPasswordProblem(this.mine(), this.draft.currentPassword);
+      if (problem) throw new Error(problem);
+      if (!confirming) this.draft.currentPassword = '';
       this.settings.set(await this.api.request<OIDCSettings>('oidc/settings', 'PUT', this.draft));
       this.entry()?.markPristine();
       this.close();
@@ -136,7 +165,9 @@ export class AdminSignIn {
     return this.run(async () => this.testResult.set(await this.tryOut()), this.error);
   }
   testDraft(): Promise<void> {
-    return this.run(async () => this.draftResult.set(await this.tryOut(this.draft)));
+    // The test needs no password, so it is not sent.
+    const draft = { ...this.draft, currentPassword: '' };
+    return this.run(async () => this.draftResult.set(await this.tryOut(draft)));
   }
   protected copy(field: HTMLInputElement): Promise<void> {
     return copyText(this.toasts, field.value, field);

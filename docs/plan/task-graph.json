@@ -530,7 +530,8 @@
         "PLAN04",
         "PLAN08",
         "FIX09",
-        "AIW01"
+        "AIW01",
+        "HOUSE01"
       ],
       "status": "PLANNED",
       "release": "R4"
@@ -1098,6 +1099,14 @@
     },
     "AIW01": {
       "title": "Garden watch: soil sensors, weather, photo checks and briefs",
+      "dependsOn": [
+        "FIX09"
+      ],
+      "status": "PLANNED",
+      "release": "R3"
+    },
+    "HOUSE01": {
+      "title": "House standard: version, Settings, Admin, accounts, container and docs",
       "dependsOn": [
         "FIX09"
       ],

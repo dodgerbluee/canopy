@@ -12,6 +12,8 @@ export interface SessionInfo {
   expiresAt: string;
   /** Held in memory only. Never written to localStorage/sessionStorage. */
   csrfToken: string;
+  /** The release the server was built as, or "dev". */
+  version?: string;
 }
 
 export type LoginResult =
@@ -112,12 +114,14 @@ export class SessionService {
     expiresAt: string;
     csrfToken: string;
     user?: GardenUser;
+    version?: string;
   }): SessionInfo {
     return {
       workspaceId: data.workspaceId,
       expiresAt: data.expiresAt,
       csrfToken: data.csrfToken,
       ...(data.user ? { user: data.user } : {}),
+      ...(data.version ? { version: data.version } : {}),
     };
   }
 }

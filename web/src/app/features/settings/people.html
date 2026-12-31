@@ -14,8 +14,8 @@
     <ul class="plain-list" aria-label="People">
       @for (p of list; track p.id) {
         <li>
-          <ui-setting [title]="p.displayName" [detail]="p.username">
-            <ui-avatar lead [name]="p.displayName" [src]="p.avatar" [size]="40" />
+          <ui-setting [title]="p.username">
+            <ui-avatar lead [name]="p.username" [src]="p.avatar" [size]="40" />
             @if (p.id === me()?.id) {
               <span badge class="badge">You</span>
             }
@@ -29,7 +29,7 @@
               <div class="actions">
                 <select
                   class="input"
-                  [attr.aria-label]="'Role of ' + p.displayName"
+                  [attr.aria-label]="'Role of ' + p.username"
                   [disabled]="busy()"
                   #role
                   (change)="pick(p, role)"
@@ -47,7 +47,7 @@
                     [disabled]="busy()"
                     (click)="formError.set(''); removing.set(p)"
                   >
-                    Remove<span class="visually-only"> {{ p.displayName }}</span>
+                    Remove<span class="visually-only"> {{ p.username }}</span>
                   </button>
                 }
               </div>
@@ -165,7 +165,7 @@
 />
 <ui-confirm
   [open]="!!removing()"
-  [title]="'Remove ' + (removing()?.displayName ?? '') + '?'"
+  [title]="'Remove ' + (removing()?.username ?? '') + '?'"
   description="Their account is deleted and they are signed out everywhere. What they recorded in the garden stays."
   action="Remove person"
   [busy]="busy()"

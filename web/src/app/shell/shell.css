@@ -8,7 +8,7 @@
   color: var(--nav-brand);
   text-decoration: none;
   font-weight: 700;
-  font-size: var(--fs-h3);
+  font-size: calc(var(--fs-h3) * 1.25);
   letter-spacing: -0.02em;
 }
 .brand-mark,
@@ -109,7 +109,7 @@
     flex-direction: column;
     align-items: center;
     gap: 2px;
-    font-size: var(--fs-small);
+    font-size: calc(var(--fs-small) * 1.25);
     padding: 0;
     margin-bottom: var(--sp-4);
   }
@@ -138,10 +138,10 @@
     display: flex;
     background: var(--nav-surface);
   }
-  /* The mark's drawing starts 2px in, and the avatar sits 8px inside its
+  /* The mark's drawing starts 2.5px in, and the avatar sits 8px inside its
      button. Both move out, so the bar's edges match the page's. */
   .topbar .brand {
-    margin: 0 0 0 -2px;
+    margin: 0 0 0 -2.5px;
     padding: 0;
   }
   .top-tools account-menu {

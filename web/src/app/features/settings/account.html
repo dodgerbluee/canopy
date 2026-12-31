@@ -9,10 +9,11 @@
     <div class="profile">
       <avatar-picker />
       <div>
-        <h3>{{ user.displayName }}</h3>
+        <h3>{{ user.username }}</h3>
         <p class="caption">
-          {{ user.username }}{{ user.email ? ' · ' + user.email : '' }} · {{ roles[user.role] }} in
-          this garden{{ user.instanceAdmin ? ' · Instance admin' : '' }}
+          {{ user.email ? user.email + ' · ' : '' }}{{ roles[user.role] }} in this garden{{
+            user.instanceAdmin ? ' · Instance admin' : ''
+          }}
         </p>
       </div>
       <div class="actions">
@@ -21,7 +22,9 @@
             Remove photo
           </button>
         }
-        <button type="button" class="btn" (click)="editProfile(user)">Edit profile</button>
+        @if (user.hasPassword) {
+          <button type="button" class="btn" (click)="editProfile(user)">Edit profile</button>
+        }
       </div>
     </div>
     @if (loaded()) {
@@ -94,17 +97,6 @@
   (dismissed)="profileOpen.set(false); profile.currentPassword = ''"
 >
   <form class="form" (ngSubmit)="saveProfile()">
-    <label for="profile-name"
-      >Name<input
-        id="profile-name"
-        class="input"
-        name="displayName"
-        maxlength="160"
-        autocomplete="name"
-        required
-        [(ngModel)]="profile.displayName"
-        [disabled]="busy()"
-    /></label>
     @if (me()?.hasPassword) {
       <label for="profile-username"
         >Username<input
@@ -132,10 +124,6 @@
           [(ngModel)]="profile.email"
           [disabled]="busy()"
       /></label>
-    } @else if (me(); as user) {
-      <p class="field-hint">
-        Changing your username or email takes a password. {{ askForPassword(user) }}
-      </p>
     }
     @if (needsPassword()) {
       <label for="profile-password"

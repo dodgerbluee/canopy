@@ -54,7 +54,8 @@ describe('people and account settings', () => {
     signInAs(MEMBER);
     request.mockResolvedValue({ people: [OWNER, MEMBER], invites: [] });
     const { root } = await render(PeopleSettings);
-    expect(root.textContent).toContain('Robin');
+    expect(root.textContent).toContain('owner');
+    expect(root.textContent).not.toContain('Robin');
     expect(root.textContent).toContain('Instance admin');
     expect(root.querySelectorAll('select, button').length).toBe(0);
   });
@@ -62,14 +63,14 @@ describe('people and account settings', () => {
   it('protects instance admins from a garden admin who is not one', async () => {
     signInAs({ ...MEMBER, role: 'ADMIN' });
     request.mockResolvedValue({
-      people: [OWNER, { ...MEMBER, role: 'ADMIN' }, { ...MEMBER, id: 'x', displayName: 'Sam' }],
+      people: [OWNER, { ...MEMBER, role: 'ADMIN' }, { ...MEMBER, id: 'x', username: 'sam' }],
       invites: [invite],
     });
     const { root } = await render(PeopleSettings);
-    expect(root.querySelector('[aria-label="Role of Robin"]')).toBeNull();
-    expect(root.querySelector('[aria-label="Role of Sam"]')).not.toBeNull();
-    expect(root.textContent).toMatch(/Remove\s+Sam/);
-    expect(root.textContent).not.toMatch(/Remove\s+Helper/);
+    expect(root.querySelector('[aria-label="Role of owner"]')).toBeNull();
+    expect(root.querySelector('[aria-label="Role of sam"]')).not.toBeNull();
+    expect(root.textContent).toMatch(/Remove\s+sam/);
+    expect(root.textContent).not.toMatch(/Remove\s+helper/);
     expect(root.textContent).toContain('Invite to join as a user');
   });
 
@@ -86,8 +87,8 @@ describe('people and account settings', () => {
       return field;
     };
     request.mockClear();
-    expect((await choose(MEMBER.displayName, 'ADMIN')).value).toBe('MEMBER');
-    expect(document.body.textContent).toContain('Make Helper an admin?');
+    expect((await choose(MEMBER.username, 'ADMIN')).value).toBe('MEMBER');
+    expect(document.body.textContent).toContain('Make helper an admin?');
     expect(document.body.textContent).toContain('They are signed out');
     expect(request).not.toHaveBeenCalled();
     request.mockRejectedValueOnce(new Error('No.'));
@@ -97,7 +98,7 @@ describe('people and account settings', () => {
     page.changing.set(null);
     fixture.detectChanges();
     request.mockClear();
-    expect((await choose(OWNER.displayName, 'MEMBER')).value).toBe('ADMIN');
+    expect((await choose(OWNER.username, 'MEMBER')).value).toBe('ADMIN');
     expect(request).not.toHaveBeenCalled();
     expect(document.body.textContent).toContain('Stop being an admin?');
   });
@@ -143,11 +144,10 @@ describe('people and account settings', () => {
     await page.saveProfile();
     expect(page.formError()).toContain('current password');
     page.profile.email = '';
-    page.profile.displayName = 'Sam';
-    request.mockResolvedValueOnce({ ...MEMBER, displayName: 'Sam' });
+    request.mockResolvedValueOnce({ ...MEMBER, avatar: '/new' });
     await page.saveProfile();
     expect(page.profileOpen()).toBe(false);
-    expect(TestBed.inject(SessionService).info()?.user?.displayName).toBe('Sam');
+    expect(TestBed.inject(SessionService).info()?.user?.avatar).toBe('/new');
   });
 
   it('keeps a refused password form open, and clears an accepted one', async () => {

@@ -21,24 +21,21 @@
       @for (u of list; track u.id) {
         <li>
           <button type="button" class="row-button" (click)="edit(u)">
-            <ui-avatar [name]="u.displayName" [src]="u.avatar" [size]="40" />
+            <ui-avatar [name]="u.username" [src]="u.avatar" [size]="40" />
             <span class="setting-text"
               ><strong
-                >{{ u.displayName }}
+                >{{ u.username }}
                 @if (u.instanceAdmin) {
                   <span class="badge badge-good">Instance admin</span>
                 }
                 @if (u.disabled) {
                   <span class="badge badge-bad">Disabled</span>
                 }</strong
-              ><small
-                >{{ u.username }} ·
-                {{
-                  u.lastLoginAt
-                    ? 'Last signed in ' + (u.lastLoginAt | date: 'MMM d, y, h:mm a')
-                    : 'Has not signed in yet'
-                }}</small
-              ></span
+              ><small>{{
+                u.lastLoginAt
+                  ? 'Last signed in ' + (u.lastLoginAt | date: 'MMM d, y, h:mm a')
+                  : 'Has not signed in yet'
+              }}</small></span
             >
             <span class="badge tag">{{ roles[u.role] }}</span>
             <ui-icon name="chevron" [size]="18" />
@@ -54,7 +51,7 @@
 <ui-entry-dialog
   #entry
   [open]="open()"
-  [title]="editing()?.displayName ?? 'Add a user'"
+  [title]="editing()?.username ?? 'Add a user'"
   [description]="editing() ? '' : 'You choose their first password and give it to them.'"
   [busy]="busy()"
   (dismissed)="close()"
@@ -80,30 +77,18 @@
         </dd>
       </dl>
     }
-    <div class="form-row">
-      <label for="user-name"
-        >Name<input
-          id="user-name"
-          class="input"
-          name="displayName"
-          maxlength="160"
-          required
-          [(ngModel)]="draft.displayName"
-          [disabled]="busy()"
-      /></label>
-      <label for="user-username"
-        >Username<input
-          id="user-username"
-          class="input"
-          name="username"
-          autocomplete="off"
-          autocapitalize="none"
-          spellcheck="false"
-          required
-          [(ngModel)]="draft.username"
-          [disabled]="busy()"
-      /></label>
-    </div>
+    <label for="user-username"
+      >Username<input
+        id="user-username"
+        class="input"
+        name="username"
+        autocomplete="off"
+        autocapitalize="none"
+        spellcheck="false"
+        required
+        [(ngModel)]="draft.username"
+        [disabled]="busy()"
+    /></label>
     <label for="user-email"
       >Email (optional)<input
         id="user-email"
@@ -212,7 +197,7 @@
 
 <ui-confirm
   [open]="!!deleting()"
-  [title]="'Delete ' + (deleting()?.displayName ?? '') + '?'"
+  [title]="'Delete ' + (deleting()?.username ?? '') + '?'"
   description="Their account is deleted and they are signed out everywhere. What they recorded in the garden stays. To keep them out for a while, disable the account instead."
   action="Delete user"
   [busy]="busy()"

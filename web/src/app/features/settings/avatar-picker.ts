@@ -32,7 +32,7 @@ const OUTPUT = 512;
       [disabled]="busy()"
       (click)="file.click()"
     >
-      <ui-avatar [name]="user()?.displayName ?? ''" [src]="user()?.avatar ?? ''" [size]="72" />
+      <ui-avatar [name]="user()?.username ?? ''" [src]="user()?.avatar ?? ''" [size]="72" />
       <span class="camera"><ui-icon name="camera" [size]="14" /></span>
     </button>
     <input

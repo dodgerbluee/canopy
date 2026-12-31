@@ -43,17 +43,6 @@ import { UiReveal } from '../../ui/reveal';
             </button>
             <p class="field-hint">Or choose a username and password:</p>
           }
-          <label for="invite-name"
-            >Your name<input
-              id="invite-name"
-              class="input"
-              name="displayName"
-              autocomplete="name"
-              maxlength="160"
-              required
-              [(ngModel)]="draft.displayName"
-              [disabled]="busy()"
-          /></label>
           <label for="invite-username"
             >Username<input
               id="invite-username"
@@ -111,7 +100,7 @@ export class InvitePage {
   readonly signedInAs = signal('');
   readonly error = signal('');
   readonly busy = signal(false);
-  draft = { displayName: '', username: '', password: '' };
+  draft = { username: '', password: '' };
 
   constructor() {
     void this.check();
@@ -119,7 +108,7 @@ export class InvitePage {
   private async check(): Promise<void> {
     if (this.session.state() === 'unknown') await this.session.refresh();
     if (this.session.state() === 'authed') {
-      this.signedInAs.set(this.session.info()?.user?.displayName ?? 'someone else');
+      this.signedInAs.set(this.session.info()?.user?.username ?? 'someone else');
     }
     try {
       const [offer, options] = await Promise.all([
@@ -167,6 +156,7 @@ export class InvitePage {
       await this.api.request('invite/accept', 'POST', {
         ...this.draft,
         username,
+        displayName: username,
         token: this.token,
       });
       this.draft.password = '';

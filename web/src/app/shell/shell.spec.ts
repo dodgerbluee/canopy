@@ -107,7 +107,7 @@ describe('AppShell', () => {
       const f = render();
       const root = f.nativeElement as HTMLElement;
       const trigger = root.querySelector<HTMLButtonElement>('.nav-foot button')!;
-      expect(trigger.getAttribute('aria-label')).toBe('Account menu for Robin');
+      expect(trigger.getAttribute('aria-label')).toBe('Account menu for owner');
       expect(root.textContent).not.toContain('Sign out');
       trigger.click();
       await f.whenStable();

@@ -126,7 +126,7 @@ func (a *Auth) handleSetup(w http.ResponseWriter, r *http.Request) {
 		platform.WriteProblem(w, r, a.log, 403, "ORIGIN_REJECTED", "Origin rejected")
 		return
 	}
-	if !a.limiter.Allow("setup:" + clientIP(r)) {
+	if !a.limiter.Allow("setup:" + a.clientIP(r)) {
 		platform.WriteProblem(w, r, a.log, 429, "RATE_LIMITED", "Too many attempts")
 		return
 	}
@@ -216,7 +216,7 @@ func (a *Auth) handleClaimExchange(w http.ResponseWriter, r *http.Request) {
 		platform.WriteProblem(w, r, a.log, 403, "ORIGIN_REJECTED", "Origin rejected")
 		return
 	}
-	if !a.limiter.Allow("registration:" + clientIP(r)) {
+	if !a.limiter.Allow("registration:" + a.clientIP(r)) {
 		platform.WriteProblem(w, r, a.log, 429, "RATE_LIMITED", "Too many attempts")
 		return
 	}

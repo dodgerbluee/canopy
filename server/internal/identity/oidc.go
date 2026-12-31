@@ -4,12 +4,14 @@ import (
 	"context"
 	"crypto/rand"
 	"crypto/subtle"
+	"crypto/x509"
 	"errors"
 	"fmt"
 	"net"
 	"net/http"
 	"net/url"
 	"strings"
+	"syscall"
 	"time"
 
 	"canopy/server/internal/platform"
@@ -159,32 +161,77 @@ func (s *OIDC) config(ctx context.Context, owner pgtype.UUID) (OIDCSettings, str
 	secret, err := s.box.open(enc, uuidString(owner))
 	return cfg, secret, err
 }
+func usableProvider(p *oidc.Provider) bool {
+	var metadata struct {
+		JWKS string `json:"jwks_uri"`
+	}
+	ep := p.Endpoint()
+	return p.Claims(&metadata) == nil && validOIDCURL(ep.AuthURL) && validOIDCURL(ep.TokenURL) && validOIDCURL(metadata.JWKS)
+}
 func (s *OIDC) provider(ctx context.Context, cfg OIDCSettings, secret string) (*oidc.Provider, oauth2.Config, error) {
 	p, err := oidc.NewProvider(oidc.ClientContext(ctx, s.Client), cfg.Issuer)
 	if err != nil {
 		return nil, oauth2.Config{}, ErrOIDC
 	}
-	ep := p.Endpoint()
-	var metadata struct {
-		JWKS string `json:"jwks_uri"`
-	}
-	if err = p.Claims(&metadata); err != nil {
+	if !usableProvider(p) {
 		return nil, oauth2.Config{}, ErrOIDC
 	}
-	if !validOIDCURL(ep.AuthURL) || !validOIDCURL(ep.TokenURL) || !validOIDCURL(metadata.JWKS) {
-		return nil, oauth2.Config{}, ErrOIDC
-	}
-	return p, oauth2.Config{ClientID: cfg.ClientID, ClientSecret: secret, RedirectURL: s.callback(), Endpoint: ep, Scopes: []string{oidc.ScopeOpenID, "profile", "email"}}, nil
+	return p, oauth2.Config{ClientID: cfg.ClientID, ClientSecret: secret, RedirectURL: s.callback(), Endpoint: p.Endpoint(), Scopes: []string{oidc.ScopeOpenID, "profile", "email"}}, nil
 }
-func (s *OIDC) Test(ctx context.Context, owner pgtype.UUID) error {
+
+// Test looks the provider up and says what is wrong in words. With draft it
+// checks values that are not saved yet. No secret is sent either way.
+func (s *OIDC) Test(ctx context.Context, owner pgtype.UUID, draft *OIDCInput) (problem string, err error) {
 	ctx, cancel := context.WithTimeout(ctx, 20*time.Second)
 	defer cancel()
-	cfg, secret, err := s.config(ctx, owner)
-	if err != nil {
-		return err
+	var cfg OIDCSettings
+	if draft != nil {
+		cfg.Issuer, cfg.ClientID = strings.TrimSpace(draft.Issuer), strings.TrimSpace(draft.ClientID)
+	} else if cfg, _, err = s.config(ctx, owner); err != nil {
+		return "", err
 	}
-	_, _, err = s.provider(ctx, cfg, secret)
-	return err
+	if !validOIDCURL(cfg.Issuer) || len(cfg.Issuer) > 2048 {
+		return "Enter the issuer address, starting with https://. Only localhost may use http://.", nil
+	}
+	if !validOIDCURL(s.PublicURL) {
+		return "Single sign-on needs Canopy itself on HTTPS. Set CANOPY_PUBLIC_URL to its https:// address.", nil
+	}
+	p, err := oidc.NewProvider(oidc.ClientContext(ctx, s.Client), cfg.Issuer)
+	if err != nil {
+		return discoveryProblem(err), nil
+	}
+	if !usableProvider(p) {
+		return "The provider answered, but its sign-in addresses do not use HTTPS.", nil
+	}
+	return "", nil
+}
+
+// discoveryProblem names the cause without repeating what the other server said.
+func discoveryProblem(err error) string {
+	var dns *net.DNSError
+	var timeout net.Error
+	var unknown x509.UnknownAuthorityError
+	var host x509.HostnameError
+	var expired x509.CertificateInvalidError
+	switch text := err.Error(); {
+	case errors.As(err, &dns):
+		return "That address was not found. Check the host name in the issuer address."
+	case errors.As(err, &unknown), errors.As(err, &host), errors.As(err, &expired):
+		return "The provider’s HTTPS certificate is not trusted, has expired or is for another name."
+	case errors.Is(err, context.DeadlineExceeded), errors.As(err, &timeout) && timeout.Timeout():
+		return "The provider did not answer in time. Check that Canopy’s server can reach it."
+	case errors.Is(err, syscall.ECONNREFUSED):
+		return "The connection was refused. Check the port and that the provider is running."
+	case strings.Contains(text, "issuer did not match"), strings.Contains(text, "issuer URL provided to client"):
+		return "The provider calls itself by another issuer address. Copy it exactly, including any slash at the end."
+	case strings.HasPrefix(text, "404"):
+		return "The server answered, but there is no provider at that address (404). Check the path."
+	case len(text) > 3 && text[3] == ' ' && text[0] >= '3' && text[0] <= '5':
+		return "The server answered with status " + text[:3] + " instead of its provider details."
+	case strings.Contains(text, "failed to decode"):
+		return "That address answered, but not as an OpenID Connect provider."
+	}
+	return "The provider could not be reached. Check the issuer address."
 }
 func (s *OIDC) Start(ctx context.Context, owner, user, session pgtype.UUID) (authURL, state, browser string, err error) {
 	return s.start(ctx, owner, user, session, pgtype.UUID{})

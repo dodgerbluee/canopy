@@ -209,7 +209,7 @@ func main() {
 		httpx.NewExportDelivery(pool, portSvc.ExportsDir(), log).Handler()))
 
 	srv := platform.NewServer(cfg, mux, log)
-	log.Info("api listening", "addr", cfg.Addr, "env", cfg.Env)
+	log.Info("api listening", "version", platform.Version(), "addr", cfg.Addr, "env", cfg.Env)
 	if err := srv.Run(ctx, srv.ListenAndServe); err != nil {
 		log.Error("server stopped with error", "err", err)
 		os.Exit(1)

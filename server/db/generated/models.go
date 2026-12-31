@@ -1936,6 +1936,7 @@ type AuthUser struct {
 	LastLoginAt     pgtype.Timestamptz
 	Avatar          []byte
 	AvatarUpdatedAt pgtype.Timestamptz
+	Email           pgtype.Text
 }
 
 type CareOccurrence struct {

@@ -310,7 +310,7 @@ func TestOIDCSecretEncryptedAndNeverReturned(t *testing.T) {
 	if !cfg.HasSecret || strings.Contains(string(data), "private-client-secret") {
 		t.Fatal("bad public connection")
 	}
-	if err = s.Test(ctx, owner); err != nil {
+	if problem, err := s.Test(ctx, owner, nil); err != nil || problem != "" {
 		t.Fatal(err)
 	}
 }
@@ -332,5 +332,41 @@ func TestOIDCRejectsBrokenPKCEAndDeniedFlowIsConsumed(t *testing.T) {
 	}
 	if _, _, _, err := s.Finish(ctx, state, browser, code); !errors.Is(err, ErrOIDC) {
 		t.Fatal("cancelled attempt could be replayed")
+	}
+}
+
+func TestOIDCTestNamesTheProblemWithoutSaving(t *testing.T) {
+	s, first := accountFixture(t)
+	ctx := context.Background()
+	owner := parseTestID(first.ID)
+	p := newTestIssuer(t)
+	o, err := NewOIDC(s, filepath.Join(t.TempDir(), "oidc.key"), "http://localhost:7080")
+	if err != nil {
+		t.Fatal(err)
+	}
+	closed := httptest.NewServer(nil)
+	closed.Close()
+	html := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		_, _ = w.Write([]byte("<html>private page</html>"))
+	}))
+	defer html.Close()
+	secure := httptest.NewTLSServer(nil)
+	defer secure.Close()
+	for issuer, want := range map[string]string{
+		p.issuer():                          "",
+		strings.TrimSuffix(p.issuer(), "/"): "another issuer address",
+		p.srv.URL + "/nowhere":              "(404)",
+		closed.URL:                          "refused",
+		html.URL:                            "not as an OpenID Connect provider",
+		secure.URL:                          "certificate",
+		"http://auth.example.com":           "starting with https://",
+	} {
+		problem, err := o.Test(ctx, owner, &OIDCInput{Issuer: issuer, ClientID: "canopy"})
+		if err != nil || (want == "") != (problem == "") || !strings.Contains(problem, want) || strings.Contains(problem, "private page") {
+			t.Errorf("%s: %q %v, want %q", issuer, problem, err, want)
+		}
+	}
+	if cfg, err := o.Settings(ctx, owner); err != nil || cfg.Revision != 0 {
+		t.Fatalf("a test saved the draft: %+v %v", cfg, err)
 	}
 }

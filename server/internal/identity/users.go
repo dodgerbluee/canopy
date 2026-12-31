@@ -4,8 +4,10 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"net/mail"
 	"regexp"
 	"strings"
+	"sync"
 	"time"
 	"unicode/utf8"
 
@@ -22,6 +24,7 @@ var ErrInvite = errors.New("this invite has expired or was already used; ask for
 var ErrProtected = errors.New("this person is an instance admin; only another instance admin can change their access")
 var ErrConflict = errors.New("this changed in the meantime; reload the page and try again")
 var ErrUsername = errors.New("that username is taken; choose another")
+var ErrNoUser = errors.New("no account has that username")
 var ErrLastAdmin = errors.New("keep at least one active garden admin and one active instance admin")
 var ErrInput = errors.New("invalid account details")
 
@@ -33,6 +36,7 @@ type User struct {
 	ID          string `json:"id"`
 	Username    string `json:"username"`
 	DisplayName string `json:"displayName"`
+	Email       string `json:"email"`
 	Role        string `json:"role"`
 	Disabled    bool   `json:"disabled"`
 	Primary     bool   `json:"primary"`
@@ -51,6 +55,8 @@ type UserInput struct {
 	Role        string `json:"role"`
 	Disabled    bool   `json:"disabled"`
 	Password    string `json:"password"`
+	// Optional. Omitted keeps what an existing account has.
+	Email *string `json:"email"`
 	// Omitted keeps what an existing account has, and is false for a new one.
 	InstanceAdmin *bool `json:"instanceAdmin"`
 }
@@ -66,6 +72,9 @@ type Users struct {
 	Pool     *pgxpool.Pool
 	Hasher   *PasswordHasher
 	Sessions *SessionManager
+
+	decoyOnce sync.Once
+	decoy     string
 }
 
 func NewUsers(pool *pgxpool.Pool, sessions *SessionManager) *Users {
@@ -73,6 +82,22 @@ func NewUsers(pool *pgxpool.Pool, sessions *SessionManager) *Users {
 }
 func validUser(in UserInput) bool {
 	return usernamePattern.MatchString(in.Username) && len(in.DisplayName) > 0 && len(in.DisplayName) <= 160 && (in.Role == "ADMIN" || in.Role == "MEMBER")
+}
+
+// cleanEmail accepts an empty address, which removes it. It is only for people
+// to read: nobody signs in or is matched by it.
+func cleanEmail(v *string) (*string, error) {
+	if v == nil {
+		return nil, nil
+	}
+	email := strings.TrimSpace(*v)
+	if email != "" {
+		a, err := mail.ParseAddress(email)
+		if err != nil || a.Address != email || len(email) > 254 {
+			return nil, fmt.Errorf("%w: enter an email address such as name@example.com, or leave it empty", ErrInput)
+		}
+	}
+	return &email, nil
 }
 func (s *Users) password(v string) (string, error) {
 	if utf8.RuneCountInString(v) < MinPasswordLength || len(v) > MaxPasswordLen {
@@ -142,10 +167,10 @@ func (s *Users) Setup(ctx context.Context, in SetupInput) (User, dbgen.Workspace
 	return u, ws, err
 }
 
-const userColumns = `u.id::text,u.username,u.display_name,u.role,u.disabled,u.is_primary,(u.is_primary OR u.password_hash<>''),EXISTS(SELECT 1 FROM oidc_identities i WHERE i.user_id=u.id),coalesce(u.instance_admin,false),CASE WHEN u.avatar IS NULL THEN '' ELSE '/api/auth/avatars/'||u.id||'?v='||extract(epoch FROM u.avatar_updated_at)::bigint END,u.created_at,u.last_login_at`
+const userColumns = `u.id::text,u.username,u.display_name,coalesce(u.email,''),u.role,u.disabled,u.is_primary,(u.is_primary OR u.password_hash<>''),EXISTS(SELECT 1 FROM oidc_identities i WHERE i.user_id=u.id),coalesce(u.instance_admin,false),CASE WHEN u.avatar IS NULL THEN '' ELSE '/api/auth/avatars/'||u.id||'?v='||extract(epoch FROM u.avatar_updated_at)::bigint END,u.created_at,u.last_login_at`
 
 func readUser(row pgx.Row) (u User, err error) {
-	err = row.Scan(&u.ID, &u.Username, &u.DisplayName, &u.Role, &u.Disabled, &u.Primary, &u.HasPassword, &u.OIDCLinked, &u.InstanceAdmin, &u.Avatar, &u.CreatedAt, &u.LastLoginAt)
+	err = row.Scan(&u.ID, &u.Username, &u.DisplayName, &u.Email, &u.Role, &u.Disabled, &u.Primary, &u.HasPassword, &u.OIDCLinked, &u.InstanceAdmin, &u.Avatar, &u.CreatedAt, &u.LastLoginAt)
 	return
 }
 func (s *Users) ByID(ctx context.Context, owner, id pgtype.UUID) (User, error) {
@@ -165,11 +190,17 @@ func (s *Users) Login(ctx context.Context, username, password string) (User, Iss
 	err := s.Pool.QueryRow(ctx, `SELECT u.id,u.owner_id,CASE WHEN u.is_primary THEN o.password_hash ELSE u.password_hash END
  FROM auth_users u JOIN owner o ON o.id=u.owner_id WHERE NOT u.disabled AND
  (($1='' AND u.is_primary) OR u.username=$1) ORDER BY o.created_at LIMIT 1`, strings.ToLower(strings.TrimSpace(username))).Scan(&id, &owner, &hash)
-	if errors.Is(err, pgx.ErrNoRows) || (err == nil && !VerifyPassword(hash, password)) {
+	if errors.Is(err, pgx.ErrNoRows) || (err == nil && hash == "") {
+		// Take as long as a wrong password does, so timing names no accounts.
+		s.decoyOnce.Do(func() { s.decoy, _ = s.Hasher.Hash("no such account") })
+		VerifyPassword(s.decoy, password)
 		return User{}, IssuedSession{}, ErrInvalidCredential
 	}
 	if err != nil {
 		return User{}, IssuedSession{}, err
+	}
+	if !VerifyPassword(hash, password) {
+		return User{}, IssuedSession{}, ErrInvalidCredential
 	}
 	return s.SignIn(ctx, owner, id)
 }
@@ -211,7 +242,10 @@ func (s *Users) Edit(ctx context.Context, owner, actor, id pgtype.UUID, in UserI
 		return User{}, ErrInput
 	}
 	hash := ""
-	var err error
+	email, err := cleanEmail(in.Email)
+	if err != nil {
+		return User{}, err
+	}
 	if in.Password != "" {
 		hash, err = s.password(in.Password)
 		if err != nil {
@@ -235,18 +269,21 @@ func (s *Users) Edit(ctx context.Context, owner, actor, id pgtype.UUID, in UserI
 		return User{}, ErrAccess
 	}
 	creating := !id.Valid
+	accessChanged := false
 	if creating {
 		if hash == "" {
 			return User{}, fmt.Errorf("%w: set an initial password", ErrInput)
 		}
 		id = platform.UUIDv4{}.New()
-		_, err = tx.Exec(ctx, `INSERT INTO auth_users(id,owner_id,username,display_name,role,disabled,password_hash,instance_admin) VALUES($1,$2,$3,$4,$5,$6,$7,coalesce($8,false))`, id, owner, in.Username, in.DisplayName, in.Role, in.Disabled, hash, in.InstanceAdmin)
+		_, err = tx.Exec(ctx, `INSERT INTO auth_users(id,owner_id,username,display_name,role,disabled,password_hash,instance_admin,email) VALUES($1,$2,$3,$4,$5,$6,$7,coalesce($8,false),nullif($9,''))`, id, owner, in.Username, in.DisplayName, in.Role, in.Disabled, hash, in.InstanceAdmin, email)
 	} else {
-		var primary bool
-		if err = tx.QueryRow(ctx, "SELECT is_primary FROM auth_users WHERE id=$1 AND owner_id=$2", id, owner).Scan(&primary); err != nil {
+		var primary, instance bool
+		var role string
+		if err = tx.QueryRow(ctx, "SELECT is_primary,role,coalesce(instance_admin,false) FROM auth_users WHERE id=$1 AND owner_id=$2", id, owner).Scan(&primary, &role, &instance); err != nil {
 			return User{}, ErrConflict
 		}
-		_, err = tx.Exec(ctx, "UPDATE auth_users SET username=$3,display_name=$4,role=$5,disabled=$6,instance_admin=coalesce($7,instance_admin) WHERE id=$1 AND owner_id=$2", id, owner, in.Username, in.DisplayName, in.Role, in.Disabled, in.InstanceAdmin)
+		accessChanged = id != actor && (role != in.Role || (in.InstanceAdmin != nil && *in.InstanceAdmin != instance))
+		_, err = tx.Exec(ctx, "UPDATE auth_users SET username=$3,display_name=$4,role=$5,disabled=$6,instance_admin=coalesce($7,instance_admin),email=CASE WHEN $8::text IS NULL THEN email ELSE nullif($8,'') END WHERE id=$1 AND owner_id=$2", id, owner, in.Username, in.DisplayName, in.Role, in.Disabled, in.InstanceAdmin, email)
 		if err == nil && hash != "" {
 			if primary {
 				_, err = tx.Exec(ctx, "UPDATE owner SET password_hash=$2 WHERE id=$1", owner, hash)
@@ -261,9 +298,10 @@ func (s *Users) Edit(ctx context.Context, owner, actor, id pgtype.UUID, in UserI
 	if err = settleAdmins(ctx, tx, owner); err != nil {
 		return User{}, err
 	}
-	// Permissions are resolved on every request; revoke for disable/reset as well.
-	if in.Disabled || hash != "" {
-		if _, err = tx.Exec(ctx, "UPDATE sessions SET revoked_at=now() WHERE owner_id=$1 AND coalesce(user_id,owner_id)=$2", owner, id); err != nil {
+	// Permissions are resolved on every request. A disabled account, a new password
+	// or other access given by someone else also ends that person's sessions.
+	if in.Disabled || hash != "" || accessChanged {
+		if err = endSessions(ctx, tx, owner, id); err != nil {
 			return User{}, err
 		}
 	}
@@ -271,6 +309,10 @@ func (s *Users) Edit(ctx context.Context, owner, actor, id pgtype.UUID, in UserI
 		return User{}, err
 	}
 	return s.ByID(ctx, owner, id)
+}
+func endSessions(ctx context.Context, tx pgx.Tx, owner, person pgtype.UUID) error {
+	_, err := tx.Exec(ctx, "UPDATE sessions SET revoked_at=now() WHERE owner_id=$1 AND coalesce(user_id,owner_id)=$2 AND revoked_at IS NULL", owner, person)
+	return err
 }
 func (s *Users) ChangePassword(ctx context.Context, owner, id pgtype.UUID, current, next string) (IssuedSession, error) {
 	hash, err := s.password(next)
@@ -303,13 +345,46 @@ func (s *Users) ChangePassword(ctx context.Context, owner, id pgtype.UUID, curre
 	if err != nil {
 		return IssuedSession{}, err
 	}
-	if _, err = tx.Exec(ctx, "UPDATE sessions SET revoked_at=now() WHERE owner_id=$1 AND coalesce(user_id,owner_id)=$2", owner, id); err != nil {
+	if err = endSessions(ctx, tx, owner, id); err != nil {
 		return IssuedSession{}, err
 	}
 	if err = tx.Commit(ctx); err != nil {
 		return IssuedSession{}, err
 	}
 	return s.Sessions.NewForUser(ctx, owner, id)
+}
+
+// ResetPassword is the operator's way in when an administrator is locked out: it
+// sets a new password, enables the account and signs it out everywhere.
+func (s *Users) ResetPassword(ctx context.Context, username, next string) error {
+	hash, err := s.password(next)
+	if err != nil {
+		return err
+	}
+	tx, err := s.Pool.Begin(ctx)
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback(ctx)
+	var id, owner pgtype.UUID
+	var primary bool
+	err = tx.QueryRow(ctx, "UPDATE auth_users SET disabled=false,password_hash=CASE WHEN is_primary THEN password_hash ELSE $2 END WHERE username=$1 RETURNING id,owner_id,is_primary",
+		strings.ToLower(strings.TrimSpace(username)), hash).Scan(&id, &owner, &primary)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return ErrNoUser
+	}
+	if err != nil {
+		return err
+	}
+	if primary {
+		if _, err = tx.Exec(ctx, "UPDATE owner SET password_hash=$2 WHERE id=$1", owner, hash); err != nil {
+			return err
+		}
+	}
+	if err = endSessions(ctx, tx, owner, id); err != nil {
+		return err
+	}
+	return tx.Commit(ctx)
 }
 
 // taken tells a username someone already has from any other failed save.

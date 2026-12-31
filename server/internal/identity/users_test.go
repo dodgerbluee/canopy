@@ -167,6 +167,10 @@ func TestUpgradeExistingGardenAndSessionFromVersion16(t *testing.T) {
 		t.Fatal(err)
 	}
 	people := strings.Split(string(later), "-- +goose Down")
+	email, err := candb.Migrations.ReadFile("migrations/00030_user_email.sql")
+	if err != nil {
+		t.Fatal(err)
+	}
 	if _, err = pool.Exec(ctx, people[1]); err != nil {
 		t.Fatal(err)
 	}
@@ -188,7 +192,7 @@ func TestUpgradeExistingGardenAndSessionFromVersion16(t *testing.T) {
 	if _, err = pool.Exec(ctx, "INSERT INTO sessions(id,owner_id,token_hash,csrf_token,expires_at) VALUES($1,$2,$3,'old-csrf',now()+interval '1 day')", uid(), owner.ID, HashToken("old-cookie")); err != nil {
 		t.Fatal(err)
 	}
-	if _, err = pool.Exec(ctx, parts[0]+people[0]); err != nil {
+	if _, err = pool.Exec(ctx, parts[0]+people[0]+strings.Split(string(email), "-- +goose Down")[0]); err != nil {
 		t.Fatal(err)
 	}
 	_, sm := newOwnerService(q, newFakeClock())

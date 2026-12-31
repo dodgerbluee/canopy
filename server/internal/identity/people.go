@@ -123,7 +123,10 @@ func (s *Users) SetRole(ctx context.Context, owner, actor, person pgtype.UUID, r
 	}
 	return s.changePerson(ctx, owner, actor, person, func(tx pgx.Tx) error {
 		tag, err := tx.Exec(ctx, "UPDATE auth_users SET role=$3 WHERE id=$1 AND owner_id=$2 AND role<>$3", person, owner, role)
-		if err != nil || tag.RowsAffected() == 0 || person == actor {
+		if err != nil || tag.RowsAffected() == 0 {
+			return err
+		}
+		if err = endConnecting(ctx, tx, person); err != nil || person == actor {
 			return err
 		}
 		return endSessions(ctx, tx, owner, person)
@@ -170,8 +173,8 @@ func (s *Users) RemoveSelf(ctx context.Context, owner, id pgtype.UUID, current s
 	if primary {
 		return errFirstAccount
 	}
-	if hash != "" && hash != proved {
-		return ErrInvalidCredential
+	if err = confirmed(hash, proved); err != nil {
+		return err
 	}
 	if err = deleteAccount(ctx, tx, owner, id); err != nil {
 		return err
@@ -230,8 +233,10 @@ func (s *Users) UpdateSelf(ctx context.Context, owner, id pgtype.UUID, in SelfIn
 	if email == nil {
 		email = &oldEmail
 	}
-	if (in.Username != old || *email != oldEmail) && hash != "" && hash != proved {
-		return User{}, ErrInvalidCredential
+	if in.Username != old || *email != oldEmail {
+		if err = confirmed(hash, proved); err != nil {
+			return User{}, err
+		}
 	}
 	if _, err = tx.Exec(ctx, "UPDATE auth_users SET username=$3,display_name=$4,email=nullif($5,'') WHERE id=$1 AND owner_id=$2", id, owner, in.Username, in.DisplayName, *email); err != nil {
 		return User{}, taken(err)

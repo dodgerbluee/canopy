@@ -11,7 +11,7 @@ import { DatePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import { ExportJobDocument, RequestExportDocument } from '@canopy/contracts';
-import { AccountsClient } from '../../core/auth/accounts';
+import { AccountsClient, askForPassword } from '../../core/auth/accounts';
 import { SessionService } from '../../core/auth/session';
 import { GraphQLClient } from '../../core/graphql/client';
 import { UiEntryDialog } from '../../ui/entry-dialog';
@@ -66,7 +66,7 @@ const POLL_MS = 2000;
         <p class="field-error" role="alert">{{ error() }}</p>
       }
       <ui-setting title="Delete your account" [detail]="leaving()">
-        @if (!me()?.primary) {
+        @if (!me()?.primary && me()?.hasPassword) {
           <button type="button" class="btn btn-danger" (click)="ask()">Delete account</button>
         }
       </ui-setting>
@@ -82,19 +82,17 @@ const POLL_MS = 2000;
       (dismissed)="close()"
     >
       <form class="form" (ngSubmit)="remove()">
-        @if (me()?.hasPassword) {
-          <label for="delete-password"
-            >Current password<input
-              id="delete-password"
-              class="input"
-              type="password"
-              name="currentPassword"
-              autocomplete="current-password"
-              required
-              [(ngModel)]="password"
-              [disabled]="busy()"
-          /></label>
-        }
+        <label for="delete-password"
+          >Current password<input
+            id="delete-password"
+            class="input"
+            type="password"
+            name="currentPassword"
+            autocomplete="current-password"
+            required
+            [(ngModel)]="password"
+            [disabled]="busy()"
+        /></label>
         @if (formError()) {
           <p class="field-error" role="alert">{{ formError() }}</p>
         }
@@ -126,11 +124,13 @@ export class YourData {
   password = '';
   protected readonly me = computed(() => this.session.info()?.user);
   protected readonly admin = computed(() => this.me()?.role === 'ADMIN');
-  protected readonly leaving = computed(() =>
-    this.me()?.primary
-      ? 'Yours is the first account and holds the garden, so it cannot be deleted.'
-      : 'Removes your sign-in, name and photo. What you recorded stays in the garden.',
-  );
+  protected readonly leaving = computed(() => {
+    const me = this.me();
+    if (me?.primary)
+      return 'Yours is the first account and holds the garden, so it cannot be deleted.';
+    if (me && !me.hasPassword) return 'Deleting it takes a password. ' + askForPassword(me);
+    return 'Removes your sign-in, name and photo. What you recorded stays in the garden.';
+  });
 
   constructor() {
     inject(DestroyRef).onDestroy(() => {
@@ -175,7 +175,7 @@ export class YourData {
   }
   async remove(): Promise<void> {
     if (this.busy()) return;
-    if (this.me()?.hasPassword && !this.password) {
+    if (!this.password) {
       this.formError.set('Enter your current password.');
       return;
     }

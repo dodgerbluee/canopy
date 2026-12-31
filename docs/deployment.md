@@ -222,8 +222,23 @@ on the login page. Password login remains available.
 Existing users must explicitly connect SSO while signed in; matching an email
 never links an account. Optional auto-join gives new SSO identities User access
 only. Enabling it admits everyone authorized for this client by your provider,
-so restrict the application's audience there. An SSO-only member needs a local
-password set by an administrator before disconnecting SSO.
+so restrict the application's audience there.
+
+Connecting and disconnecting take the current password, and so do changing a username
+or email and deleting your own account. A connection someone started ends if their
+password or role changes, or their account is disabled, before they finish it.
+
+An account that only signs in with SSO has no password to confirm these with, so it
+cannot make them. Its owner can still change their name and picture. An instance
+admin sets a password for them under Admin → Users. An instance admin in that
+position asks another instance admin, or the operator runs this in the Canopy container:
+
+```sh
+/usr/local/bin/admin owner recover --username NAME
+```
+
+The username is under Settings → Account. This signs that person out everywhere;
+their SSO sign-in keeps working.
 
 Client secrets are encrypted using `keys/oidc.key` in the application storage
 volume. Preserve that file alongside your database and media when migrating.

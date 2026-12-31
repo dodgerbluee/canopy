@@ -27,6 +27,10 @@ var ErrNoUser = errors.New("no account has that username")
 var ErrLastAdmin = errors.New("keep at least one active garden admin and one active instance admin")
 var ErrInput = errors.New("invalid account details")
 
+// ErrNoPassword refuses a change to an account that only has single sign-on:
+// there is no password to confirm it with.
+var ErrNoPassword = errors.New("this account has no password to confirm this with; ask an instance admin to set one for you")
+
 const MinPasswordLength = 10
 
 var usernamePattern = regexp.MustCompile(`^[a-z0-9][a-z0-9_.-]{1,63}$`)
@@ -276,6 +280,11 @@ func (s *Users) Edit(ctx context.Context, owner, actor, id pgtype.UUID, in UserI
 		if err = tx.QueryRow(ctx, "SELECT is_primary,role,coalesce(instance_admin,false) FROM auth_users WHERE id=$1 AND owner_id=$2", id, owner).Scan(&primary, &role, &instance); err != nil {
 			return User{}, ErrConflict
 		}
+		if role != in.Role || (in.InstanceAdmin != nil && *in.InstanceAdmin != instance) {
+			if err = endConnecting(ctx, tx, id); err != nil {
+				return User{}, err
+			}
+		}
 		accessChanged = id != actor && (role != in.Role || (in.InstanceAdmin != nil && *in.InstanceAdmin != instance))
 		_, err = tx.Exec(ctx, "UPDATE auth_users SET username=$3,display_name=$4,role=$5,disabled=$6,instance_admin=coalesce($7,instance_admin),email=CASE WHEN $8::text IS NULL THEN email ELSE nullif($8,'') END WHERE id=$1 AND owner_id=$2", id, owner, in.Username, in.DisplayName, in.Role, in.Disabled, in.InstanceAdmin, email)
 		if err == nil && hash != "" {
@@ -304,6 +313,14 @@ func (s *Users) Edit(ctx context.Context, owner, actor, id pgtype.UUID, in UserI
 	}
 	return s.ByID(ctx, owner, id)
 }
+
+// endConnecting drops connections to single sign-on that were started but not
+// finished. Ending someone's sessions does the same, since finishing needs the
+// session that started it; this is for people who change their own role.
+func endConnecting(ctx context.Context, tx pgx.Tx, person pgtype.UUID) error {
+	_, err := tx.Exec(ctx, "DELETE FROM oidc_attempts WHERE user_id=$1", person)
+	return err
+}
 func endSessions(ctx context.Context, tx pgx.Tx, owner, person pgtype.UUID) error {
 	_, err := tx.Exec(ctx, "UPDATE sessions SET revoked_at=now() WHERE owner_id=$1 AND coalesce(user_id,owner_id)=$2 AND revoked_at IS NULL", owner, person)
 	return err
@@ -323,6 +340,34 @@ func (s *Users) prove(ctx context.Context, owner, id pgtype.UUID, current string
 		return "", nil
 	}
 	return hash, err
+}
+
+// Confirm lets someone change how they get into their account only with their
+// current password, so a stolen session cannot make itself permanent.
+func (s *Users) Confirm(ctx context.Context, owner, id pgtype.UUID, current string) error {
+	proved, err := s.prove(ctx, owner, id, current)
+	if err != nil || proved != "" {
+		return err
+	}
+	u, err := s.ByID(ctx, owner, id)
+	if err != nil {
+		return err
+	}
+	if !u.HasPassword {
+		return ErrNoPassword
+	}
+	return ErrInvalidCredential
+}
+
+// confirmed says whether proved, from prove, is still the stored hash.
+func confirmed(hash, proved string) error {
+	if hash == "" {
+		return ErrNoPassword
+	}
+	if hash != proved {
+		return ErrInvalidCredential
+	}
+	return nil
 }
 func (s *Users) ChangePassword(ctx context.Context, owner, id pgtype.UUID, current, next string) (IssuedSession, error) {
 	proved, err := s.prove(ctx, owner, id, current)

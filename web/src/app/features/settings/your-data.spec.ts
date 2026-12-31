@@ -75,6 +75,13 @@ describe('YourData', () => {
     expect(root.textContent).not.toContain('Delete account');
   });
 
+  it('says who can help when there is no password to confirm with', () => {
+    signInAs({ ...MEMBER, hasPassword: false, oidcLinked: true });
+    const { root } = render();
+    expect(root.textContent).toContain('Ask an instance admin to set a password for you.');
+    expect(root.querySelector('.btn-danger')).toBeNull();
+  });
+
   it('deletes your account only with your password, then signs you out', async () => {
     signInAs(MEMBER);
     const { page } = render();

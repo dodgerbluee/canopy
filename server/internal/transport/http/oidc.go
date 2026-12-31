@@ -85,11 +85,28 @@ func (a *Auth) handleOIDCStart(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Cache-Control", "no-store")
 	http.Redirect(w, r, target, 303)
 }
+
+// currentPassword reads the confirmation for connecting and disconnecting.
+func (a *Auth) currentPassword(w http.ResponseWriter, r *http.Request, p Principal) (password string, ok bool) {
+	var in struct {
+		CurrentPassword string `json:"currentPassword"`
+	}
+	ok = a.decode(w, r, &in) && a.passwordTry(w, r, p, in.CurrentPassword)
+	return in.CurrentPassword, ok
+}
 func (a *Auth) handleOIDCLink(w http.ResponseWriter, r *http.Request) {
 	p, _ := PrincipalFrom(r.Context())
-	target, _, browser, err := a.oidc.Start(r.Context(), p.OwnerID, p.UserID, p.SessionID)
-	if err != nil {
+	password, ok := a.currentPassword(w, r, p)
+	if !ok {
+		return
+	}
+	target, browser, err := a.oidc.Link(r.Context(), p.OwnerID, p.UserID, p.SessionID, password)
+	if errors.Is(err, identity.ErrOIDC) {
 		platform.WriteProblem(w, r, a.log, 400, "CONNECTION_FAILED", "Could not start SSO. Check the connection and HTTPS public URL.")
+		return
+	}
+	if err != nil {
+		a.userError(w, r, err)
 		return
 	}
 	a.oidcCookie(w, browser, false)
@@ -97,8 +114,12 @@ func (a *Auth) handleOIDCLink(w http.ResponseWriter, r *http.Request) {
 }
 func (a *Auth) handleOIDCUnlink(w http.ResponseWriter, r *http.Request) {
 	p, _ := PrincipalFrom(r.Context())
-	if err := a.oidc.Unlink(r.Context(), p.OwnerID, p.UserID); err != nil {
-		platform.WriteProblem(w, r, a.log, 400, "PASSWORD_REQUIRED", "Set a local password before disconnecting SSO.")
+	password, ok := a.currentPassword(w, r, p)
+	if !ok {
+		return
+	}
+	if err := a.oidc.Unlink(r.Context(), p.OwnerID, p.UserID, password); err != nil {
+		a.userError(w, r, err)
 		return
 	}
 	writeJSON(w, 200, map[string]bool{"disconnected": true})

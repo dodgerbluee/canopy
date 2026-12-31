@@ -444,7 +444,7 @@ func TestPendingConnectionEndsWhenTheAccountChanges(t *testing.T) {
 		}},
 		{"role given by someone else", helper, func() error { return s.Users.SetRole(ctx, owner, owner, helper, "ADMIN") }},
 		{"password set by an admin", helper, func() error {
-			_, err := s.Users.Edit(ctx, owner, owner, helper, UserInput{Username: "helper", DisplayName: "helper", Role: "ADMIN", Password: "given-passphrase"})
+			_, err := s.Users.Edit(ctx, owner, owner, helper, UserInput{Username: "helper", DisplayName: "helper", Role: "ADMIN", Password: "given-passphrase", CurrentPassword: "garden-passphrase"})
 			password[helper] = "given-passphrase"
 			return err
 		}},
@@ -458,7 +458,7 @@ func TestPendingConnectionEndsWhenTheAccountChanges(t *testing.T) {
 			return err
 		}},
 		{"instance role given by someone else", keeperID, func() error {
-			_, err := s.Users.Edit(ctx, owner, owner, keeperID, UserInput{Username: "keeper", DisplayName: keeper.DisplayName, Role: "MEMBER", InstanceAdmin: &yes})
+			_, err := s.Users.Edit(ctx, owner, owner, keeperID, UserInput{Username: "keeper", DisplayName: keeper.DisplayName, Role: "MEMBER", InstanceAdmin: &yes, CurrentPassword: "garden-passphrase"})
 			return err
 		}},
 		{"disabled", helper, func() error {
@@ -527,7 +527,7 @@ func TestAccountWithoutAPasswordAsksAnAdmin(t *testing.T) {
 	}
 
 	// Another instance admin, or the operator, opens the way.
-	if _, err = s.Users.Edit(ctx, owner, owner, id, UserInput{Username: u.Username, DisplayName: "New Name", Role: "MEMBER", Password: "given-passphrase"}); err != nil {
+	if _, err = s.Users.Edit(ctx, owner, owner, id, UserInput{Username: u.Username, DisplayName: "New Name", Role: "MEMBER", Password: "given-passphrase", CurrentPassword: "garden-passphrase"}); err != nil {
 		t.Fatal(err)
 	}
 	if after, err = s.Users.UpdateSelf(ctx, owner, id, SelfInput{Username: "newcomer", DisplayName: "New Name", CurrentPassword: "given-passphrase"}); err != nil || after.Username != "newcomer" {

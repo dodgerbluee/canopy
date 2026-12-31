@@ -132,7 +132,7 @@ func TestAccountPermissionsLastAdminAndRevocation(t *testing.T) {
 		t.Fatalf("disabled login accepted: %v", err)
 	}
 	// Re-enabling never resurrects the old session.
-	if _, err = s.Edit(ctx, owner, owner, memberID, UserInput{Username: "helper", DisplayName: "Helper", Role: "MEMBER", Password: "new-helper-passphrase"}); err != nil {
+	if _, err = s.Edit(ctx, owner, owner, memberID, UserInput{Username: "helper", DisplayName: "Helper", Role: "MEMBER", Password: "new-helper-passphrase", CurrentPassword: "garden-passphrase"}); err != nil {
 		t.Fatal(err)
 	}
 	if _, err = s.Sessions.Verify(ctx, sess.Token); !errors.Is(err, ErrSessionExpired) {

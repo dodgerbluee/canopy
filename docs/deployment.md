@@ -201,6 +201,11 @@ password-only API clients keep working. If every admin is locked out,
 roles, with a new password of at least 10 characters. `admin owner recover --username NAME` sets a new password for another
 account and enables it again.
 
+Making someone an instance admin, adding one, or setting a new password for an account
+that exists asks for your own current password. An instance admin without a password
+cannot do these until another one, or `admin owner recover --username NAME`, sets it.
+Invites never give instance admin.
+
 **Logs.** Admin → Logs shows the newest 500 messages from the web server since it
 started. The background worker's messages are only in its container log.
 

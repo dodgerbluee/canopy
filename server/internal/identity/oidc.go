@@ -259,7 +259,7 @@ func (s *OIDC) Start(ctx context.Context, owner, user, session pgtype.UUID) (aut
 // that asked must still be open when they come back, and a new password, a role
 // given by someone else or a disabled account closes it.
 func (s *OIDC) Link(ctx context.Context, owner, user, session pgtype.UUID, current string) (authURL, browser string, err error) {
-	if err = s.Users.Confirm(ctx, owner, user, current); err != nil {
+	if _, err = s.Users.Confirm(ctx, owner, user, current); err != nil {
 		return "", "", err
 	}
 	authURL, _, browser, err = s.Start(ctx, owner, user, session)
@@ -467,7 +467,7 @@ func (s *OIDC) Delete(ctx context.Context, owner, actor pgtype.UUID) error {
 	return err
 }
 func (s *OIDC) Unlink(ctx context.Context, owner, user pgtype.UUID, current string) error {
-	if err := s.Users.Confirm(ctx, owner, user, current); err != nil {
+	if _, err := s.Users.Confirm(ctx, owner, user, current); err != nil {
 		return err
 	}
 	_, err := s.Users.Pool.Exec(ctx, "DELETE FROM oidc_identities WHERE user_id=$1", user)

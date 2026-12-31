@@ -15,6 +15,7 @@ import { Router, RouterLink } from '@angular/router';
 import {
   AccountsClient,
   ROLE_NAMES,
+  askForPassword,
   type GardenUser,
   type UserDraft,
 } from '../../core/auth/accounts';
@@ -36,6 +37,7 @@ const BLANK: UserDraft = {
   disabled: false,
   password: '',
   instanceAdmin: false,
+  currentPassword: '',
 };
 
 /** Every account on this Canopy. Garden admins change roles and invite from
@@ -73,6 +75,7 @@ export class AdminUsers {
   private readonly heading = viewChild<ElementRef<HTMLElement>>('heading');
   private readonly entry = viewChild<UiEntryDialog>('entry');
   protected readonly roles = ROLE_NAMES;
+  protected readonly askForPassword = askForPassword;
   protected readonly me = computed(() => this.session.info()?.user);
   readonly users = signal<GardenUser[] | null>(null);
   readonly error = signal('');
@@ -106,9 +109,16 @@ export class AdminUsers {
           disabled: user.disabled,
           password: '',
           instanceAdmin: user.instanceAdmin,
+          currentPassword: '',
         }
       : { ...BLANK };
     this.open.set(true);
+  }
+  /** Making an instance admin or replacing a password takes your own password.
+   * The server decides; this only asks for it in time. */
+  protected needsConfirming(): boolean {
+    const u = this.editing();
+    return (this.draft.instanceAdmin && !u?.instanceAdmin) || (!!u && !!this.draft.password);
   }
   protected accessChanged(): boolean {
     const u = this.editing();
@@ -121,6 +131,7 @@ export class AdminUsers {
   close(): void {
     this.open.set(false);
     this.draft.password = '';
+    this.draft.currentPassword = '';
   }
   async save(): Promise<void> {
     if (this.busy()) return;
@@ -140,6 +151,17 @@ export class AdminUsers {
       this.formError.set('Use a password of at least 10 characters.');
       return;
     }
+    const confirming = this.needsConfirming();
+    const me = this.me();
+    if (confirming && me && !me.hasPassword) {
+      this.formError.set('This takes a password of your own. ' + askForPassword(me));
+      return;
+    }
+    if (confirming && !this.draft.currentPassword) {
+      this.formError.set('Enter your own current password.');
+      return;
+    }
+    if (!confirming) this.draft.currentPassword = '';
     this.busy.set(true);
     try {
       await this.api.request(

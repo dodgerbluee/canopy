@@ -70,6 +70,8 @@ export interface UserDraft {
   disabled: boolean;
   password: string;
   instanceAdmin: boolean;
+  /** Your own, when needsConfirming in admin/users.ts says so. */
+  currentPassword: string;
 }
 export interface SetupDraft {
   username: string;

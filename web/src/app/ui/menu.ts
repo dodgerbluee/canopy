@@ -80,7 +80,7 @@ export class UiMenu {
   private get triggerEl(): HTMLButtonElement | undefined {
     return this.triggerRef?.nativeElement;
   }
-  @ContentChildren(UiMenuItem) private items!: QueryList<UiMenuItem>;
+  @ContentChildren(UiMenuItem, { descendants: true }) private items!: QueryList<UiMenuItem>;
 
   private readonly hostEl: HTMLElement;
   private readonly injector = inject(Injector);

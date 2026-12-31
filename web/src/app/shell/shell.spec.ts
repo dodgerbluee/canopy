@@ -116,10 +116,20 @@ describe('AppShell', () => {
     };
     const items = await press();
     expect(items[0]).toMatch(/^(Light|Dark) mode$/);
-    expect(items.slice(1)).toEqual(['Settings', 'Admin', 'Sign out', 'Version 1.4.0']);
-    expect(document.querySelector('.version')?.getAttribute('href')).toBe(
-      'https://github.com/dodgerbluee/canopy/releases',
-    );
+    expect(items.slice(1)).toEqual(['Settings', 'Admin', 'Sign out', 'GitHub', '1.4.0']);
+    const links = [...document.querySelectorAll('.release a')];
+    expect(links.map((a) => [a.getAttribute('aria-label'), a.getAttribute('href')])).toEqual([
+      ['Canopy on GitHub', 'https://github.com/dodgerbluee/canopy'],
+      ['Version 1.4.0, release notes', 'https://github.com/dodgerbluee/canopy/releases'],
+    ]);
+    const key = (name: string) =>
+      document.activeElement!.dispatchEvent(
+        new KeyboardEvent('keydown', { key: name, bubbles: true }),
+      );
+    key('End');
+    expect(document.activeElement).toBe(links[1]);
+    key('ArrowUp');
+    expect(document.activeElement).toBe(links[0]);
   });
 
   it('opens the assistant from one floating button, outside the menus', () => {

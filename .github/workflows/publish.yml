@@ -57,6 +57,7 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
       - name: Refuse to overwrite an existing version
+        if: inputs.channel == 'release'
         env:
           PREFIX: ${{ needs.prepare.outputs.prefix }}
           VERSION: ${{ needs.prepare.outputs.version }}
@@ -79,6 +80,8 @@ jobs:
             org.opencontainers.image.version=${{ needs.prepare.outputs.version }}
           provenance: mode=max
           sbom: true
+          pull: true
+          no-cache: ${{ github.event_name != 'push' }}
           cache-from: type=gha,scope=app
           cache-to: type=gha,scope=app,mode=max
       # Anyone can check it: gh attestation verify oci://IMAGE:TAG --owner dodgerbluee
@@ -139,7 +142,7 @@ jobs:
           docker tag "$IMAGE" canopy-release-test:smoke
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
-          go-version-file: server/go.mod
+          go-version: '1.27' # the version in the Dockerfile
           cache-dependency-path: server/go.sum
       - name: Verify bundled codec limits, photo formats and PDF/image OCR without a socket
         run: bash scripts/release/codecs.sh

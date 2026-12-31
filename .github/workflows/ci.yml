@@ -45,7 +45,7 @@ jobs:
           persist-credentials: false
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
-          go-version-file: server/go.mod
+          go-version: '1.27' # the version in the Dockerfile
           cache-dependency-path: server/go.sum
       # web/contract tooling stays on the pinned node:24 image (ADR-0001)
       - name: release tooling
@@ -76,7 +76,7 @@ jobs:
           persist-credentials: false
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
-          go-version-file: server/go.mod
+          go-version: '1.27' # the version in the Dockerfile
           cache-dependency-path: server/go.sum
       - name: install deps
         run: docker run --rm -v "$PWD":/w -w /w node:24 sh -c "cd /w/contracts && npm ci --no-audit --no-fund && cd /w/web && npm ci --no-audit --no-fund"

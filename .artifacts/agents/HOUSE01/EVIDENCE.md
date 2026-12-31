@@ -28,4 +28,4 @@ Status: implemented and checked locally. Not reviewed or accepted yet.
 ## Not tested
 
 - A real identity provider, model, Home Assistant, gateway or phone. AMD64 was not built here.
-- The version in a published image: the publishing workflow does not pass `VERSION` yet.
+- The version in a published image. The publishing workflow on main passes `VERSION`; the first release after this change will show it.

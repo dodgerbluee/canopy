@@ -1,0 +1,33 @@
+version: 2
+
+# One pull request a month with every update. Security updates arrive on their own.
+multi-ecosystem-groups:
+  monthly:
+    schedule:
+      interval: monthly
+
+updates:
+  - package-ecosystem: gomod
+    directory: /server
+    patterns: ['*']
+    multi-ecosystem-group: monthly
+  - package-ecosystem: npm
+    directory: /web
+    patterns: ['*']
+    multi-ecosystem-group: monthly
+  - package-ecosystem: npm
+    directory: /contracts
+    patterns: ['*']
+    multi-ecosystem-group: monthly
+  - package-ecosystem: docker
+    directory: /
+    patterns: ['*']
+    multi-ecosystem-group: monthly
+  - package-ecosystem: docker
+    directory: /docker
+    patterns: ['*']
+    multi-ecosystem-group: monthly
+  - package-ecosystem: github-actions
+    directory: /
+    patterns: ['*']
+    multi-ecosystem-group: monthly

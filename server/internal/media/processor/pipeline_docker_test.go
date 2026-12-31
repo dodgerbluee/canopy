@@ -213,10 +213,10 @@ func TestSandboxTimeoutKillsContainer(t *testing.T) {
 	// would race with theirs.
 	sb := newTestSandbox()
 	sb.NamePrefix = fmt.Sprintf("canopy-media-t%04d-", time.Now().UnixNano()%10000)
-	dir, src := corpusWorkDir(t, "iphone-12mp.heic")
 	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
 	defer cancel()
-	_, err := Run(ctx, sb, dir, src, 6, DefaultMaxPixels)
+	// Always outlasts the limit; a fast machine can finish a real photo in time.
+	_, err := sb.Run(ctx, t.TempDir(), "sleep", "60")
 	if !errors.Is(err, context.DeadlineExceeded) {
 		t.Fatalf("got %v, want context.DeadlineExceeded", err)
 	}

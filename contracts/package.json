@@ -10,6 +10,6 @@
     "@graphql-codegen/typescript": "7.0.2",
     "@graphql-codegen/typescript-operations": "6.2.0",
     "graphql": "17.1.0",
-    "typescript": "~6.0.3"
+    "typescript": "~7.1.2"
   }
 }

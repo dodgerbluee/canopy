@@ -959,9 +959,9 @@ a.menu-item {
   .bottom-nav .nav-lead ui-icon {
     display: grid;
     place-items: center;
-    width: 60px;
-    height: 60px;
-    margin: -34px 0 -2px;
+    width: 52px;
+    height: 52px;
+    margin: -25px 0 -3px;
     border: 4px solid var(--surface-base);
     border-radius: 50%;
     background: var(--accent);

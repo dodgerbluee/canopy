@@ -30,31 +30,38 @@ const POLL_MS = 2000;
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `<section class="settings-section" aria-labelledby="data-h">
       <div class="section-head"><h2 id="data-h">Your data</h2></div>
-      <ui-setting
-        title="Export the garden"
-        detail="Every plant, note, purchase and photo in one .tar file. Whoever runs this Canopy can restore it to a new, empty one."
-      >
-        @if (ready(); as r) {
-          <p detail role="status">
-            Your export is ready{{
-              r.expiresAt ? ' until ' + (r.expiresAt | date: 'MMM d, h:mm a') : ''
-            }}.
-          </p>
-        } @else if (exporting()) {
-          <p detail role="status">
-            Preparing your export. A garden with many photos takes a few minutes.
-          </p>
-        }
-        @if (ready(); as r) {
-          <a class="btn btn-primary" [href]="'/api/exports/' + r.id + '/download'" download>
-            Download export
-          </a>
-        } @else {
-          <button type="button" class="btn" [disabled]="exporting()" (click)="exportGarden()">
-            {{ exporting() ? 'Preparing…' : 'Export garden' }}
-          </button>
-        }
-      </ui-setting>
+      @if (admin()) {
+        <ui-setting
+          title="Export the garden"
+          detail="Every plant, note, purchase and photo in one .tar file, as JSON, CSV and images. It is yours to keep or use elsewhere; Canopy cannot load it back in."
+        >
+          @if (ready(); as r) {
+            <p detail role="status">
+              Your export is ready{{
+                r.expiresAt ? ' until ' + (r.expiresAt | date: 'MMM d, h:mm a') : ''
+              }}.
+            </p>
+          } @else if (exporting()) {
+            <p detail role="status">
+              Preparing your export. A garden with many photos takes a few minutes.
+            </p>
+          }
+          @if (ready(); as r) {
+            <a class="btn btn-primary" [href]="'/api/exports/' + r.id + '/download'" download>
+              Download export
+            </a>
+          } @else {
+            <button type="button" class="btn" [disabled]="exporting()" (click)="exportGarden()">
+              {{ exporting() ? 'Preparing…' : 'Export garden' }}
+            </button>
+          }
+        </ui-setting>
+      } @else {
+        <ui-setting
+          title="Export the garden"
+          detail="An admin of this garden can export it. The file also holds how AI and sensors are set up."
+        />
+      }
       @if (error()) {
         <p class="field-error" role="alert">{{ error() }}</p>
       }
@@ -118,6 +125,7 @@ export class YourData {
   readonly busy = signal(false);
   password = '';
   protected readonly me = computed(() => this.session.info()?.user);
+  protected readonly admin = computed(() => this.me()?.role === 'ADMIN');
   protected readonly leaving = computed(() =>
     this.me()?.primary
       ? 'Yours is the first account and holds the garden, so it cannot be deleted.'

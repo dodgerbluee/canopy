@@ -35,7 +35,7 @@ describe('YourData', () => {
 
   it('waits for an export, then offers the download', async () => {
     vi.useFakeTimers();
-    signInAs(MEMBER);
+    signInAs(OWNER);
     mutate.mockResolvedValue(ok({ requestExport: { exportJob: { id: 'e1' }, problems: [] } }));
     query
       .mockResolvedValueOnce(ok({ exportJob: { state: 'RUNNING' } }))
@@ -52,13 +52,20 @@ describe('YourData', () => {
   });
 
   it('says when an export failed, and lets you try again', async () => {
-    signInAs(MEMBER);
+    signInAs(OWNER);
     mutate.mockResolvedValue(ok({ requestExport: { exportJob: { id: 'e1' }, problems: [] } }));
     query.mockResolvedValue(ok({ exportJob: { state: 'FAILED' } }));
     const { page } = render();
     await page.exportGarden();
     expect(page.error()).toContain('did not finish');
     expect(page.exporting()).toBe(false);
+  });
+
+  it('leaves exporting to the garden’s admins', () => {
+    signInAs(MEMBER);
+    const { root } = render();
+    expect(root.textContent).toContain('An admin of this garden can export it');
+    expect(root.textContent).not.toContain('Export garden');
   });
 
   it('explains why the first account stays', () => {

@@ -133,7 +133,7 @@ export class PeopleSettings {
           ? 'They can invite and remove people and change AI, soil sensors and agents.'
           : 'They can no longer invite people or change AI, soil sensors and agents.') +
         ' They are signed out and sign in again.',
-      action: `Make ${to}`,
+      action: c.role === 'ADMIN' ? 'Make admin' : 'Make user',
     };
   });
   confirmRole(): Promise<void> {

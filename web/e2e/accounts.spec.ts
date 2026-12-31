@@ -116,7 +116,7 @@ test('setup → invite → roles → admin → what a user may not do', async ({
   // ── the garden's admin role gives setup, and still not Admin ─────────────
   await page.reload();
   await page.getByLabel('Role of Garden helper').selectOption('ADMIN');
-  await page.getByRole('button', { name: 'Make an admin' }).click();
+  await page.getByRole('button', { name: 'Make admin' }).click();
   await expect(page.getByText('Garden helper is now an admin.')).toBeVisible();
   await clean(page, 'people');
   // Other access means signing in again, then an old address still leads on.

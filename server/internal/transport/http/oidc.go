@@ -46,6 +46,10 @@ func (a *Auth) handleOIDCTest(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 	}
+	if !a.limiter.Allow("oidc-test:" + uuidString(p.UserID)) {
+		platform.WriteProblem(w, r, a.log, http.StatusTooManyRequests, "RATE_LIMITED", "Too many tests. Wait a few minutes and try again.")
+		return
+	}
 	problem, err := a.oidc.Test(r.Context(), p.OwnerID, draft)
 	if err != nil {
 		problem = "The saved connection could not be read. Edit it and enter the client secret again."

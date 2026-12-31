@@ -4,12 +4,17 @@ on:
     tags: ['v*.*.*']
 permissions:
   contents: read
-  packages: write
 concurrency:
   group: canopy-publish
   cancel-in-progress: false
 jobs:
   publish:
+    permissions:
+      contents: read
+      packages: write
+      id-token: write
+      attestations: write
+      security-events: write
     uses: ./.github/workflows/publish.yml
     with:
       channel: release

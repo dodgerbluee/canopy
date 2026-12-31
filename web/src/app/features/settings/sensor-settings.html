@@ -1,7 +1,7 @@
 <section class="settings-section" aria-labelledby="soil-h">
   <div class="section-head">
     <div>
-      <h2 id="soil-h">Where readings come from</h2>
+      <h2 id="soil-h">Soil sensors</h2>
       <p class="caption">
         Ecowitt WH51 and other soil moisture probes turn watering advice from an estimate into a
         measurement.
@@ -92,7 +92,12 @@
           <p class="caption">Last upload {{ at | gardenTime: timezone() }}</p>
         }
         <div class="actions">
-          <button type="button" class="btn" [disabled]="busy()" (click)="createToken('ECOWITT')">
+          <button
+            type="button"
+            class="btn"
+            [disabled]="busy()"
+            (click)="askToken('ECOWITT', gateway()?.hasToken)"
+          >
             {{ gateway()?.hasToken ? 'Replace upload address' : 'Create upload address' }}
           </button>
           @if (gateway()) {
@@ -157,7 +162,7 @@
               type="button"
               class="btn"
               [disabled]="busy()"
-              (click)="createToken('HOME_ASSISTANT')"
+              (click)="askToken('HOME_ASSISTANT', ha()?.hasToken)"
             >
               {{ ha()?.hasToken ? 'Replace read-only key' : 'Create read-only key' }}
             </button>
@@ -172,7 +177,7 @@
 
 @if (sensors().length) {
   <section class="settings-section" aria-labelledby="probes-h">
-    <div class="section-head"><h2 id="probes-h">Your sensors</h2></div>
+    <div class="section-head"><h2 id="probes-h">Your soil sensors</h2></div>
     <ul class="plain-list" aria-label="Your soil sensors">
       @for (s of sensors(); track s.id) {
         <li>
@@ -460,3 +465,18 @@
     }
   </p>
 </ui-confirm>
+
+<ui-confirm
+  [open]="!!replacing()"
+  [title]="replacing() === 'ECOWITT' ? 'Replace the upload address?' : 'Replace the read-only key?'"
+  [description]="
+    replacing() === 'ECOWITT'
+      ? 'Your gateway stops sending readings until you enter the new address in its app.'
+      : 'Home Assistant stops showing Canopy’s advice until you put the new key in its configuration.'
+  "
+  [action]="replacing() === 'ECOWITT' ? 'Replace address' : 'Replace key'"
+  [busy]="busy()"
+  [error]="formError()"
+  (confirmed)="createToken(replacing()!)"
+  (dismissed)="replacing.set(null)"
+/>

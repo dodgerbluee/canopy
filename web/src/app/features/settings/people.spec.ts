@@ -73,10 +73,10 @@ describe('people and account settings', () => {
     expect(root.textContent).toContain('Invite to join as a user');
   });
 
-  it('keeps the role on screen when refused, and asks before you step down', async () => {
+  it('asks before any role changes, and keeps the old one on screen', async () => {
     signInAs(OWNER);
     request.mockResolvedValue({ people: [OWNER, MEMBER], invites: [] });
-    const { fixture, root } = await render(PeopleSettings);
+    const { fixture, page, root } = await render(PeopleSettings);
     const choose = async (name: string, value: string) => {
       const field = root.querySelector<HTMLSelectElement>(`[aria-label="Role of ${name}"]`)!;
       field.value = value;
@@ -85,8 +85,17 @@ describe('people and account settings', () => {
       fixture.detectChanges();
       return field;
     };
-    request.mockRejectedValueOnce(new Error('No.'));
+    request.mockClear();
     expect((await choose(MEMBER.displayName, 'ADMIN')).value).toBe('MEMBER');
+    expect(document.body.textContent).toContain('Make Helper an admin?');
+    expect(document.body.textContent).toContain('They are signed out');
+    expect(request).not.toHaveBeenCalled();
+    request.mockRejectedValueOnce(new Error('No.'));
+    await page.confirmRole();
+    expect(page.formError()).toBe('No.');
+    expect(page.changing()?.role).toBe('ADMIN');
+    page.changing.set(null);
+    fixture.detectChanges();
     request.mockClear();
     expect((await choose(OWNER.displayName, 'MEMBER')).value).toBe('ADMIN');
     expect(request).not.toHaveBeenCalled();
@@ -117,7 +126,7 @@ describe('people and account settings', () => {
     expect(new URL(page.link()).hash).toBe('#secret-token');
   });
 
-  it('asks for your password only when the username changes', async () => {
+  it('asks for your password only when the username or email changes', async () => {
     signInAs(MEMBER);
     request.mockImplementation(async (path: string) =>
       path === 'options' ? { setupRequired: false, oidcName: 'Garden SSO' } : MEMBER,
@@ -130,6 +139,10 @@ describe('people and account settings', () => {
     expect(page.formError()).toContain('current password');
     expect(request).not.toHaveBeenCalledWith('me', 'PUT', expect.anything());
     page.profile.username = 'helper';
+    page.profile.email = 'helper@example.com';
+    await page.saveProfile();
+    expect(page.formError()).toContain('current password');
+    page.profile.email = '';
     page.profile.displayName = 'Sam';
     request.mockResolvedValueOnce({ ...MEMBER, displayName: 'Sam' });
     await page.saveProfile();

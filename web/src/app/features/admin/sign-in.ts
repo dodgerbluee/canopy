@@ -10,8 +10,10 @@ import { RouterLink } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import { AccountsClient, type OIDCSettings } from '../../core/auth/accounts';
 import { SessionService } from '../../core/auth/session';
+import { copyText } from '../../ui/copy';
 import { UiConfirm } from '../../ui/confirm';
 import { UiEntryDialog } from '../../ui/entry-dialog';
+import { UiIcon } from '../../ui/icon';
 import { UiSetting } from '../../ui/setting';
 import { UiToasts } from '../../ui/toast';
 import { UiReveal } from '../../ui/reveal';
@@ -19,7 +21,7 @@ import { UiReveal } from '../../ui/reveal';
 /** How people get in: passwords always, and one single sign-on provider. */
 @Component({
   selector: 'admin-sign-in',
-  imports: [UiReveal, RouterLink, FormsModule, UiConfirm, UiEntryDialog, UiSetting],
+  imports: [UiReveal, RouterLink, FormsModule, UiConfirm, UiEntryDialog, UiIcon, UiSetting],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './sign-in.html',
   styles: `
@@ -27,8 +29,17 @@ import { UiReveal } from '../../ui/reveal';
       padding: var(--sp-4) 0;
       border-bottom: 1px solid var(--border-decorative);
     }
-    .form .facts {
-      padding: 0 0 var(--sp-4);
+    .copy-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--sp-2);
+    }
+    .copy-row .input {
+      flex: 1 1 200px;
+      min-width: 0;
+    }
+    .test {
+      margin-right: auto;
     }
   `,
 })
@@ -41,7 +52,9 @@ export class AdminSignIn {
   readonly error = signal('');
   readonly formError = signal('');
   readonly testResult = signal('');
+  readonly draftResult = signal('');
   readonly busy = signal(false);
+  readonly testing = signal(false);
   readonly open = signal(false);
   readonly deleting = signal(false);
   /** Revision 0 means nothing is saved yet. */
@@ -81,6 +94,7 @@ export class AdminSignIn {
   edit(): void {
     this.draft = this.blank(this.provider());
     this.formError.set('');
+    this.draftResult.set('');
     this.open.set(true);
   }
   close(): void {
@@ -92,6 +106,7 @@ export class AdminSignIn {
     this.busy.set(true);
     problem.set('');
     this.testResult.set('');
+    this.draftResult.set('');
     try {
       await work();
     } catch (e) {
@@ -108,12 +123,23 @@ export class AdminSignIn {
       this.toasts.ok('Provider saved. Test it before you rely on it.');
     });
   }
+  /** Asks the server to look the provider up: what is saved, or what is typed. */
+  private async tryOut(draft?: unknown): Promise<string> {
+    this.testing.set(true);
+    try {
+      return (await this.api.request<{ message: string }>('oidc/test', 'POST', draft)).message;
+    } finally {
+      this.testing.set(false);
+    }
+  }
   test(): Promise<void> {
-    return this.run(async () => {
-      this.testResult.set(
-        (await this.api.request<{ message: string }>('oidc/test', 'POST')).message,
-      );
-    }, this.error);
+    return this.run(async () => this.testResult.set(await this.tryOut()), this.error);
+  }
+  testDraft(): Promise<void> {
+    return this.run(async () => this.draftResult.set(await this.tryOut(this.draft)));
+  }
+  protected copy(field: HTMLInputElement): Promise<void> {
+    return copyText(this.toasts, field.value, field);
   }
   remove(): Promise<void> {
     return this.run(async () => {

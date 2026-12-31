@@ -58,7 +58,7 @@
       <span badge class="badge" [class.badge-good]="p.enabled">{{ p.enabled ? 'On' : 'Off' }}</span>
       <div class="actions">
         <button type="button" class="btn" [disabled]="busy()" (click)="test()">
-          {{ busy() ? 'Working…' : 'Test' }}
+          {{ testing() ? 'Testing…' : 'Test' }}
         </button>
         <button type="button" class="btn" [disabled]="busy()" (click)="edit()">Edit</button>
         <button
@@ -96,11 +96,21 @@
   [busy]="busy()"
   (dismissed)="close()"
 >
-  <form class="form" (ngSubmit)="save()">
-    <dl class="facts">
-      <dt>Callback address to register</dt>
-      <dd>{{ settings()?.callbackUrl }}</dd>
-    </dl>
+  <form class="form" (ngSubmit)="save()" (input)="draftResult.set('')">
+    <label for="oidc-callback">Callback address to register</label>
+    <div class="copy-row">
+      <input
+        #callback
+        id="oidc-callback"
+        class="input"
+        readonly
+        [value]="settings()?.callbackUrl ?? ''"
+        (click)="callback.select()"
+      />
+      <button type="button" class="btn" (click)="copy(callback)">
+        <ui-icon name="copy" [size]="16" />Copy address
+      </button>
+    </div>
     <label for="oidc-name"
       >Name on the sign-in button<input
         id="oidc-name"
@@ -174,15 +184,21 @@
         ></span
       ></label
     >
+    @if (draftResult()) {
+      <p class="note" role="status">{{ draftResult() }}</p>
+    }
     @if (formError()) {
       <p class="field-error" role="alert">{{ formError() }}</p>
     }
     <div class="form-actions">
+      <button type="button" class="btn test" [disabled]="busy()" (click)="testDraft()">
+        {{ testing() ? 'Testing…' : 'Test connection' }}
+      </button>
       <button type="button" class="btn" [disabled]="busy()" (click)="entry.requestClose()">
         Cancel
       </button>
       <button type="submit" class="btn btn-primary" [disabled]="busy()">
-        {{ busy() ? 'Saving…' : 'Save provider' }}
+        {{ busy() && !testing() ? 'Saving…' : 'Save provider' }}
       </button>
     </div>
   </form>

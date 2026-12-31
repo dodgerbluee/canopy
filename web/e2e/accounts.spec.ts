@@ -3,7 +3,7 @@ import AxeBuilder from '@axe-core/playwright';
 
 const PASSWORD = 'auth-e2e-passphrase';
 const HELPER_PASSWORD = 'helper-e2e-passphrase';
-const SHOTS = '../.artifacts/agents/AIW01/accounts';
+const SHOTS = '../.artifacts/agents/HOUSE01/accounts';
 
 async function clean(page: Page, name: string): Promise<void> {
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
@@ -16,6 +16,12 @@ async function signOut(page: Page): Promise<void> {
   await menu(page).click();
   await page.getByRole('menuitem', { name: 'Sign out' }).click();
   await expect(page).toHaveURL(/\/login/);
+}
+async function signIn(page: Page, password: string): Promise<void> {
+  await page.getByLabel('Username', { exact: true }).fill('helper');
+  await page.getByLabel('Password', { exact: true }).fill(password);
+  await page.getByRole('button', { name: 'Sign in', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Your garden today' })).toBeVisible();
 }
 
 /** One installation from empty to three people, each with what their role allows. */
@@ -44,12 +50,33 @@ test('setup → invite → roles → admin → what a user may not do', async ({
   await page.getByRole('button', { name: 'Edit profile' }).click();
   const profile = page.getByRole('dialog', { name: 'Edit profile' });
   await profile.getByLabel('Name', { exact: true }).fill('Robin Fields');
+  await profile.getByLabel('Email (optional)').fill('robin@example.com');
+  await profile.getByRole('button', { name: 'Save profile' }).click();
+  await expect(profile.getByRole('alert')).toContainText('current password');
+  await profile.getByLabel('Current password').fill(PASSWORD);
   await profile.getByRole('button', { name: 'Save profile' }).click();
   await expect(menu(page)).toHaveAccessibleName('Account menu for Robin Fields');
   await page.locator('avatar-picker input[type=file]').setInputFiles('e2e/fixtures/receipt.png');
   await page.getByRole('button', { name: 'Use this photo' }).click();
   await expect(menu(page).locator('img')).toHaveAttribute('src', /\/api\/auth\/avatars\//);
+  await expect(page.getByText('robin@example.com')).toBeVisible();
   await clean(page, 'account');
+
+  // ── which release this is, linked to its notes ───────────────────────────
+  await menu(page).click();
+  const version = page.getByRole('menuitem').last();
+  await expect(version).toHaveText(/^Version (dev|\d+\.\d+\.\d+.*)$/);
+  await expect(version).toHaveAttribute('href', /\/dodgerbluee\/canopy\/releases$/);
+  await page.keyboard.press('Escape');
+
+  // ── everything recorded here can be taken away ───────────────────────────
+  await page.getByRole('link', { name: 'Your data', exact: true }).click();
+  await expect(page.getByText('holds the garden')).toBeVisible();
+  await page.getByRole('button', { name: 'Export garden' }).click();
+  const download = page.waitForEvent('download');
+  await page.getByRole('link', { name: 'Download export' }).click({ timeout: 60_000 });
+  expect((await download).suggestedFilename()).toMatch(/^canopy-export-.*\.tar$/);
+  await clean(page, 'your-data');
 
   // ── an invite, opened by someone else in their own browser ───────────────
   await page.getByRole('link', { name: 'People', exact: true }).click();
@@ -89,9 +116,15 @@ test('setup → invite → roles → admin → what a user may not do', async ({
   // ── the garden's admin role gives setup, and still not Admin ─────────────
   await page.reload();
   await page.getByLabel('Role of Garden helper').selectOption('ADMIN');
+  await page.getByRole('button', { name: 'Make an admin' }).click();
   await expect(page.getByText('Garden helper is now an admin.')).toBeVisible();
   await clean(page, 'people');
+  // Other access means signing in again, then an old address still leads on.
+  await helper.goto('/');
+  await expect(helper).toHaveURL(/\/login/);
+  await signIn(helper, HELPER_PASSWORD);
   await helper.goto('/settings/ai');
+  await expect(helper).toHaveURL(/\/settings\/integrations$/);
   await expect(helper.getByRole('button', { name: 'Add connection' })).toBeVisible();
   await menu(helper).click();
   await expect(helper.getByRole('menuitem', { name: 'Admin' })).toHaveCount(0);
@@ -121,20 +154,24 @@ test('setup → invite → roles → admin → what a user may not do', async ({
   await page.getByRole('link', { name: 'Sign-in', exact: true }).click();
   await page.getByRole('button', { name: 'Add provider' }).click();
   const provider = page.getByRole('dialog', { name: 'Add a provider' });
-  await expect(provider.getByText(/\/api\/auth\/oidc\/callback/)).toBeVisible();
+  await expect(provider.getByLabel('Callback address to register')).toHaveValue(
+    /\/api\/auth\/oidc\/callback$/,
+  );
   await expect(provider.getByLabel('Client secret')).toHaveAttribute('type', 'password');
   await clean(page, 'admin-provider');
+  await provider.getByLabel('Issuer address').fill('http://auth.example.com');
+  await provider.getByRole('button', { name: 'Test connection' }).click();
+  await expect(provider.getByRole('alert')).toContainText('https://');
+  await clean(page, 'admin-provider-problem');
   await provider.getByRole('button', { name: 'Cancel', exact: true }).click();
+  await page.getByRole('button', { name: 'Discard changes', exact: true }).click();
   await clean(page, 'admin-sign-in');
   await page.getByRole('link', { name: 'Logs', exact: true }).click();
   await expect(page.getByRole('list', { name: /Log messages/ })).toBeVisible();
   await clean(page, 'admin-logs');
 
   // ── the new password works, and changing it asks for the old one ─────────
-  await helper.getByLabel('Username', { exact: true }).fill('helper');
-  await helper.getByLabel('Password', { exact: true }).fill('reset-by-the-admin');
-  await helper.getByRole('button', { name: 'Sign in', exact: true }).click();
-  await expect(helper.getByRole('heading', { name: 'Your garden today' })).toBeVisible();
+  await signIn(helper, 'reset-by-the-admin');
   await helper.goto('/settings/account');
   await helper.getByRole('button', { name: 'Change password', exact: true }).click();
   const password = helper.getByRole('dialog', { name: 'Change your password' });
@@ -152,7 +189,7 @@ test('setup → invite → roles → admin → what a user may not do', async ({
   await page.getByRole('button', { name: 'Remove Garden helper' }).click();
   await page
     .getByRole('dialog', { name: 'Remove Garden helper?' })
-    .getByRole('button', { name: 'Remove', exact: true })
+    .getByRole('button', { name: 'Remove person', exact: true })
     .click();
   await expect(page.getByText('Garden helper was removed.')).toBeVisible();
   await helper.goto('/');

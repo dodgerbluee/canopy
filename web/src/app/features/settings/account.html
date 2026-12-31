@@ -11,9 +11,8 @@
       <div>
         <h3>{{ user.displayName }}</h3>
         <p class="caption">
-          {{ user.username }} · {{ roles[user.role] }} in this garden{{
-            user.instanceAdmin ? ' · Instance admin' : ''
-          }}
+          {{ user.username }}{{ user.email ? ' · ' + user.email : '' }} · {{ roles[user.role] }} in
+          this garden{{ user.instanceAdmin ? ' · Instance admin' : '' }}
         </p>
       </div>
       <div class="actions">
@@ -117,6 +116,19 @@
         [(ngModel)]="profile.username"
         [disabled]="busy()"
     /></label>
+    <label for="profile-email"
+      >Email (optional)<input
+        id="profile-email"
+        class="input"
+        type="email"
+        name="email"
+        maxlength="254"
+        autocomplete="email"
+        autocapitalize="none"
+        spellcheck="false"
+        [(ngModel)]="profile.email"
+        [disabled]="busy()"
+    /></label>
     @if (needsPassword()) {
       <label for="profile-password"
         >Current password<input
@@ -129,7 +141,7 @@
           [(ngModel)]="profile.currentPassword"
           [disabled]="busy()"
       /></label>
-      <p class="field-hint">You sign in with your username, so changing it needs your password.</p>
+      <p class="field-hint">Changing your username or email needs your password.</p>
     }
     @if (formError()) {
       <p class="field-error" role="alert">{{ formError() }}</p>

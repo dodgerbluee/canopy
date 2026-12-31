@@ -71,7 +71,7 @@ export class AccountSettings {
   readonly disconnecting = signal(false);
   private readonly profileEntry = viewChild<UiEntryDialog>('profileEntry');
   private readonly passwordEntry = viewChild<UiEntryDialog>('passwordEntry');
-  profile = { displayName: '', username: '', currentPassword: '' };
+  profile = { displayName: '', username: '', email: '', currentPassword: '' };
   passwords = { ...NO_PASSWORDS };
 
   constructor() {
@@ -109,14 +109,23 @@ export class AccountSettings {
     }
   }
   editProfile(u: GardenUser): void {
-    this.profile = { displayName: u.displayName, username: u.username, currentPassword: '' };
+    this.profile = {
+      displayName: u.displayName,
+      username: u.username,
+      email: u.email,
+      currentPassword: '',
+    };
     this.formError.set('');
     this.profileOpen.set(true);
   }
-  /** What you sign in with changes only with your password. */
+  /** Who you are to others changes only with your password. */
   protected needsPassword(): boolean {
     const u = this.me();
-    return !!u?.hasPassword && this.profile.username.trim().toLowerCase() !== u.username;
+    return (
+      !!u?.hasPassword &&
+      (this.profile.username.trim().toLowerCase() !== u.username ||
+        this.profile.email.trim() !== u.email)
+    );
   }
   saveProfile(): Promise<void> {
     return this.run(async () => {
@@ -126,7 +135,7 @@ export class AccountSettings {
           'Enter a name, and a username of 2 to 64 letters, numbers, dots, dashes or underscores.',
         );
       if (this.needsPassword() && !this.profile.currentPassword)
-        throw new Error('Enter your current password to change your username.');
+        throw new Error('Enter your current password to change your username or email.');
       this.session.setUser(
         await this.api.request<GardenUser>('me', 'PUT', { ...this.profile, username }),
       );

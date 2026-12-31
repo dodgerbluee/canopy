@@ -122,6 +122,27 @@ describe('admin', () => {
     expect(JSON.stringify(page.settings())).not.toContain('private-secret');
   });
 
+  it('tests what is typed without saving it, and names the problem', async () => {
+    signInAs(OWNER);
+    request.mockResolvedValue(PROVIDER);
+    const { page } = await render(AdminSignIn);
+    page.edit();
+    page.draft.issuer = 'https://elsewhere.example.com';
+    request.mockRejectedValueOnce(new Error('That address was not found.'));
+    await page.testDraft();
+    expect(page.formError()).toBe('That address was not found.');
+    request.mockResolvedValueOnce({ message: 'Canopy can reach this provider.' });
+    await page.testDraft();
+    expect(request).toHaveBeenLastCalledWith(
+      'oidc/test',
+      'POST',
+      expect.objectContaining({ issuer: 'https://elsewhere.example.com' }),
+    );
+    expect(page.draftResult()).toContain('can reach');
+    expect(page.open()).toBe(true);
+    expect(page.settings()?.issuer).toBe(PROVIDER.issuer);
+  });
+
   it('offers to add a provider when none is saved', async () => {
     signInAs(OWNER);
     request.mockResolvedValue({ ...PROVIDER, issuer: '', revision: 0 });

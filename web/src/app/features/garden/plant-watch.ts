@@ -8,12 +8,15 @@ import {
   input,
   signal,
   untracked,
+  viewChild,
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { PhotoChecksDocument, type WaterNeed } from '@canopy/contracts';
 import { GraphQLClient } from '../../core/graphql/client';
 import { resultData } from '../calendar/calendar-data';
+import { UiEntryDialog } from '../../ui/entry-dialog';
 import { UiIcon } from '../../ui/icon';
+import { UiToasts } from '../../ui/toast';
 import { GardenAssistant } from '../assistant/garden-assistant';
 import type { ChatPhoto } from '../assistant/garden-conversation';
 import { FreshPhotos } from '../capture/fresh-photos';
@@ -33,7 +36,7 @@ import {
 /** One plant's watering outlook, its probes and its latest photo check. */
 @Component({
   selector: 'plant-watch',
-  imports: [FormsModule, GardenTimePipe, PhotoFinding, SoilCard, UiIcon],
+  imports: [FormsModule, GardenTimePipe, PhotoFinding, SoilCard, UiEntryDialog, UiIcon],
   providers: [GardenWatchStore],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrls: ['./watch.css', './plant-watch.css'],
@@ -67,50 +70,64 @@ import {
         <button type="button" class="btn" (click)="assistant.ask()">
           <ui-icon name="sparkles" [size]="16" /> Ask about this plant
         </button>
-        <details class="needs" (toggle)="open($event, o)">
-          <summary>
+        <div class="needs">
+          <p>
             Water need: {{ o.waterNeed.toLowerCase()
             }}{{ o.waterNeedChoice ? '' : ' (automatic)' }} · {{ frostLabel(o) }}
-          </summary>
-          <form (ngSubmit)="save(o)">
-            <label for="need-water"
-              >Water need<select
-                id="need-water"
-                class="input"
-                name="need"
-                [(ngModel)]="need"
-                [disabled]="saving()"
-              >
-                <option value="">Automatic, from the plant’s name</option>
-                <option value="LOW">Low: happy to dry out</option>
-                <option value="MEDIUM">Average</option>
-                <option value="HIGH">High: likes steady moisture</option>
-              </select></label
+          </p>
+          <button type="button" class="btn btn-ghost" (click)="editNeeds(o)">Edit needs</button>
+        </div>
+      </section>
+      <ui-entry-dialog
+        #entry
+        [open]="editing()"
+        title="What this plant needs"
+        description="Canopy uses these for watering advice and frost warnings."
+        size="compact"
+        [busy]="saving()"
+        (dismissed)="editing.set(false)"
+      >
+        <form class="form" (ngSubmit)="save(o)">
+          <label for="need-water"
+            >Water need<select
+              id="need-water"
+              class="input"
+              name="need"
+              [(ngModel)]="need"
+              [disabled]="saving()"
             >
-            <label for="need-frost"
-              >Frost<select
-                id="need-frost"
-                class="input"
-                name="frost"
-                [(ngModel)]="frost"
-                [disabled]="saving()"
-              >
-                <option value="">Automatic, from the plant’s name</option>
-                <option value="yes">Tender: bring in or cover</option>
-                <option value="no">Hardy: can stay out</option>
-              </select></label
+              <option value="">Automatic, from the plant’s name</option>
+              <option value="LOW">Low: happy to dry out</option>
+              <option value="MEDIUM">Average</option>
+              <option value="HIGH">High: likes steady moisture</option>
+            </select></label
+          >
+          <label for="need-frost"
+            >Frost<select
+              id="need-frost"
+              class="input"
+              name="frost"
+              [(ngModel)]="frost"
+              [disabled]="saving()"
             >
-            <button type="submit" class="btn" [disabled]="saving()">
-              {{ saving() ? 'Saving…' : 'Save needs' }}
-            </button>
-          </form>
+              <option value="">Automatic, from the plant’s name</option>
+              <option value="yes">Tender: bring in or cover</option>
+              <option value="no">Hardy: can stay out</option>
+            </select></label
+          >
           @if (problem()) {
             <p role="alert" class="field-error">{{ problem() }}</p>
-          } @else if (saved()) {
-            <p role="status">Saved. The outlook above now uses it.</p>
           }
-        </details>
-      </section>
+          <div class="form-actions">
+            <button type="button" class="btn" [disabled]="saving()" (click)="entry.requestClose()">
+              Cancel
+            </button>
+            <button type="submit" class="btn btn-primary" [disabled]="saving()">
+              {{ saving() ? 'Saving…' : 'Save needs' }}
+            </button>
+          </div>
+        </form>
+      </ui-entry-dialog>
     }
     @if (sensors().length || checks().length || waiting()) {
       <div class="plant-evidence">
@@ -160,7 +177,9 @@ export class PlantWatch {
   protected readonly verdicts = VERDICT;
   private readonly history = signal<PhotoCheck[]>([]);
   protected readonly saving = signal(false);
-  protected readonly saved = signal(false);
+  protected readonly editing = signal(false);
+  private readonly entry = viewChild<UiEntryDialog>('entry');
+  private readonly toasts = inject(UiToasts);
   protected readonly problem = signal('');
   protected need: WaterNeed | '' = '';
   protected frost: '' | 'yes' | 'no' = '';
@@ -240,17 +259,15 @@ export class PlantWatch {
     if (o.frostTender === null) return 'frost: not set';
     return o.frostTender ? 'frost-tender' : 'frost-hardy';
   }
-  protected open(e: Event, o: Outlook): void {
-    if (!(e.target as HTMLDetailsElement).open) return;
+  protected editNeeds(o: Outlook): void {
     this.need = o.waterNeedChoice ?? '';
     this.frost = o.frostTenderChoice === null ? '' : o.frostTenderChoice ? 'yes' : 'no';
-    this.saved.set(false);
     this.problem.set('');
+    this.editing.set(true);
   }
   protected async save(o: Outlook): Promise<void> {
     if (this.saving()) return;
     this.saving.set(true);
-    this.saved.set(false);
     const problem = await this.store.savePlant({
       plantId: o.plantId,
       waterNeed: this.need || null,
@@ -258,7 +275,11 @@ export class PlantWatch {
       expectedRevision: o.settingsRevision,
     });
     this.problem.set(problem);
-    this.saved.set(!problem);
+    if (!problem) {
+      this.entry()?.markPristine();
+      this.editing.set(false);
+      this.toasts.ok('Saved. The outlook now uses it.');
+    }
     this.saving.set(false);
   }
 }

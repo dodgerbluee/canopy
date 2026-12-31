@@ -172,8 +172,9 @@ who made it loses that role.
 
 **Accounts.** Everyone changes their own name, email, picture and password in
 Settings → Account. The email is optional and only for people to read: nobody
-signs in with it. Settings → Your data exports the garden and, for everyone but
-the first account, deletes your own account. Instance admins can also add an account with a first password, reset
+signs in with it. In Settings → Your data, everyone but the first account can delete
+their own account, and garden admins can export the garden as JSON, CSV and images.
+An export is a copy to keep, not a backup that can be restored. Instance admins can also add an account with a first password, reset
 passwords, disable and delete under Admin → Users. Disabling an account,
 resetting its password or changing its role signs it out everywhere. Deleting one keeps what the person
 recorded in the garden. The original account starts with username `owner`;

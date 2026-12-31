@@ -35,7 +35,7 @@ Executed verification:
 - Plan/packet/boundary and whitespace checks pass. Rehearsal containers/volumes
   were removed after successful verification; production volumes remain intact.
 
-Permanent private deployment: /Users/dodgerbluee/dev/canopy-local/compose.yaml.
+Permanent private deployment: ~/dev/canopy-local/compose.yaml.
 Rollback backup: that folder's backups/before-registration-2026-11-12.
 Source and target runtime pointers were saved privately under .artifacts/dev.
 No credentials or registration capabilities appear in this evidence.

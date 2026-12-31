@@ -32,7 +32,7 @@ never diagnostic accuracy (see `docs/plan/05-verification.md`).
 ## Providers actually evaluated
 
 - Model: `qwen3.8-flash-next-iq3_s` served by Strata
-  (`http://192.168.69.130:8080`, OpenAI-compatible, self-hosted LAN).
+  (`http://192.168.1.60:8080`, OpenAI-compatible, self-hosted LAN).
 - Vision: `VisionAnalyzer` speaks OpenAI chat-completions directly.
 - Text + receipt structuring: the deployed text port speaks the
   Canopy-native `/v1/analyze` protocol, which Strata does not expose.

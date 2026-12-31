@@ -1,4 +1,4 @@
-> Owner-approved revision, 2026-11-02: the standalone mock at `/Users/dodgerbluee/dev/canopy-design-mock` is now the visual reference for UI01. Its warm light canvas, forest navigation, restrained surfaces and photographic hierarchy supersede the original visual token choices below. Existing interaction, privacy, source-backed care and accessibility requirements continue to apply. Production uses owner uploads and genuine records; no stock/demo content is migrated.
+> Owner-approved revision, 2026-11-02: the standalone mock at `~/dev/canopy-design-mock` is now the visual reference for UI01. Its warm light canvas, forest navigation, restrained surfaces and photographic hierarchy supersede the original visual token choices below. Existing interaction, privacy, source-backed care and accessibility requirements continue to apply. Production uses owner uploads and genuine records; no stock/demo content is migrated.
 
 # Visual and interaction specification
 

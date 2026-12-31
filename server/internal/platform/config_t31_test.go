@@ -29,7 +29,7 @@ func TestT31VisionValidationMatrix(t *testing.T) {
 		wantErr bool
 	}{
 		{"clean origin + explicit model ok", map[string]string{
-			"CANOPY_VISION_BASE_URL": "http://192.168.69.130:8080",
+			"CANOPY_VISION_BASE_URL": "http://192.168.1.60:8080",
 			"CANOPY_VISION_MODEL":    "some-vision-model",
 		}, false},
 		{"https origin + key ok", map[string]string{

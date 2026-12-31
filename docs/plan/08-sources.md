@@ -35,7 +35,7 @@ These plant references motivate source-backed profiles; they do not establish th
 - Read relevant provider/model/capability fields from local OpenCode config with apiKey redacted; no credentials copied to repository.
 - Installed OpenCode v2.0.29 `run --help` confirms `--standalone`, `--model provider/model#variant`, `--file`, `--format json`.
 - Read-only model check `strata/flash-next#fast` returned STRATA_READY. No application implementation delegated yet.
-- `/Users/dodgerbluee/dev/plant-tracker` did not exist before this planning work; created only plan docs. No applicable ancestor AGENTS.md found in checked ancestor paths. Existing unrelated repositories not changed.
+- `~/dev/plant-tracker` did not exist before this planning work; created only plan docs. No applicable ancestor AGENTS.md found in checked ancestor paths. Existing unrelated repositories not changed.
 
 ## Decisions and alternatives deliberately rejected
 

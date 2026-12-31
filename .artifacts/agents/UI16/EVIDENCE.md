@@ -12,5 +12,5 @@ Completed: direct photo rail with active state and sticky placement; mobile
 safe-area clearance.35 rounds units, warning-free production build and13
 browser cases passed (including25plants, short screens, home-indicator area,
 arbitrary order, missing images, action-target/retry regressions; axe0/errors0).
-Published on4300/4311 and phone192.168.20.159:4313. Evidence:
+Published on4300/4311 and phone192.168.1.50:4313. Evidence:
 .artifacts/agents/UI16/SUMMARY.md. No owner records changed.

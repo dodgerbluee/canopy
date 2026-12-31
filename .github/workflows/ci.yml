@@ -25,9 +25,29 @@ jobs:
         with:
           fail-on-severity: high
 
-  check:
+  # Side by side, as one after another they took longer than everything else.
+  checks:
+    name: checks / ${{ matrix.name }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: code
+            run: |
+              python3 -m unittest discover -s scripts/release -p 'test_*.py'
+              go run github.com/rhysd/actionlint/cmd/actionlint@v1.7.7
+              make gen-check
+              make plan-validate boundary
+              make lint
+          - name: unit
+            run: make test-unit
+          # The AI evaluation skips cases without the media image, which the first one builds.
+          - name: integration
+            run: |
+              make test-integration
+              make test-ai-eval
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 30
     services:
       postgres:
         image: postgres:17
@@ -48,24 +68,21 @@ jobs:
           go-version: '1.27' # the version in the Dockerfile
           cache-dependency-path: server/go.sum
       # web/contract tooling stays on the pinned node:24 image (ADR-0001)
-      - name: release tooling
-        run: |
-          python3 -m unittest discover -s scripts/release -p 'test_*.py'
-          go run github.com/rhysd/actionlint/cmd/actionlint@v1.7.7
       - name: install deps
-        run: docker run --rm -v "$PWD":/w -w /w node:24 sh -c "cd /w/contracts && npm ci --no-audit --no-fund && cd /w/web && npm ci --no-audit --no-fund"
-      - name: generation leaves no diff
-        run: make gen-check
-      - name: plan + boundary gates
-        run: make plan-validate boundary
-      - name: lint
-        run: make lint
-      - name: unit tests
-        run: make test-unit
-      - name: integration tests (real postgres:17)
-        run: make test-integration
-      - name: recorded AI evaluation
-        run: make test-ai-eval
+        run: make install
+      - name: ${{ matrix.name }}
+        run: ${{ matrix.run }}
+
+  # The one name that the branch rules ask for.
+  check:
+    if: always()
+    needs: checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - env:
+          RESULT: ${{ needs.checks.result }}
+        run: test "$RESULT" = success
 
   e2e:
     runs-on: ubuntu-latest
@@ -79,7 +96,7 @@ jobs:
           go-version: '1.27' # the version in the Dockerfile
           cache-dependency-path: server/go.sum
       - name: install deps
-        run: docker run --rm -v "$PWD":/w -w /w node:24 sh -c "cd /w/contracts && npm ci --no-audit --no-fund && cd /w/web && npm ci --no-audit --no-fund"
+        run: make install
       - name: browser journeys with the real API, worker and simulated sensors
         run: make db-up test-e2e
       - name: worker log on failure

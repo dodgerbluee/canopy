@@ -103,6 +103,7 @@ describe('AppShell', () => {
   it('keeps everything about you behind your name', async () => {
     const press = async () => {
       signInAs(OWNER);
+      session.info.update((info) => ({ ...info!, version: '1.4.0' }));
       const f = render();
       const root = f.nativeElement as HTMLElement;
       const trigger = root.querySelector<HTMLButtonElement>('.nav-foot button')!;
@@ -115,7 +116,10 @@ describe('AppShell', () => {
     };
     const items = await press();
     expect(items[0]).toMatch(/^(Light|Dark) mode$/);
-    expect(items.slice(1)).toEqual(['Settings', 'Admin', 'Sign out']);
+    expect(items.slice(1)).toEqual(['Settings', 'Admin', 'Sign out', 'Version 1.4.0']);
+    expect(document.querySelector('.version')?.getAttribute('href')).toBe(
+      'https://github.com/dodgerbluee/canopy/releases',
+    );
   });
 
   it('opens the assistant from one floating button, outside the menus', () => {
@@ -178,7 +182,7 @@ describe('sectionFor', () => {
       ['/planning?plan=1', 'plan'],
       ['/calendar', 'plan'],
       ['/care/plan', 'plan'],
-      ['/settings/ai', 'settings'],
+      ['/settings/integrations', 'settings'],
       ['/admin/users', 'settings'],
       ['/journal', 'more'],
       ['/rounds/plant-7', 'rounds'],

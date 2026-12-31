@@ -132,7 +132,7 @@ func TestAccountPermissionsLastAdminAndRevocation(t *testing.T) {
 		t.Fatalf("disabled login accepted: %v", err)
 	}
 	// Re-enabling never resurrects the old session.
-	if _, err = s.Edit(ctx, owner, owner, memberID, UserInput{Username: "helper", DisplayName: "Helper", Role: "MEMBER", Password: "new-helper-passphrase"}); err != nil {
+	if _, err = s.Edit(ctx, owner, owner, memberID, UserInput{Username: "helper", DisplayName: "Helper", Role: "MEMBER", Password: "new-helper-passphrase", CurrentPassword: "garden-passphrase"}); err != nil {
 		t.Fatal(err)
 	}
 	if _, err = s.Sessions.Verify(ctx, sess.Token); !errors.Is(err, ErrSessionExpired) {
@@ -167,13 +167,17 @@ func TestUpgradeExistingGardenAndSessionFromVersion16(t *testing.T) {
 		t.Fatal(err)
 	}
 	people := strings.Split(string(later), "-- +goose Down")
+	email, err := candb.Migrations.ReadFile("migrations/00030_user_email.sql")
+	if err != nil {
+		t.Fatal(err)
+	}
 	if _, err = pool.Exec(ctx, people[1]); err != nil {
 		t.Fatal(err)
 	}
 	if _, err = pool.Exec(ctx, parts[1]); err != nil {
 		t.Fatal(err)
 	}
-	hash, err := NewPasswordHasher(testParams).Hash("original-owner-password")
+	hash, err := NewPasswordHasher(testParams).Hash(context.Background(), "original-owner-password")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -188,7 +192,7 @@ func TestUpgradeExistingGardenAndSessionFromVersion16(t *testing.T) {
 	if _, err = pool.Exec(ctx, "INSERT INTO sessions(id,owner_id,token_hash,csrf_token,expires_at) VALUES($1,$2,$3,'old-csrf',now()+interval '1 day')", uid(), owner.ID, HashToken("old-cookie")); err != nil {
 		t.Fatal(err)
 	}
-	if _, err = pool.Exec(ctx, parts[0]+people[0]); err != nil {
+	if _, err = pool.Exec(ctx, parts[0]+people[0]+strings.Split(string(email), "-- +goose Down")[0]); err != nil {
 		t.Fatal(err)
 	}
 	_, sm := newOwnerService(q, newFakeClock())
@@ -214,12 +218,12 @@ func TestSetupTenCharacterPasswordAndUsernameDisplayDefault(t *testing.T) {
 	users.Hasher = NewPasswordHasher(testParams)
 	ctx := context.Background()
 	for _, password := range []string{"123456789", "🌱🌱🌱🌱🌱🌱🌱🌱🌱"} {
-		if _, err := users.password(password); !errors.Is(err, ErrInput) {
+		if _, err := users.password(context.Background(), password); !errors.Is(err, ErrInput) {
 			t.Fatalf("accepted fewer than ten characters: %v", err)
 		}
 	}
 	for _, password := range []string{"1234567890", "🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱"} {
-		if _, err := users.password(password); err != nil {
+		if _, err := users.password(context.Background(), password); err != nil {
 			t.Fatalf("rejected ten characters: %v", err)
 		}
 	}

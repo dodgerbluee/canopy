@@ -15,7 +15,7 @@ import (
 func addUser(t *testing.T, s *Users, admin User, name, role string, instance bool) (User, pgtype.UUID) {
 	t.Helper()
 	owner := parseTestID(admin.ID)
-	u, err := s.Edit(context.Background(), owner, owner, pgtype.UUID{}, UserInput{Username: name, DisplayName: name, Role: role, Password: name + "-passphrase", InstanceAdmin: &instance})
+	u, err := s.Edit(context.Background(), owner, owner, pgtype.UUID{}, UserInput{Username: name, DisplayName: name, Role: role, Password: name + "-passphrase", InstanceAdmin: &instance, CurrentPassword: "garden-passphrase"})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -173,14 +173,14 @@ func TestUpdateSelfNeedsPasswordForUsername(t *testing.T) {
 	s, first := accountFixture(t)
 	ctx := context.Background()
 	id := parseTestID(first.ID)
-	u, err := s.UpdateSelf(ctx, id, id, "gardener", "New Name", "")
+	u, err := s.UpdateSelf(ctx, id, id, SelfInput{Username: "gardener", DisplayName: "New Name", CurrentPassword: ""})
 	if err != nil || u.DisplayName != "New Name" {
 		t.Fatalf("name: %+v %v", u, err)
 	}
-	if _, err = s.UpdateSelf(ctx, id, id, "renamed", "New Name", "wrong"); !errors.Is(err, ErrInvalidCredential) {
+	if _, err = s.UpdateSelf(ctx, id, id, SelfInput{Username: "renamed", DisplayName: "New Name", CurrentPassword: "wrong"}); !errors.Is(err, ErrInvalidCredential) {
 		t.Fatalf("username changed without the password: %v", err)
 	}
-	if u, err = s.UpdateSelf(ctx, id, id, "renamed", "New Name", "garden-passphrase"); err != nil || u.Username != "renamed" {
+	if u, err = s.UpdateSelf(ctx, id, id, SelfInput{Username: "renamed", DisplayName: "New Name", CurrentPassword: "garden-passphrase"}); err != nil || u.Username != "renamed" {
 		t.Fatalf("username: %+v %v", u, err)
 	}
 }
@@ -214,5 +214,139 @@ func TestAvatarIsRedrawnAndPrivateToTheGarden(t *testing.T) {
 	}
 	if u, err = s.SetAvatar(ctx, id, id, nil); err != nil || u.Avatar != "" {
 		t.Fatalf("remove: %+v %v", u, err)
+	}
+}
+
+func TestAccessChangesEndThatPersonsSessions(t *testing.T) {
+	s, first := accountFixture(t)
+	ctx := context.Background()
+	owner := parseTestID(first.ID)
+	_, helperID := addUser(t, s, first, "helper", "MEMBER", false)
+	yes := true
+	open := func() string {
+		t.Helper()
+		_, sess, err := s.Login(ctx, "helper", "helper-passphrase")
+		if err != nil {
+			t.Fatal(err)
+		}
+		return sess.Token
+	}
+	for name, change := range map[string]struct {
+		do   func() error
+		ends bool
+	}{
+		"1 same role": {func() error { return s.SetRole(ctx, owner, owner, helperID, "MEMBER") }, false},
+		"2 role":      {func() error { return s.SetRole(ctx, owner, owner, helperID, "ADMIN") }, true},
+		"3 own role":  {func() error { return s.SetRole(ctx, owner, helperID, helperID, "MEMBER") }, false},
+		"4 rename": {func() error {
+			_, err := s.Edit(ctx, owner, owner, helperID, UserInput{Username: "helper", DisplayName: "Renamed", Role: "MEMBER"})
+			return err
+		}, false},
+		"5 instance admin": {func() error {
+			_, err := s.Edit(ctx, owner, owner, helperID, UserInput{Username: "helper", DisplayName: "Helper", Role: "MEMBER", InstanceAdmin: &yes, CurrentPassword: "garden-passphrase"})
+			return err
+		}, true},
+	} {
+		// Every case starts from a plain member.
+		no := false
+		if _, err := s.Edit(ctx, owner, owner, helperID, UserInput{Username: "helper", DisplayName: "Helper", Role: "MEMBER", InstanceAdmin: &no}); err != nil {
+			t.Fatal(err)
+		}
+		if name == "3 own role" {
+			if err := s.SetRole(ctx, owner, owner, helperID, "ADMIN"); err != nil {
+				t.Fatal(err)
+			}
+		}
+		token := open()
+		if err := change.do(); err != nil {
+			t.Fatalf("%s: %v", name, err)
+		}
+		if _, err := s.Sessions.Verify(ctx, token); (err != nil) != change.ends {
+			t.Errorf("%s: session ended=%v, want %v", name, err != nil, change.ends)
+		}
+	}
+}
+
+func TestEmailIsOptionalAndNeedsThePassword(t *testing.T) {
+	s, first := accountFixture(t)
+	ctx := context.Background()
+	owner := parseTestID(first.ID)
+	mail := func(v string) *string { return &v }
+	in := SelfInput{Username: first.Username, DisplayName: "Gardener", Email: mail("gardener@example.com")}
+	if _, err := s.UpdateSelf(ctx, owner, owner, in); !errors.Is(err, ErrInvalidCredential) {
+		t.Fatalf("email changed without the password: %v", err)
+	}
+	in.CurrentPassword = "garden-passphrase"
+	if u, err := s.UpdateSelf(ctx, owner, owner, in); err != nil || u.Email != "gardener@example.com" {
+		t.Fatalf("%+v %v", u, err)
+	}
+	// A client that does not know about email keeps it.
+	if u, err := s.UpdateSelf(ctx, owner, owner, SelfInput{Username: first.Username, DisplayName: "New name"}); err != nil || u.Email != "gardener@example.com" {
+		t.Fatalf("%+v %v", u, err)
+	}
+	for _, bad := range []string{"nope", "Name <a@example.com>", "a@"} {
+		in.Email = mail(bad)
+		if _, err := s.UpdateSelf(ctx, owner, owner, in); !errors.Is(err, ErrInput) {
+			t.Errorf("%q accepted: %v", bad, err)
+		}
+	}
+	in.Email = mail("")
+	if u, err := s.UpdateSelf(ctx, owner, owner, in); err != nil || u.Email != "" {
+		t.Fatalf("%+v %v", u, err)
+	}
+	// Two people may share one address, and it signs nobody in.
+	helper, helperID := addUser(t, s, first, "helper", "MEMBER", false)
+	for _, id := range []pgtype.UUID{owner, helperID} {
+		name := helper.Username
+		role := "MEMBER"
+		if id == owner {
+			name, role = first.Username, "ADMIN"
+		}
+		if u, err := s.Edit(ctx, owner, owner, id, UserInput{Username: name, DisplayName: name, Role: role, Email: mail("home@example.com")}); err != nil || u.Email != "home@example.com" {
+			t.Fatalf("%+v %v", u, err)
+		}
+	}
+	if _, _, err := s.Login(ctx, "home@example.com", "garden-passphrase"); !errors.Is(err, ErrInvalidCredential) {
+		t.Fatalf("signed in by email: %v", err)
+	}
+}
+
+func TestRemoveSelfAndResetPassword(t *testing.T) {
+	s, first := accountFixture(t)
+	ctx := context.Background()
+	owner := parseTestID(first.ID)
+	if err := s.RemoveSelf(ctx, owner, owner, "garden-passphrase"); !errors.Is(err, ErrInput) {
+		t.Fatalf("the garden's own account was removed: %v", err)
+	}
+	_, helperID := addUser(t, s, first, "helper", "MEMBER", false)
+	if err := s.RemoveSelf(ctx, owner, helperID, "wrong-passphrase"); !errors.Is(err, ErrInvalidCredential) {
+		t.Fatalf("removed without the password: %v", err)
+	}
+	if err := s.RemoveSelf(ctx, owner, helperID, "helper-passphrase"); err != nil {
+		t.Fatal(err)
+	}
+	if _, _, err := s.Login(ctx, "helper", "helper-passphrase"); !errors.Is(err, ErrInvalidCredential) {
+		t.Fatalf("removed account signed in: %v", err)
+	}
+	// The last person in charge stays, even when they are not the first account.
+	_, keeperID := addUser(t, s, first, "keeper", "ADMIN", true)
+	no := false
+	if _, err := s.Edit(ctx, owner, keeperID, owner, UserInput{Username: first.Username, DisplayName: "First", Role: "MEMBER", InstanceAdmin: &no}); err != nil {
+		t.Fatal(err)
+	}
+	if err := s.RemoveSelf(ctx, owner, keeperID, "keeper-passphrase"); !errors.Is(err, ErrLastAdmin) {
+		t.Fatalf("last admin removed: %v", err)
+	}
+	// The operator can let either kind of account back in.
+	for _, name := range []string{"keeper", first.Username} {
+		if err := s.ResetPassword(ctx, name, "a-new-passphrase"); err != nil {
+			t.Fatal(err)
+		}
+		if _, _, err := s.Login(ctx, name, "a-new-passphrase"); err != nil {
+			t.Fatalf("%s: %v", name, err)
+		}
+	}
+	if err := s.ResetPassword(ctx, "nobody", "a-new-passphrase"); !errors.Is(err, ErrNoUser) {
+		t.Fatalf("unknown account: %v", err)
 	}
 }

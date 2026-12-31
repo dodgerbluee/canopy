@@ -11,6 +11,7 @@ import {
 } from '@canopy/contracts';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { GraphQLClient } from '../../core/graphql/client';
+import { UiToasts } from '../../ui/toast';
 import { GardenAssistant } from '../assistant/garden-assistant';
 import { SoilCard } from './soil-card';
 import { PlantWatch } from './plant-watch';
@@ -297,14 +298,14 @@ describe('garden watch', () => {
     const f = await render(PlantWatch, { plantId: 'p1' });
     expect(text(f)).toContain('Water need: high (automatic) · frost-tender');
     mutate.mockResolvedValue(ok({ savePlantWatch: { ok: true, problems: [] } }));
-    const details = (f.nativeElement as HTMLElement).querySelector<HTMLDetailsElement>('.needs')!;
-    details.open = true;
-    details.dispatchEvent(new Event('toggle'));
+    press(f, 'Edit needs');
     await settle(f);
-    const frost = details.querySelector<HTMLSelectElement>('#need-frost')!;
+    const frost = document.querySelector<HTMLSelectElement>('#need-frost')!;
     frost.value = 'no';
     frost.dispatchEvent(new Event('change'));
-    press(f, 'Save needs');
+    [...document.querySelectorAll('button')]
+      .find((b) => b.textContent!.trim() === 'Save needs')!
+      .click();
     await settle(f);
     expect(mutate.mock.calls[0][1].input).toEqual({
       plantId: 'p1',
@@ -312,7 +313,8 @@ describe('garden watch', () => {
       frostTender: false,
       expectedRevision: 0,
     });
-    expect(text(f)).toContain('Saved. The outlook above now uses it.');
+    expect(document.querySelector('#need-frost')).toBeNull();
+    expect(TestBed.inject(UiToasts).toasts().at(-1)?.message).toContain('The outlook now uses it');
   });
 
   it('keeps an open finding beside an unclear or healthier photo', () => {

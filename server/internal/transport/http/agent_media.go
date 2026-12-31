@@ -107,6 +107,6 @@ func AgentExportDelivery(policy AgentUploadPolicy, delivery *ExportDelivery) htt
 			http.NotFound(w, r)
 			return
 		}
-		delivery.Handler()(w, r.WithContext(WithPrincipal(r.Context(), Principal{WorkspaceID: agentaccess.ID(current.Grant.WorkspaceID), OwnerID: agentaccess.ID(current.OwnerID)})))
+		delivery.handle(w, r.WithContext(WithPrincipal(r.Context(), Principal{WorkspaceID: agentaccess.ID(current.Grant.WorkspaceID), OwnerID: agentaccess.ID(current.OwnerID)})))
 	}
 }

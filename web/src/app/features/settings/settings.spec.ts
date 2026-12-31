@@ -80,18 +80,17 @@ describe('SettingsPage', () => {
     signInAs(OWNER);
     expect(tabs((await render()).root)).toEqual([
       'Garden',
-      'People',
-      'AI',
       'Garden watch',
-      'Soil sensors',
-      'Agents',
+      'People',
+      'Integrations',
       'Appearance',
       'Account',
+      'Your data',
     ]);
     signInAs(MEMBER);
-    open('ai');
+    open('integrations');
     const { root } = await render();
-    expect(tabs(root)).toEqual(['Garden', 'People', 'Appearance', 'Account']);
+    expect(tabs(root)).toEqual(['Garden', 'People', 'Appearance', 'Account', 'Your data']);
     expect(root.querySelector('ai-connection-status')).toBeNull();
     expect(root.querySelector('garden-details')).not.toBeNull();
     expect(root.textContent).not.toContain('Edit garden');
@@ -122,8 +121,8 @@ describe('SettingsPage', () => {
           settingsHome({ fragment, queryParams } as never),
         ) as never,
       );
-    expect(go('soil-sensors')).toBe('/settings/sensors');
-    expect(go('ai')).toBe('/settings/ai');
+    expect(go('soil-sensors')).toBe('/settings/integrations');
+    expect(go('ai')).toBe('/settings/integrations');
     expect(go(null)).toBe('/settings/garden');
     expect(go(null, { oidc: 'linked' })).toBe('/settings/account?oidc=linked');
   });

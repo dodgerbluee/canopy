@@ -96,7 +96,7 @@ Old-version guidance stays hidden while background validation runs.
 
 ## Bring your own AI
 
-Open **Settings → AI** to add a named OpenAI-compatible service
+Open **Settings → Integrations** to add a named OpenAI-compatible service
 (Strata, OpenAI, Ollama, LM Studio or another compatible gateway), Anthropic
 Messages, or Google Gemini GenerateContent connection. Supply its API base URL,
 exact model identifier and optional API key. Mark image support only when the

@@ -1,6 +1,6 @@
 # Connect an assistant to Canopy
 
-Create a dedicated connection in **Settings → Agents**. Start with read access and selected plants. Save the one-time token in the agent host's secret/environment mechanism as `CANOPY_AGENT_TOKEN`. This is a Canopy agent credential, separate from the login password and AI provider key. Expiry, permissions, rotation, revocation and last successful tool call are managed in Canopy.
+Create a dedicated connection in **Settings → Integrations**. Start with read access and selected plants. Save the one-time token in the agent host's secret/environment mechanism as `CANOPY_AGENT_TOKEN`. This is a Canopy agent credential, separate from the login password and AI provider key. Expiry, permissions, rotation, revocation and last successful tool call are managed in Canopy.
 
 The server must enable `CANOPY_MCP_ENABLED=true`. HTTP MCP is at `/mcp`; uploads and exports use `/agent/uploads/{assetID}` and `/agent/exports/{id}/download`. All require the connection bearer credential. A local browser preview URL does not necessarily proxy these routes. Loopback refers to the machine running the assistant. Remote clients require a reachable HTTPS endpoint; no public tunnel is created by this implementation.
 

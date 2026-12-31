@@ -185,3 +185,18 @@
   --avatar-clay: #8f4d22;
   --avatar-fg: #ffffff;
 }
+
+/* Around a photo the screen is dark in both themes, so its colours show true. */
+:root {
+  --photo-surface: #101513;
+  --photo-veil: #101513b8;
+  --photo-veil-strong: #101513cc;
+  --photo-fg: #f4f7f3;
+  --photo-muted: #b6c2b9;
+  --photo-caption: #d2dcd5;
+  --photo-border: #536158;
+  --photo-control: #25332b;
+  --photo-accent: #d0e6a0;
+  --backdrop: rgba(16, 43, 46, 0.55);
+  --shadow-bar: 0 -2px 14px rgba(23, 41, 29, 0.08);
+}

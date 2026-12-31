@@ -19,6 +19,7 @@ import {
   type UserDraft,
 } from '../../core/auth/accounts';
 import { hasMinimumPassword } from '../../core/auth/password';
+import { OwnPassword, ownPasswordProblem } from './own-password';
 import { SessionService } from '../../core/auth/session';
 import { refocus } from '../../ui/a11y';
 import { UiAvatar } from '../../ui/avatar';
@@ -31,10 +32,12 @@ import { UiReveal } from '../../ui/reveal';
 const BLANK: UserDraft = {
   username: '',
   displayName: '',
+  email: '',
   role: 'MEMBER',
   disabled: false,
   password: '',
   instanceAdmin: false,
+  currentPassword: '',
 };
 
 /** Every account on this Canopy. Garden admins change roles and invite from
@@ -42,6 +45,7 @@ const BLANK: UserDraft = {
 @Component({
   selector: 'admin-users',
   imports: [
+    OwnPassword,
     UiReveal,
     DatePipe,
     FormsModule,
@@ -100,17 +104,34 @@ export class AdminUsers {
       ? {
           username: user.username,
           displayName: user.displayName,
+          email: user.email,
           role: user.role,
           disabled: user.disabled,
           password: '',
           instanceAdmin: user.instanceAdmin,
+          currentPassword: '',
         }
       : { ...BLANK };
     this.open.set(true);
   }
+  /** Making an instance admin or replacing a password takes your own password.
+   * The server decides; this only asks for it in time. */
+  protected needsConfirming(): boolean {
+    const u = this.editing();
+    return (this.draft.instanceAdmin && !u?.instanceAdmin) || (!!u && !!this.draft.password);
+  }
+  protected accessChanged(): boolean {
+    const u = this.editing();
+    return (
+      !!u &&
+      u.id !== this.me()?.id &&
+      (u.role !== this.draft.role || u.instanceAdmin !== this.draft.instanceAdmin)
+    );
+  }
   close(): void {
     this.open.set(false);
     this.draft.password = '';
+    this.draft.currentPassword = '';
   }
   async save(): Promise<void> {
     if (this.busy()) return;
@@ -130,6 +151,13 @@ export class AdminUsers {
       this.formError.set('Use a password of at least 10 characters.');
       return;
     }
+    const confirming = this.needsConfirming();
+    const problem = confirming && ownPasswordProblem(this.me(), this.draft.currentPassword);
+    if (problem) {
+      this.formError.set(problem);
+      return;
+    }
+    if (!confirming) this.draft.currentPassword = '';
     this.busy.set(true);
     try {
       await this.api.request(

@@ -12,12 +12,12 @@ import { ActivatedRoute, Router } from '@angular/router';
 import {
   AccountsClient,
   ROLE_NAMES,
+  askForPassword,
   type GardenUser,
   type SignInOptions,
 } from '../../core/auth/accounts';
 import { hasMinimumPassword } from '../../core/auth/password';
 import { SessionService } from '../../core/auth/session';
-import { UiConfirm } from '../../ui/confirm';
 import { UiEntryDialog } from '../../ui/entry-dialog';
 import { UiSetting } from '../../ui/setting';
 import { UiToasts } from '../../ui/toast';
@@ -28,7 +28,7 @@ const NO_PASSWORDS = { currentPassword: '', newPassword: '', confirm: '' };
 
 @Component({
   selector: 'account-settings',
-  imports: [UiReveal, AvatarPicker, DatePipe, FormsModule, UiConfirm, UiEntryDialog, UiSetting],
+  imports: [UiReveal, AvatarPicker, DatePipe, FormsModule, UiEntryDialog, UiSetting],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './account.html',
   styles: `
@@ -68,11 +68,15 @@ export class AccountSettings {
   readonly busy = signal(false);
   readonly profileOpen = signal(false);
   readonly passwordOpen = signal(false);
-  readonly disconnecting = signal(false);
+  /** What the current password is being asked for. */
+  readonly linking = signal<'connect' | 'disconnect' | null>(null);
   private readonly profileEntry = viewChild<UiEntryDialog>('profileEntry');
   private readonly passwordEntry = viewChild<UiEntryDialog>('passwordEntry');
-  profile = { displayName: '', username: '', currentPassword: '' };
+  private readonly linkEntry = viewChild<UiEntryDialog>('linkEntry');
+  protected readonly askForPassword = askForPassword;
+  profile = { displayName: '', username: '', email: '', currentPassword: '' };
   passwords = { ...NO_PASSWORDS };
+  linkPassword = '';
 
   constructor() {
     const status = inject(ActivatedRoute).snapshot.queryParamMap.get('oidc');
@@ -109,14 +113,23 @@ export class AccountSettings {
     }
   }
   editProfile(u: GardenUser): void {
-    this.profile = { displayName: u.displayName, username: u.username, currentPassword: '' };
+    this.profile = {
+      displayName: u.displayName,
+      username: u.username,
+      email: u.email,
+      currentPassword: '',
+    };
     this.formError.set('');
     this.profileOpen.set(true);
   }
-  /** What you sign in with changes only with your password. */
+  /** Who you are to others changes only with your password. */
   protected needsPassword(): boolean {
     const u = this.me();
-    return !!u?.hasPassword && this.profile.username.trim().toLowerCase() !== u.username;
+    return (
+      !!u?.hasPassword &&
+      (this.profile.username.trim().toLowerCase() !== u.username ||
+        this.profile.email.trim() !== u.email)
+    );
   }
   saveProfile(): Promise<void> {
     return this.run(async () => {
@@ -126,7 +139,7 @@ export class AccountSettings {
           'Enter a name, and a username of 2 to 64 letters, numbers, dots, dashes or underscores.',
         );
       if (this.needsPassword() && !this.profile.currentPassword)
-        throw new Error('Enter your current password to change your username.');
+        throw new Error('Enter your current password to change your username or email.');
       this.session.setUser(
         await this.api.request<GardenUser>('me', 'PUT', { ...this.profile, username }),
       );
@@ -160,15 +173,31 @@ export class AccountSettings {
       this.toasts.ok('Password changed. Your other devices were signed out.');
     });
   }
-  connect(): Promise<void> {
-    return this.run(async () => {
-      window.location.assign((await this.api.request<{ url: string }>('oidc/link', 'POST')).url);
-    }, this.error);
+  askLink(what: 'connect' | 'disconnect'): void {
+    this.linkPassword = '';
+    this.formError.set('');
+    this.linking.set(what);
   }
-  disconnect(): Promise<void> {
+  closeLink(): void {
+    this.linking.set(null);
+    this.linkPassword = '';
+  }
+  /** Both change how you get in, so both take your password. */
+  confirmLink(): Promise<void> {
     return this.run(async () => {
-      await this.api.request('oidc/unlink', 'POST');
-      this.disconnecting.set(false);
+      const connecting = this.linking() === 'connect';
+      if (!this.linkPassword) throw new Error('Enter your current password.');
+      const body = { currentPassword: this.linkPassword };
+      if (connecting) {
+        const { url } = await this.api.request<{ url: string }>('oidc/link', 'POST', body);
+        this.linkEntry()?.markPristine();
+        this.closeLink();
+        window.location.assign(url);
+        return;
+      }
+      await this.api.request('oidc/unlink', 'POST', body);
+      this.linkEntry()?.markPristine();
+      this.closeLink();
       this.toasts.ok('Disconnected. Sign in with your password from now on.');
       await this.load();
     });

@@ -1,3 +1,4 @@
+import { ChangeDetectorRef } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -92,6 +93,74 @@ describe('admin', () => {
     expect(page.draft.password).toBe('');
   });
 
+  // The dialog opens in an overlay, outside the page.
+  const confirmField = () =>
+    document.querySelector<HTMLInputElement>('input[name=currentPassword]');
+
+  it('asks for your own password only to make an instance admin or replace a password', async () => {
+    signInAs(OWNER);
+    request.mockResolvedValue([OWNER, MEMBER]);
+    const { fixture, page } = await render(AdminUsers);
+    const asks = (change: object) => {
+      Object.assign(page.draft, change);
+      fixture.componentRef.injector.get(ChangeDetectorRef).markForCheck();
+      fixture.detectChanges();
+      return !!confirmField();
+    };
+    page.edit(null);
+    expect(asks({ username: 'sam', password: 'a-long-passphrase' })).toBe(false);
+    expect(asks({ role: 'ADMIN' })).toBe(false);
+    expect(asks({ instanceAdmin: true })).toBe(true);
+    page.edit(MEMBER);
+    expect(asks({ role: 'ADMIN', disabled: true })).toBe(false);
+    expect(asks({ password: 'a-long-passphrase' })).toBe(true);
+    page.edit({ ...MEMBER, instanceAdmin: true });
+    expect(asks({ displayName: 'Same' })).toBe(false);
+    expect(asks({ instanceAdmin: false })).toBe(false);
+  });
+
+  it('sends your password once, keeps the form when it is wrong, and forgets it', async () => {
+    signInAs(OWNER);
+    request.mockResolvedValue([OWNER, MEMBER]);
+    const { page } = await render(AdminUsers);
+    page.edit(MEMBER);
+    page.draft.password = 'a-long-passphrase';
+    request.mockClear();
+    await page.save();
+    expect(page.formError()).toContain('your own current password');
+    expect(request).not.toHaveBeenCalled();
+    page.draft.currentPassword = 'wrong';
+    request.mockRejectedValueOnce(new Error('That password is not right.'));
+    await page.save();
+    expect(page.open()).toBe(true);
+    expect(page.formError()).toBe('That password is not right.');
+    page.draft.currentPassword = 'my-own-passphrase';
+    let sent = '';
+    request.mockImplementationOnce(async (_path: string, _method: string, body: object) => {
+      sent = JSON.stringify(body); // the draft is cleared afterwards
+    });
+    await page.save();
+    expect(sent).toContain('"currentPassword":"my-own-passphrase"');
+    expect(page.open()).toBe(false);
+    expect(page.draft.currentPassword).toBe('');
+  });
+
+  it('tells an admin without a password who can set one', async () => {
+    signInAs({ ...OWNER, hasPassword: false });
+    request.mockResolvedValue([OWNER, MEMBER]);
+    const { fixture, page } = await render(AdminUsers);
+    page.edit(MEMBER);
+    page.draft.instanceAdmin = true;
+    fixture.componentRef.injector.get(ChangeDetectorRef).markForCheck();
+    fixture.detectChanges();
+    expect(confirmField()).toBeNull();
+    expect(document.body.textContent).toContain('Ask another instance admin');
+    request.mockClear();
+    await page.save();
+    expect(page.formError()).toContain('Ask another instance admin');
+    expect(request).not.toHaveBeenCalled();
+  });
+
   it('leaves Admin when you give up your own access', async () => {
     signInAs(OWNER);
     request.mockResolvedValue([OWNER]);
@@ -115,11 +184,64 @@ describe('admin', () => {
     expect(root.textContent).toContain(PROVIDER.callbackUrl);
     page.edit();
     page.draft.clientSecret = 'private-secret';
+    page.draft.currentPassword = 'my-own-passphrase';
     await page.save();
+    expect(page.draft.currentPassword).toBe('');
     fixture.detectChanges();
     expect(page.draft.clientSecret).toBe('');
     expect(page.open()).toBe(false);
     expect(JSON.stringify(page.settings())).not.toContain('private-secret');
+  });
+
+  it('tests what is typed without saving it, and names the problem', async () => {
+    signInAs(OWNER);
+    request.mockResolvedValue(PROVIDER);
+    const { page } = await render(AdminSignIn);
+    page.edit();
+    page.draft.issuer = 'https://elsewhere.example.com';
+    request.mockRejectedValueOnce(new Error('That address was not found.'));
+    await page.testDraft();
+    expect(page.formError()).toBe('That address was not found.');
+    request.mockResolvedValueOnce({ message: 'Canopy can reach this provider.' });
+    await page.testDraft();
+    expect(request).toHaveBeenLastCalledWith(
+      'oidc/test',
+      'POST',
+      expect.objectContaining({ issuer: 'https://elsewhere.example.com' }),
+    );
+    expect(page.draftResult()).toContain('can reach');
+    expect(page.open()).toBe(true);
+    expect(page.settings()?.issuer).toBe(PROVIDER.issuer);
+  });
+
+  it('asks for your own password only to trust a provider anew', async () => {
+    signInAs(OWNER);
+    request.mockResolvedValue(PROVIDER);
+    const { fixture, page } = await render(AdminSignIn);
+    const asks = (change: object) => {
+      page.edit();
+      Object.assign(page.draft, change);
+      fixture.componentRef.injector.get(ChangeDetectorRef).markForCheck();
+      fixture.detectChanges();
+      return !!confirmField();
+    };
+    expect(asks({ displayName: 'Renamed', autoJoin: true })).toBe(false);
+    expect(asks({ enabled: false })).toBe(false);
+    expect(asks({ issuer: 'https://elsewhere.example.com' })).toBe(true);
+    expect(asks({ clientId: 'other' })).toBe(true);
+    expect(asks({ clientSecret: 'other' })).toBe(true);
+    page.settings.set({ ...PROVIDER, enabled: false });
+    expect(asks({ enabled: false })).toBe(false);
+    expect(asks({ enabled: true })).toBe(true);
+    page.settings.set({ ...PROVIDER, revision: 0 });
+    expect(asks({})).toBe(true);
+    request.mockClear();
+    await page.save();
+    expect(page.formError()).toContain('your own current password');
+    expect(request).not.toHaveBeenCalled();
+    page.draft.currentPassword = 'my-own-passphrase';
+    await page.testDraft();
+    expect(JSON.stringify(request.mock.calls)).not.toContain('my-own-passphrase');
   });
 
   it('offers to add a provider when none is saved', async () => {

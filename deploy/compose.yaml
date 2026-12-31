@@ -1,6 +1,6 @@
 services:
   canopy:
-    image: ${CANOPY_IMAGE_PREFIX:-ghcr.io/dodgerbluee/canopy}:${CANOPY_VERSION:-1.1.4}
+    image: ${CANOPY_IMAGE_PREFIX:-ghcr.io/dodgerbluee/canopy}:${CANOPY_VERSION:-latest}
     restart: unless-stopped
     ports:
       - "${CANOPY_PORT:-7080}:80"
@@ -8,6 +8,7 @@ services:
       DATABASE_URL: postgres://canopy:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD}@postgres:5432/canopy
       CANOPY_PUBLIC_URL: ${CANOPY_PUBLIC_URL:-http://localhost:7080}
       CANOPY_INITIAL_PASSWORD: ${CANOPY_INITIAL_PASSWORD:-}
+      CANOPY_TRUSTED_PROXY: ${CANOPY_TRUSTED_PROXY:-}
     volumes:
       - canopy-data:/var/lib/canopy
     depends_on:

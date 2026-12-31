@@ -8,8 +8,8 @@
   width: 100%;
   display: grid;
   grid-template-rows: auto minmax(0, 1fr) auto;
-  background: #101513;
-  color: #f4f7f3;
+  background: var(--photo-surface);
+  color: var(--photo-fg);
   outline: 0;
 }
 .viewer-bar {
@@ -33,7 +33,7 @@
 }
 .viewer-heading span {
   font-size: var(--fs-caption);
-  color: #b6c2b9;
+  color: var(--photo-muted);
 }
 .viewer-button {
   display: inline-flex;
@@ -42,10 +42,10 @@
   min-height: 44px;
   min-width: 44px;
   padding: 8px 14px;
-  border: 1px solid #536158;
+  border: 1px solid var(--photo-border);
   border-radius: var(--radius-card);
-  color: #f4f7f3;
-  background: #25332b;
+  color: var(--photo-fg);
+  background: var(--photo-control);
   font: inherit;
   font-size: var(--fs-caption);
   text-decoration: none;
@@ -54,7 +54,7 @@
 }
 .viewer-button:focus-visible,
 .viewer-strip button:focus-visible {
-  outline: 3px solid #d0e6a0;
+  outline: 3px solid var(--photo-accent);
   outline-offset: 3px;
 }
 .viewer-button:disabled {
@@ -100,7 +100,7 @@
   flex: 1;
   min-width: 0;
   font-size: var(--fs-caption);
-  color: #d2dcd5;
+  color: var(--photo-caption);
   margin: 0;
   overflow-wrap: anywhere;
 }
@@ -116,12 +116,12 @@
   padding: 0;
   flex: 0 0 48px;
   height: 48px;
-  background: #25332b;
+  background: var(--photo-control);
   overflow: hidden;
   cursor: pointer;
 }
 .viewer-strip button[aria-current] {
-  border-color: #d0e6a0;
+  border-color: var(--photo-accent);
 }
 .viewer-strip img {
   width: 100%;

@@ -57,7 +57,7 @@
   height: 44px;
   border: 0;
   border-radius: var(--radius-field);
-  background: #101513b8;
+  background: var(--photo-veil);
   color: white;
   cursor: pointer;
   letter-spacing: 2px;
@@ -69,7 +69,7 @@
   left: 8px;
   border-radius: var(--radius-field);
   padding: 4px 8px;
-  background: #101513cc;
+  background: var(--photo-veil-strong);
   color: white;
   font-size: var(--fs-caption);
 }

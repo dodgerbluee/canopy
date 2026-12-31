@@ -32,30 +32,7 @@ jobs:
     uses: ./.github/workflows/ci.yml
     permissions:
       contents: read
-  # Runs alongside the checks. Nothing is published until both pass.
-  smoke:
-    runs-on: ubuntu-latest
-    timeout-minutes: 45
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
-      - uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
-        with:
-          context: .
-          load: true
-          tags: canopy-release-test:smoke
-          cache-from: type=gha,scope=app
-          cache-to: type=gha,scope=app,mode=max
-      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
-        with:
-          go-version-file: server/go.mod
-          cache-dependency-path: server/go.sum
-      - name: Verify bundled codec limits, photo formats and PDF/image OCR without a socket
-        run: bash scripts/release/codecs.sh
-      - name: Verify actual deployment and queued photo processing
-        run: python3 scripts/release/smoke.py
+  # Uploads the image without a tag, so nobody gets it until `bundle` names it.
   images:
     permissions:
       contents: read
@@ -63,9 +40,11 @@ jobs:
       id-token: write
       attestations: write
       security-events: write
-    needs: [prepare, check, smoke]
+    needs: prepare
     runs-on: ubuntu-latest
     timeout-minutes: 60
+    outputs:
+      digest: ${{ steps.build.outputs.digest }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -86,14 +65,13 @@ jobs:
             echo "Version already exists; use a new version or rerun only failed jobs."
             exit 1
           fi
-      - name: Publish immutable version
+      - name: Build and upload
         id: build
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
           context: .
           platforms: linux/amd64,linux/arm64
-          push: true
-          tags: ${{ needs.prepare.outputs.prefix }}:${{ needs.prepare.outputs.version }}
+          outputs: type=image,name=${{ needs.prepare.outputs.prefix }},push-by-digest=true,name-canonical=true,push=true
           build-args: VERSION=${{ needs.prepare.outputs.version }}
           labels: |
             org.opencontainers.image.source=https://github.com/${{ github.repository }}
@@ -137,11 +115,41 @@ jobs:
         with:
           name: image-app
           path: app.digest
+  smoke:
+    permissions:
+      contents: read
+      packages: read
+    needs: [prepare, images]
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Get the uploaded image
+        env:
+          IMAGE: ${{ needs.prepare.outputs.prefix }}@${{ needs.images.outputs.digest }}
+        run: |
+          docker pull "$IMAGE"
+          docker tag "$IMAGE" canopy-release-test:smoke
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: server/go.mod
+          cache-dependency-path: server/go.sum
+      - name: Verify bundled codec limits, photo formats and PDF/image OCR without a socket
+        run: bash scripts/release/codecs.sh
+      - name: Verify actual deployment and queued photo processing
+        run: python3 scripts/release/smoke.py
   bundle:
     permissions:
       contents: read
       packages: write
-    needs: [prepare, images]
+    needs: [prepare, check, images, smoke]
     runs-on: ubuntu-latest
     timeout-minutes: 10
     env:
@@ -163,6 +171,8 @@ jobs:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Name the tested image
+        run: docker buildx imagetools create --tag "$PREFIX:$VERSION" "$PREFIX@$(cat digests/app.digest)"
       - name: Create deployment bundle and digest manifest
         run: python3 scripts/release/bundle.py
       - name: Advance dev only after the whole image set succeeds

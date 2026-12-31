@@ -5,15 +5,54 @@ storage="${CANOPY_STORAGE_ROOT:-/var/lib/canopy}"
 export TMPDIR="${TMPDIR:-/tmp/canopy}"
 ready=/run/canopy/ready
 
+drop=(setpriv --no-new-privs --reuid=10001 --regid=10001 --init-groups)
+warn_owner() { echo "canopy: could not take ownership of everything in $1" >&2; }
+
+# The storage folder can hold other people's files: a Compose file, or even the
+# database's own folder. So only names Canopy writes are handed over, and only
+# from root, which earlier versions and commands run in the container leave behind.
+root_owned=(-xdev -user 0)
+
+# take_folder DIR: Canopy must be able to write in it. Nothing inside changes, and
+# a folder that already lets it in keeps its owner. Others can still read it.
+take_folder() {
+  mkdir -p "$1" || true
+  "${drop[@]}" test -w "$1" -a -x "$1" || install -d -o 10001 -g 10001 "$1" || warn_owner "$1"
+}
+# take_files DIR NAME...: root's regular files with these names, directly in DIR.
+# find does not follow links, and a PostgreSQL folder is never entered.
+take_files() {
+  local dir=$1 names=() name; shift
+  for name; do names+=(-o -name "$name"); done
+  if [ -L "$dir" ] || [ ! -d "$dir" ] || [ -e "$dir/PG_VERSION" ]; then return 0; fi
+  find "$dir" -mindepth 1 -maxdepth 1 "${root_owned[@]}" -type f \( "${names[@]:1}" \) \
+    -exec chown -h 10001:10001 {} + || warn_owner "$dir"
+}
+# take_own DIR NAME...: a folder Canopy made, and its files.
+take_own() {
+  if [ -L "$1" ] || [ ! -d "$1" ] || [ -e "$1/PG_VERSION" ]; then return 0; fi
+  find "$1" -maxdepth 0 "${root_owned[@]}" -exec chown -h 10001:10001 {} + || warn_owner "$1"
+  take_files "$@"
+}
+
 if [ "$(id -u)" = 0 ]; then
-  # Volumes may belong to root. Hand them over, then run everything without it.
   rm -f "$ready"
-  owned=("$storage" "$TMPDIR" "${XDG_DATA_HOME:-/data}" "${XDG_CONFIG_HOME:-/config}" /run/canopy)
-  mkdir -p "${owned[@]}"
-  # Not every mount allows a change of owner; the app reports what it cannot open.
-  find "${owned[@]}" ! -user 10001 -exec chown -h 10001:10001 {} + \
-    || echo 'canopy: could not take ownership of every file' >&2
-  drop=(setpriv --no-new-privs --reuid=10001 --regid=10001 --init-groups)
+  data="${XDG_DATA_HOME:-/data}" settings="${XDG_CONFIG_HOME:-/config}"
+  for dir in "$storage" "$TMPDIR" "$data" "$settings" /run/canopy; do take_folder "$dir"; done
+  x='[0-9a-f]' x4="$x$x$x$x"
+  uuid="$x4$x4-$x4-$x4-$x4-$x4$x4$x4"
+  # Keep this list in step with what the app writes under CANOPY_STORAGE_ROOT.
+  take_files "$storage" "$uuid"
+  take_own "$storage/.staged" "$uuid.part"
+  take_own "$storage/.private" ai-credentials.key '.ai-key-*'
+  take_own "$storage/keys" oidc.key '.oidc-key-*'
+  take_own "$storage/exports" "$uuid.tar" ".$uuid.part"
+  take_own "$storage/backups" 'before-upgrade-*' "$uuid.*"
+  # The web server ran as root up to 1.2.0 and keeps its certificates here.
+  for dir in "$data/caddy" "$settings/caddy"; do
+    if [ -L "$dir" ] || [ ! -d "$dir" ]; then continue; fi
+    find "$dir" "${root_owned[@]}" \( -type d -o -type f \) -exec chown -h 10001:10001 {} + || warn_owner "$dir"
+  done
   # Ports 80 and 443 need this one right on hosts that reserve them for root.
   low=("${drop[@]}" --inh-caps=-all,+net_bind_service --ambient-caps=-all,+net_bind_service)
   if "${low[@]}" true 2>/dev/null; then exec "${low[@]}" "$0" "$@"; fi

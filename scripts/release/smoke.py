@@ -120,12 +120,36 @@ def check_sign_in_limit():
     session=json.loads(request('/api/auth/login',{'password':password}))
     return session['csrfToken']
 
+# Some people keep the database's folder and their Compose file inside Canopy's.
+# Starting must hand over Canopy's own files from root, and nothing else.
+storage_files='''cd /var/lib/canopy
+    media=0a1b2c3d-0000-4000-8000-000000000001
+'''
+def seed_storage():
+    dc('run','--rm','--no-deps','-T','--entrypoint','/bin/bash','canopy','-ec',storage_files+'''
+        umask 077; mkdir -p db/base other keys .private .staged backups
+        echo 17 > db/PG_VERSION; echo x > db/base/1; echo x > "db/$media"; chown -R 999:999 db
+        echo x > docker-compose.yml; echo x > .env; chown 1000:1000 docker-compose.yml .env
+        echo x > other/file; echo x > notes.txt; echo x > backups/mine.zip; ln -s notes.txt "${media%1}2"
+        echo x > "$media"; echo x > ".staged/$media.part"; echo x > backups/before-upgrade-x.dump
+        head -c 32 /dev/urandom > keys/oidc.key''')
+def check_storage_owners():
+    owners=in_app(storage_files+'''stat -c '%u:%a %n' db db/PG_VERSION db/base/1 "db/$media" docker-compose.yml .env \\
+        other other/file notes.txt backups/mine.zip "${media%1}2" \\
+        . "$media" .staged ".staged/$media.part" keys keys/oidc.key .private backups backups/before-upgrade-x.dump''')
+    got=[line.split(':')[0] for line in owners.splitlines()]
+    expected=['999']*4+['1000']*2+['0']*5+['10001']*9
+    if got!=expected:raise RuntimeError('Startup left the storage folder with the wrong owners:\n'+owners)
+    assert '999:700 db\n' in owners and '1000:600 .env\n' in owners
+
 try:
     dc('config','-q')
     services=json.loads(dc('config','--format','json'))['services']
     assert set(services) == {'canopy','postgres'}
     assert all(v['type']=='volume' and v['target']=='/var/lib/canopy' for v in services['canopy']['volumes'])
+    seed_storage()
     dc('up','-d','--wait','--wait-timeout','180')
+    check_storage_owners()
     assert dc('exec','-T','canopy','/bin/sh','-ec','test ! -e /var/run/docker.sock; if command -v docker; then exit 1; fi; id -u canopy').strip()==b'10001'
     # Anonymous session errors must be API JSON/status, not the SPA fallback.
     session=json.loads(request('/api/auth/login',{'password':password}))
@@ -190,9 +214,10 @@ try:
             except (OSError,urllib.error.URLError):stable=0
         if time.monotonic()>deadline:raise RuntimeError('Bundled worker failure was not recovered')
         time.sleep(1)
+    check_storage_owners()
     check_client_address()
     csrf=check_sign_in_limit()
-    result={'compose':True,'clientAddressNotChosenByClient':True,'signInLimitSurvivesFlood':True,'twoServices':True,'noDockerSocketOrHostMounts':True,'faviconAssetsAnd404':True,'bundledFrontendAPIWorker':True,'ownerLogin':True,'spaDeepLink':True,'mcpRequiresCredential':True,'queuedPhotoProcessed':True,'originalCaptureDate':True,'privateDerivative':True,'supervisedRestart':True,'bootstrapSurvivesRestart':True}
+    result={'compose':True,'otherFilesKeepTheirOwner':True,'clientAddressNotChosenByClient':True,'signInLimitSurvivesFlood':True,'twoServices':True,'noDockerSocketOrHostMounts':True,'faviconAssetsAnd404':True,'bundledFrontendAPIWorker':True,'ownerLogin':True,'spaDeepLink':True,'mcpRequiresCredential':True,'queuedPhotoProcessed':True,'originalCaptureDate':True,'privateDerivative':True,'supervisedRestart':True,'bootstrapSurvivesRestart':True}
     report=Path(os.environ.get('CANOPY_RELEASE_SMOKE_REPORT',str(root/'.artifacts/agents/DEP02/smoke.json')))
     report.parent.mkdir(parents=True,exist_ok=True);report.write_text(json.dumps(result,indent=2)+'\n')
     print(json.dumps(result))

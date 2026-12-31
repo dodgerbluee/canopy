@@ -147,8 +147,15 @@ docker compose run --rm --no-deps -T --entrypoint sh canopy -c \
   'pg_restore --no-owner -d "$DATABASE_URL" /var/lib/canopy/backups/FILE.dump'
 ```
 
-The container starts as root only to hand its volumes to user 10001, then drops
-root before Canopy runs. Volumes made by earlier versions need no change.
+The container starts as root only to hand its own files to user 10001, then drops
+root before Canopy runs. Volumes made by earlier versions need no change. In the
+storage folder that means the folder itself (unless user 10001 can already write in it),
+photos and receipts, and Canopy's files in `keys`, `.private`, `.staged`, `exports` and
+`backups`, and only where root owns them. Nothing else there is changed.
+
+Give the database a folder of its own, next to Canopy's and not inside it. If you
+mount folders from the host, use for example `canopy/files` for `/var/lib/canopy` and
+`canopy/db` for PostgreSQL, and keep the Compose file and `.env` beside them.
 
 A child-process failure stops the bundled app so Docker restarts the whole
 unit. Existing owner credentials are retained across restarts and recreation.

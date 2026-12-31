@@ -5,8 +5,10 @@ RUN --mount=type=cache,target=/go/pkg/mod go mod download
 COPY server/ ./
 ARG TARGETOS=linux
 ARG TARGETARCH
+# The release number, such as 1.4.0. Without it the app calls itself "dev".
+ARG VERSION=dev
 RUN --mount=type=cache,target=/go/pkg/mod --mount=type=cache,target=/root/.cache/go-build \
-    CGO_ENABLED=0 GOOS=$TARGETOS GOARCH=$TARGETARCH go build -trimpath -ldflags='-s -w' -o /out/ ./cmd/api ./cmd/worker ./cmd/migrate ./cmd/admin ./cmd/canopy-mcp
+    CGO_ENABLED=0 GOOS=$TARGETOS GOARCH=$TARGETARCH go build -trimpath -ldflags="-s -w -X canopy/server/internal/platform.version=$VERSION" -o /out/ ./cmd/api ./cmd/worker ./cmd/migrate ./cmd/admin ./cmd/canopy-mcp
 
 FROM --platform=$BUILDPLATFORM node:24 AS web-build
 WORKDIR /src/contracts
@@ -42,13 +44,14 @@ RUN apt-get update \
  && rm -rf /var/lib/apt/lists/* \
  && groupadd --gid 10001 canopy \
  && useradd --uid 10001 --gid canopy --home-dir /var/lib/canopy --no-create-home --shell /usr/sbin/nologin canopy \
- && install -d -o 10001 -g 10001 /var/lib/canopy /work /tmp/canopy
+ && install -d -o 10001 -g 10001 /var/lib/canopy /work /tmp/canopy /run/canopy /data /config
 
 COPY --from=go-build /out/ /usr/local/bin/
 COPY --from=caddy /usr/bin/caddy /usr/local/bin/caddy
 COPY docker/canopy-run /usr/local/bin/canopy-run
 COPY --from=web-build /out/browser/ /srv/
 COPY docker/Caddyfile.web /etc/caddy/Caddyfile
+COPY LICENSE NOTICE /usr/share/doc/canopy/
 RUN chmod 755 /usr/local/bin/canopy-run /usr/local/bin/caddy \
  && caddy version \
  && prlimit --version \
@@ -63,7 +66,11 @@ ENV CANOPY_ENV=dev \
     XDG_CONFIG_HOME=/config \
     XDG_DATA_HOME=/data \
     CANOPY_API_UPSTREAM=127.0.0.1:8080
+ARG VERSION=dev
+LABEL org.opencontainers.image.version=$VERSION \
+      org.opencontainers.image.source=https://github.com/dodgerbluee/canopy \
+      org.opencontainers.image.licenses=PolyForm-Noncommercial-1.0.0
 WORKDIR /work
 EXPOSE 80 443
-HEALTHCHECK --start-period=30s --interval=10s --timeout=5s --retries=18 CMD test -f /run/canopy-ready && wget -q -O /dev/null http://127.0.0.1/readyz || exit 1
+HEALTHCHECK --start-period=30s --interval=10s --timeout=5s --retries=18 CMD test -f /run/canopy/ready && wget -q -O /dev/null http://127.0.0.1/readyz || exit 1
 CMD ["/usr/local/bin/canopy-run"]

@@ -122,8 +122,11 @@ func (s *Users) SetRole(ctx context.Context, owner, actor, person pgtype.UUID, r
 		return ErrInput
 	}
 	return s.changePerson(ctx, owner, actor, person, func(tx pgx.Tx) error {
-		_, err := tx.Exec(ctx, "UPDATE auth_users SET role=$3 WHERE id=$1 AND owner_id=$2", person, owner, role)
-		return err
+		tag, err := tx.Exec(ctx, "UPDATE auth_users SET role=$3 WHERE id=$1 AND owner_id=$2 AND role<>$3", person, owner, role)
+		if err != nil || tag.RowsAffected() == 0 || person == actor {
+			return err
+		}
+		return endSessions(ctx, tx, owner, person)
 	})
 }
 
@@ -138,38 +141,91 @@ func (s *Users) Remove(ctx context.Context, owner, actor, person pgtype.UUID) er
 			return err
 		}
 		if primary {
-			return fmt.Errorf("%w: the first account belongs to the garden and cannot be removed", ErrInput)
+			return errFirstAccount
 		}
-		if _, err := tx.Exec(ctx, "DELETE FROM sessions WHERE user_id=$1 AND owner_id=$2", person, owner); err != nil {
-			return err
-		}
-		_, err := tx.Exec(ctx, "DELETE FROM auth_users WHERE id=$1 AND owner_id=$2", person, owner)
-		return err
+		return deleteAccount(ctx, tx, owner, person)
 	})
 }
 
-// UpdateSelf changes the signed-in person's own name. A new username, which is
-// what they sign in with, also takes their current password.
-func (s *Users) UpdateSelf(ctx context.Context, owner, id pgtype.UUID, username, displayName, current string) (User, error) {
-	username = strings.ToLower(strings.TrimSpace(username))
-	displayName = strings.TrimSpace(displayName)
-	if !validUser(UserInput{Username: username, DisplayName: displayName, Role: "MEMBER"}) {
+// RemoveSelf deletes the signed-in person's own account. The first account holds
+// the garden itself, and somebody must stay in charge, so those are refused.
+func (s *Users) RemoveSelf(ctx context.Context, owner, id pgtype.UUID, current string) error {
+	tx, err := s.Pool.Begin(ctx)
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback(ctx)
+	if _, err = tx.Exec(ctx, "SELECT id FROM owner WHERE id=$1 FOR UPDATE", owner); err != nil {
+		return err
+	}
+	var primary bool
+	var hash string
+	if err = tx.QueryRow(ctx, "SELECT is_primary,password_hash FROM auth_users WHERE id=$1 AND owner_id=$2", id, owner).Scan(&primary, &hash); err != nil {
+		return err
+	}
+	if primary {
+		return errFirstAccount
+	}
+	if hash != "" && !VerifyPassword(hash, current) {
+		return ErrInvalidCredential
+	}
+	if err = deleteAccount(ctx, tx, owner, id); err != nil {
+		return err
+	}
+	if err = settleAdmins(ctx, tx, owner); err != nil {
+		return err
+	}
+	return tx.Commit(ctx)
+}
+
+var errFirstAccount = fmt.Errorf("%w: the first account belongs to the garden and cannot be removed", ErrInput)
+
+func deleteAccount(ctx context.Context, tx pgx.Tx, owner, person pgtype.UUID) error {
+	if _, err := tx.Exec(ctx, "DELETE FROM sessions WHERE user_id=$1 AND owner_id=$2", person, owner); err != nil {
+		return err
+	}
+	_, err := tx.Exec(ctx, "DELETE FROM auth_users WHERE id=$1 AND owner_id=$2", person, owner)
+	return err
+}
+
+// SelfInput is what people may change about themselves. An omitted email keeps
+// the one they have.
+type SelfInput struct {
+	Username        string  `json:"username"`
+	DisplayName     string  `json:"displayName"`
+	Email           *string `json:"email"`
+	CurrentPassword string  `json:"currentPassword"`
+}
+
+// UpdateSelf changes the signed-in person's own details. A new username, which
+// is what they sign in with, or email also takes their current password.
+func (s *Users) UpdateSelf(ctx context.Context, owner, id pgtype.UUID, in SelfInput) (User, error) {
+	in.Username = strings.ToLower(strings.TrimSpace(in.Username))
+	in.DisplayName = strings.TrimSpace(in.DisplayName)
+	if !validUser(UserInput{Username: in.Username, DisplayName: in.DisplayName, Role: "MEMBER"}) {
 		return User{}, ErrInput
+	}
+	email, err := cleanEmail(in.Email)
+	if err != nil {
+		return User{}, err
 	}
 	tx, err := s.Pool.Begin(ctx)
 	if err != nil {
 		return User{}, err
 	}
 	defer tx.Rollback(ctx)
-	var old, hash string
-	if err = tx.QueryRow(ctx, `SELECT u.username,CASE WHEN u.is_primary THEN o.password_hash ELSE u.password_hash END
- FROM auth_users u JOIN owner o ON o.id=u.owner_id WHERE u.id=$1 AND u.owner_id=$2 FOR UPDATE OF u`, id, owner).Scan(&old, &hash); err != nil {
+	var old, oldEmail, hash string
+	if err = tx.QueryRow(ctx, `SELECT u.username,coalesce(u.email,''),CASE WHEN u.is_primary THEN o.password_hash ELSE u.password_hash END
+ FROM auth_users u JOIN owner o ON o.id=u.owner_id WHERE u.id=$1 AND u.owner_id=$2 FOR UPDATE OF u`, id, owner).Scan(&old, &oldEmail, &hash); err != nil {
 		return User{}, err
 	}
-	if username != old && hash != "" && !VerifyPassword(hash, current) {
+	if email == nil {
+		email = &oldEmail
+	}
+	if (in.Username != old || *email != oldEmail) && hash != "" && !VerifyPassword(hash, in.CurrentPassword) {
 		return User{}, ErrInvalidCredential
 	}
-	if _, err = tx.Exec(ctx, "UPDATE auth_users SET username=$3,display_name=$4 WHERE id=$1 AND owner_id=$2", id, owner, username, displayName); err != nil {
+	if _, err = tx.Exec(ctx, "UPDATE auth_users SET username=$3,display_name=$4,email=nullif($5,'') WHERE id=$1 AND owner_id=$2", id, owner, in.Username, in.DisplayName, *email); err != nil {
 		return User{}, taken(err)
 	}
 	if err = tx.Commit(ctx); err != nil {

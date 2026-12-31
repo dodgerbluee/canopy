@@ -2,9 +2,14 @@ package httpx
 
 import (
 	"encoding/json"
+	"log/slog"
 	"net/http"
+	"net/http/httptest"
+	"path/filepath"
 	"strings"
 	"testing"
+
+	"canopy/server/internal/identity"
 )
 
 type client struct {
@@ -96,6 +101,76 @@ func TestInviteAndRoleHTTPBoundaries(t *testing.T) {
 	keeper.do(t, "DELETE", "/api/auth/garden/people/"+id(member), "", 200)
 	member.do(t, "GET", "/api/auth/me", "", 401)
 	if msg := first.do(t, "DELETE", "/api/auth/users/"+id(first), "", 400); !strings.Contains(msg, "Ask another admin to remove your account.") {
+		t.Fatalf("message: %s", msg)
+	}
+}
+
+func TestSignInLimitIsPerAccountAndPerRealAddress(t *testing.T) {
+	e := userHTTPEnv(t)
+	first := signIn(t, e, "/api/auth/setup", `{"username":"gardener","password":"garden-passphrase","workspaceName":"Trees","timezone":"UTC","currency":"USD"}`)
+	e.srv.Close()
+	users := identity.NewUsers(e.pool, e.sessions)
+	users.Hasher = identity.NewPasswordHasher(identity.Argon2Params{Memory: 64, Iterations: 1, Parallelism: 1})
+	oidc, err := identity.NewOIDC(users, filepath.Join(t.TempDir(), "oidc.key"), "http://localhost:7080")
+	if err != nil {
+		t.Fatal(err)
+	}
+	cfg := e.cfg
+	cfg.TrustProxyProto = true
+	mux := http.NewServeMux()
+	auth := NewAuth(e.owners, e.sessions, identity.NewLoginLimiter(3), cfg, slog.New(slog.DiscardHandler))
+	auth.Register(mux)
+	auth.EnableUsers(mux, users, oidc)
+	try := func(remote, claimed, name string) int {
+		r := httptest.NewRequest("POST", "/api/auth/login", strings.NewReader(`{"username":"`+name+`","password":"wrong-passphrase"}`))
+		r.Header.Set("Content-Type", "application/json")
+		r.RemoteAddr = remote + ":5000"
+		if claimed != "" {
+			r.Header.Set(ClientIPHeader, claimed)
+		}
+		w := httptest.NewRecorder()
+		mux.ServeHTTP(w, r)
+		return w.Code
+	}
+	for i := range 3 {
+		if code := try("127.0.0.1", "203.0.113.7", "gardener"); code != 401 {
+			t.Fatalf("attempt %d: %d", i, code)
+		}
+	}
+	if code := try("127.0.0.1", "203.0.113.8", "gardener"); code != 429 {
+		t.Fatalf("the account limit is missing: %d", code)
+	}
+	if code := try("127.0.0.1", "203.0.113.7", "someone"); code != 429 {
+		t.Fatalf("the address limit is missing: %d", code)
+	}
+	if code := try("127.0.0.1", "203.0.113.9", "helper"); code != 401 {
+		t.Fatalf("one person's mistakes locked out another: %d", code)
+	}
+	// Only the web server in the same container may name the address.
+	for range 3 {
+		try("198.51.100.1", "203.0.113.10", "spoof-"+string(rune('a')))
+	}
+	if code := try("198.51.100.1", "203.0.113.11", "other"); code != 429 {
+		t.Fatalf("a client chose its own address: %d", code)
+	}
+	_ = first
+}
+
+func TestSessionShowsVersionAndSelfRemovalSignsOut(t *testing.T) {
+	e := userHTTPEnv(t)
+	first := signIn(t, e, "/api/auth/setup", `{"username":"gardener","password":"garden-passphrase","workspaceName":"Trees","timezone":"UTC","currency":"USD"}`)
+	if s := first.do(t, "GET", "/api/auth/session", "", 200); !strings.Contains(s, `"version":"dev"`) {
+		t.Fatalf("session: %s", s)
+	}
+	if msg := first.do(t, "DELETE", "/api/auth/me", `{"currentPassword":"garden-passphrase"}`, 400); !strings.Contains(msg, "first account") {
+		t.Fatalf("message: %s", msg)
+	}
+	first.do(t, "POST", "/api/auth/users", `{"username":"helper","displayName":"Helper","role":"MEMBER","password":"helper-passphrase","disabled":false}`, 200)
+	helper := signIn(t, e, "/api/auth/login", `{"username":"helper","password":"helper-passphrase"}`)
+	helper.do(t, "DELETE", "/api/auth/me", `{"currentPassword":"wrong-passphrase"}`, 401)
+	helper.do(t, "DELETE", "/api/auth/me", `{"currentPassword":"helper-passphrase"}`, 200)
+	helper.do(t, "GET", "/api/auth/me", "", 401)
+	if msg := first.do(t, "POST", "/api/auth/oidc/test", `{"issuer":"http://auth.example.com"}`, 400); !strings.Contains(msg, "https://") {
 		t.Fatalf("message: %s", msg)
 	}
 }

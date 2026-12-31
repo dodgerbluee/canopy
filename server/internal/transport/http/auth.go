@@ -127,9 +127,12 @@ func (a *Auth) handleLogin(w http.ResponseWriter, r *http.Request) {
 		platform.WriteProblem(w, r, a.log, http.StatusUnsupportedMediaType, "UNSUPPORTED_MEDIA_TYPE", "Expected application/json")
 		return
 	}
-	source := clientIP(r)
-	if !a.limiter.Allow("ip:"+source) || !a.limiter.Allow("account") {
+	source := a.clientIP(r)
+	limited := func() {
 		platform.WriteProblem(w, r, a.log, http.StatusTooManyRequests, "RATE_LIMITED", "Too many login attempts")
+	}
+	if !a.limiter.Allow("ip:" + source) {
+		limited()
 		return
 	}
 	r.Body = http.MaxBytesReader(w, r.Body, 1<<16)
@@ -139,6 +142,11 @@ func (a *Auth) handleLogin(w http.ResponseWriter, r *http.Request) {
 	}
 	if err := json.NewDecoder(r.Body).Decode(&body); err != nil && !errors.Is(err, io.EOF) {
 		platform.WriteProblem(w, r, a.log, http.StatusBadRequest, "INVALID_REQUEST", "Invalid request body")
+		return
+	}
+	// Each account has its own budget, so guessing at one leaves the others open.
+	if !a.limiter.Allow("account:" + strings.ToLower(strings.TrimSpace(body.Username))) {
+		limited()
 		return
 	}
 	var sess identity.IssuedSession
@@ -205,6 +213,9 @@ func (a *Auth) handlePassword(w http.ResponseWriter, r *http.Request) {
 	}
 	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
 		platform.WriteProblem(w, r, a.log, http.StatusBadRequest, "INVALID_REQUEST", "Invalid request body")
+		return
+	}
+	if !a.passwordTry(w, r, p, body.CurrentPassword) {
 		return
 	}
 	var sess identity.IssuedSession
@@ -281,11 +292,13 @@ func (a *Auth) originOK(r *http.Request) bool {
 }
 
 type sessionResponse struct {
-	Authenticated bool           `json:"authenticated"`
-	CSRFToken     string         `json:"csrfToken,omitempty"`
-	ExpiresAt     string         `json:"expiresAt,omitempty"`
-	WorkspaceID   string         `json:"workspaceId,omitempty"`
-	User          *identity.User `json:"user,omitempty"`
+	Authenticated bool   `json:"authenticated"`
+	CSRFToken     string `json:"csrfToken,omitempty"`
+	ExpiresAt     string `json:"expiresAt,omitempty"`
+	WorkspaceID   string `json:"workspaceId,omitempty"`
+	// Version is the release this server was built as, for the account menu.
+	Version string         `json:"version"`
+	User    *identity.User `json:"user,omitempty"`
 }
 
 func (a *Auth) writeSession(ctx context.Context, w http.ResponseWriter, s dbgen.Session, csrf string, workspaceID pgtype.UUID) {
@@ -308,6 +321,7 @@ func (a *Auth) writeSession(ctx context.Context, w http.ResponseWriter, s dbgen.
 		CSRFToken:     csrf,
 		ExpiresAt:     expires,
 		WorkspaceID:   uuidString(workspaceID),
+		Version:       platform.Version(),
 	})
 }
 
@@ -343,12 +357,22 @@ func writeJSON(w http.ResponseWriter, status int, v any) {
 	_ = json.NewEncoder(w).Encode(v)
 }
 
-// clientIP uses the transport address, not X-Forwarded-For: rate-limit
-// identity must not be spoofable by the client.
-func clientIP(r *http.Request) string {
+// ClientIPHeader carries the address the bundled web server worked out for the
+// person's device. It always overwrites whatever the client sent.
+const ClientIPHeader = "X-Canopy-Client-IP"
+
+// clientIP is what rate limits count by, so a client must not be able to choose
+// it. The header counts only from the web server inside the same container;
+// anyone else is known by the address they connect from.
+func (a *Auth) clientIP(r *http.Request) string {
 	host, _, err := net.SplitHostPort(r.RemoteAddr)
 	if err != nil {
 		return r.RemoteAddr
+	}
+	if a.cfg.TrustProxyProto && net.ParseIP(host).IsLoopback() {
+		if ip := net.ParseIP(r.Header.Get(ClientIPHeader)); ip != nil {
+			return ip.String()
+		}
 	}
 	return host
 }

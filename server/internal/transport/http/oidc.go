@@ -38,8 +38,20 @@ func (a *Auth) handleOIDCSave(w http.ResponseWriter, r *http.Request) {
 }
 func (a *Auth) handleOIDCTest(w http.ResponseWriter, r *http.Request) {
 	p, _ := PrincipalFrom(r.Context())
-	if err := a.oidc.Test(r.Context(), p.OwnerID); err != nil {
-		platform.WriteProblem(w, r, a.log, 400, "CONNECTION_FAILED", "Discovery failed. Check the issuer, TLS certificate and connection settings.")
+	// With a body it tests what is typed in the form; without one, what is saved.
+	var draft *identity.OIDCInput
+	if r.ContentLength != 0 {
+		draft = &identity.OIDCInput{}
+		if !a.decode(w, r, draft) {
+			return
+		}
+	}
+	problem, err := a.oidc.Test(r.Context(), p.OwnerID, draft)
+	if err != nil {
+		problem = "The saved connection could not be read. Edit it and enter the client secret again."
+	}
+	if problem != "" {
+		platform.WriteProblem(w, r, a.log, 400, "CONNECTION_FAILED", problem)
 		return
 	}
 	writeJSON(w, 200, map[string]string{"message": "Canopy can reach this provider. To check the whole sign-in, connect your own account."})
@@ -52,7 +64,7 @@ func (a *Auth) oidcCookie(w http.ResponseWriter, value string, remove bool) {
 	http.SetCookie(w, &http.Cookie{Name: "canopy_oidc", Value: value, Path: "/api/auth/oidc", HttpOnly: true, Secure: a.cfg.CookieSecure, SameSite: http.SameSiteLaxMode, MaxAge: age})
 }
 func (a *Auth) handleOIDCStart(w http.ResponseWriter, r *http.Request) {
-	if !a.limiter.Allow("oidc:" + clientIP(r)) {
+	if !a.limiter.Allow("oidc:" + a.clientIP(r)) {
 		platform.WriteProblem(w, r, a.log, 429, "RATE_LIMITED", "Too many attempts")
 		return
 	}

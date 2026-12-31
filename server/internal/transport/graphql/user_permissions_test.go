@@ -17,6 +17,8 @@ func TestMemberCredentialFieldsCannotUseAliasesOrFragments(t *testing.T) {
 		`query { ...Access } fragment Access on Query { agentSettings { enabled } }`,
 		`query { ... on Query { agentSettings { endpoint } } }`,
 		`mutation { requestExport { problems { message } } }`, // carries the addresses admins set up
+		`query { exportJob(id: "00000000-0000-0000-0000-000000000000") { state } }`,
+		`query { mine: exportJob(id: "00000000-0000-0000-0000-000000000000") { id } }`,
 		`mutation { restoreSoilChannel(channel: "soilmoisture1") { problems { message } } }`,
 		`mutation { updateWorkspace(input: {expectedRevision: 1, displayName: "Mine"}) { problems { message } } }`,
 	} {

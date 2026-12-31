@@ -34,8 +34,18 @@ func NewExportDelivery(pool *pgxpool.Pool, exportsDir string, log *slog.Logger) 
 	return &ExportDelivery{DB: dbgen.New(pool), ExportsDir: exportsDir, Log: log}
 }
 
-// Handler returns the download endpoint; mount behind RequirePrincipal.
-func (e *ExportDelivery) Handler() http.HandlerFunc { return e.handle }
+// Handler is the download for people; mount behind RequirePrincipal. An export
+// holds everything in the garden and the addresses admins set up, so only garden
+// admins may fetch one. Agents have their own rules in AgentExportDelivery.
+func (e *ExportDelivery) Handler() http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		if p, ok := PrincipalFrom(r.Context()); ok && p.Role != "ADMIN" {
+			e.problem(w, r, http.StatusForbidden, "FORBIDDEN", "Administrator access required.")
+			return
+		}
+		e.handle(w, r)
+	}
+}
 
 func (e *ExportDelivery) handle(w http.ResponseWriter, r *http.Request) {
 	p, ok := PrincipalFrom(r.Context())

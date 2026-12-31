@@ -98,7 +98,7 @@ func TestInviteWorksOnceForTheRoleChosen(t *testing.T) {
 		t.Fatal(err)
 	}
 	offer, err := s.InviteOffer(ctx, token)
-	if err != nil || offer.GardenName != "My trees" || offer.Role != "MEMBER" || offer.InvitedBy != "Gardener" {
+	if err != nil || offer.GardenName != "My trees" || offer.Role != "MEMBER" || offer.InvitedBy != "gardener" {
 		t.Fatalf("offer: %+v %v", offer, err)
 	}
 	// A taken username does not use the invite up.

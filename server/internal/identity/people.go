@@ -286,7 +286,7 @@ func (s *Users) Avatar(ctx context.Context, owner, id pgtype.UUID) ([]byte, erro
 }
 
 func (s *Users) Invites(ctx context.Context, owner pgtype.UUID) ([]Invite, error) {
-	rows, err := s.Pool.Query(ctx, `SELECT g.id::text,g.role,u.display_name,g.expires_at FROM garden_invites g JOIN auth_users u ON u.id=g.created_by
+	rows, err := s.Pool.Query(ctx, `SELECT g.id::text,g.role,u.username,g.expires_at FROM garden_invites g JOIN auth_users u ON u.id=g.created_by
  WHERE g.owner_id=$1 AND g.used_at IS NULL AND g.expires_at>now() ORDER BY g.created_at DESC`, owner)
 	if err != nil {
 		return nil, err
@@ -318,7 +318,7 @@ func (s *Users) CreateInvite(ctx context.Context, owner, actor pgtype.UUID, role
 	inv := Invite{ID: uuidString(platform.UUIDv4{}.New()), Role: role}
 	err = s.Pool.QueryRow(ctx, `INSERT INTO garden_invites(id,owner_id,role,token_hash,created_by,expires_at)
  SELECT $1,$2,$3,$4,u.id,now()+$6::interval FROM auth_users u WHERE u.id=$5 AND u.owner_id=$2 AND u.role='ADMIN' AND NOT u.disabled
- RETURNING expires_at,(SELECT display_name FROM auth_users WHERE id=$5)`, inv.ID, owner, role, HashToken(token), actor, InviteLifetime).Scan(&inv.ExpiresAt, &inv.CreatedBy)
+ RETURNING expires_at,(SELECT username FROM auth_users WHERE id=$5)`, inv.ID, owner, role, HashToken(token), actor, InviteLifetime).Scan(&inv.ExpiresAt, &inv.CreatedBy)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return Invite{}, "", ErrAccess
 	}
@@ -346,7 +346,7 @@ func (s *Users) InviteOffer(ctx context.Context, token string) (InviteOffer, err
 		return InviteOffer{}, err
 	}
 	var o InviteOffer
-	err = s.Pool.QueryRow(ctx, `SELECT w.display_name,g.role,u.display_name FROM garden_invites g
+	err = s.Pool.QueryRow(ctx, `SELECT w.display_name,g.role,u.username FROM garden_invites g
  JOIN workspace w ON w.owner_id=g.owner_id JOIN auth_users u ON u.id=g.created_by WHERE g.id=$1`, id).Scan(&o.GardenName, &o.Role, &o.InvitedBy)
 	return o, err
 }

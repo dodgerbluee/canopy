@@ -75,15 +75,10 @@ describe('AccountSettings', () => {
   });
 
   it('offers advice, not forms, to someone without a password', async () => {
-    const { f, root, button } = await render({ ...MEMBER, hasPassword: false });
+    const { root, button } = await render({ ...MEMBER, hasPassword: false });
     expect(root.textContent).toContain('Ask an instance admin to set a password for you.');
-    for (const name of ['Connect Garden ID', 'Disconnect', 'Change password'])
+    for (const name of ['Connect Garden ID', 'Disconnect', 'Change password', 'Edit profile'])
       expect(button(name)).toBeUndefined();
-    button('Edit profile')!.click();
-    f.detectChanges();
-    expect(document.querySelector('#profile-name')).not.toBeNull();
-    expect(document.querySelector('#profile-username')).toBeNull();
-    expect(document.querySelector('#profile-email')).toBeNull();
   });
 
   it('sends an instance admin without a password to someone else', async () => {

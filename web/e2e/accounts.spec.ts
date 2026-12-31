@@ -49,13 +49,12 @@ test('setup → invite → roles → admin → what a user may not do', async ({
   await page.getByRole('link', { name: 'Account', exact: true }).click();
   await page.getByRole('button', { name: 'Edit profile' }).click();
   const profile = page.getByRole('dialog', { name: 'Edit profile' });
-  await profile.getByLabel('Name', { exact: true }).fill('Robin Fields');
   await profile.getByLabel('Email (optional)').fill('robin@example.com');
   await profile.getByRole('button', { name: 'Save profile' }).click();
   await expect(profile.getByRole('alert')).toContainText('current password');
   await profile.getByLabel('Current password').fill(PASSWORD);
   await profile.getByRole('button', { name: 'Save profile' }).click();
-  await expect(menu(page)).toHaveAccessibleName('Account menu for Robin Fields');
+  await expect(menu(page)).toHaveAccessibleName('Account menu for gardenadmin');
   await page.locator('avatar-picker input[type=file]').setInputFiles('e2e/fixtures/receipt.png');
   await page.getByRole('button', { name: 'Use this photo' }).click();
   await expect(menu(page).locator('img')).toHaveAttribute('src', /\/api\/auth\/avatars\//);
@@ -91,9 +90,8 @@ test('setup → invite → roles → admin → what a user may not do', async ({
   const helper = await theirs.newPage();
   await helper.goto(link);
   await expect(helper.getByRole('heading', { name: 'You’re invited' })).toBeVisible();
-  await expect(helper.getByText('Robin Fields invited you')).toBeVisible();
+  await expect(helper.getByText('gardenadmin invited you')).toBeVisible();
   await clean(helper, 'invite-page-phone');
-  await helper.getByLabel('Your name').fill('Garden helper');
   await helper.getByLabel('Username').fill('helper');
   await helper.getByLabel('Password').fill(HELPER_PASSWORD);
   await helper.getByRole('button', { name: 'Join the garden' }).click();
@@ -105,7 +103,7 @@ test('setup → invite → roles → admin → what a user may not do', async ({
 
   // ── a user sees people, but cannot change them or reach Admin ────────────
   await helper.goto('/settings/people');
-  await expect(helper.getByText('Robin Fields')).toBeVisible();
+  await expect(helper.getByText('gardenadmin').first()).toBeVisible();
   await expect(helper.getByRole('button', { name: 'Invite someone' })).toHaveCount(0);
   await clean(helper, 'people-as-user-phone');
   await helper.goto('/admin/users');
@@ -115,9 +113,9 @@ test('setup → invite → roles → admin → what a user may not do', async ({
 
   // ── the garden's admin role gives setup, and still not Admin ─────────────
   await page.reload();
-  await page.getByLabel('Role of Garden helper').selectOption('ADMIN');
+  await page.getByLabel('Role of helper').selectOption('ADMIN');
   await page.getByRole('button', { name: 'Make admin' }).click();
-  await expect(page.getByText('Garden helper is now an admin.')).toBeVisible();
+  await expect(page.getByText('helper is now an admin.')).toBeVisible();
   await clean(page, 'people');
   // Other access means signing in again, then an old address still leads on.
   await helper.goto('/');
@@ -134,8 +132,8 @@ test('setup → invite → roles → admin → what a user may not do', async ({
   await page.getByRole('menuitem', { name: 'Admin' }).click();
   await expect(page.getByRole('heading', { level: 1, name: 'Admin' })).toBeVisible();
   await clean(page, 'admin-users');
-  await page.getByRole('button', { name: /^Robin Fields/ }).click();
-  const self = page.getByRole('dialog', { name: 'Robin Fields' });
+  await page.getByRole('button', { name: /^gardenadmin/ }).click();
+  const self = page.getByRole('dialog', { name: 'gardenadmin' });
   await self.getByLabel('Instance admin').uncheck();
   await self.getByRole('button', { name: 'Save user' }).click();
   await expect(self.getByRole('alert')).toBeVisible();
@@ -143,8 +141,8 @@ test('setup → invite → roles → admin → what a user may not do', async ({
   await self.getByRole('button', { name: 'Cancel', exact: true }).click();
   await page.getByRole('button', { name: 'Discard changes', exact: true }).click();
 
-  await page.getByRole('button', { name: /^Garden helper/ }).click();
-  const edit = page.getByRole('dialog', { name: 'Garden helper' });
+  await page.getByRole('button', { name: /^helper/ }).click();
+  const edit = page.getByRole('dialog', { name: 'helper' });
   await edit.getByLabel('New password').fill('reset-by-the-admin');
   await edit.getByLabel('Your current password').fill('not-my-password');
   await edit.getByRole('button', { name: 'Save user' }).click();
@@ -191,12 +189,12 @@ test('setup → invite → roles → admin → what a user may not do', async ({
 
   // ── removed people are out, and nothing they did is lost ─────────────────
   await page.goto('/settings/people');
-  await page.getByRole('button', { name: 'Remove Garden helper' }).click();
+  await page.getByRole('button', { name: 'Remove helper' }).click();
   await page
-    .getByRole('dialog', { name: 'Remove Garden helper?' })
+    .getByRole('dialog', { name: 'Remove helper?' })
     .getByRole('button', { name: 'Remove person', exact: true })
     .click();
-  await expect(page.getByText('Garden helper was removed.')).toBeVisible();
+  await expect(page.getByText('helper was removed.')).toBeVisible();
   await helper.goto('/');
   await expect(helper).toHaveURL(/\/login/);
   await signOut(page);

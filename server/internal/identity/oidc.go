@@ -254,6 +254,21 @@ func (s *OIDC) Start(ctx context.Context, owner, user, session pgtype.UUID) (aut
 	return s.start(ctx, owner, user, session, pgtype.UUID{})
 }
 
+// Link starts connecting the signed-in person's own provider account. Their
+// password comes first: nothing is sent to the provider without it. The session
+// that asked must still be open when they come back, and a new password, a role
+// given by someone else or a disabled account closes it.
+func (s *OIDC) Link(ctx context.Context, owner, user, session pgtype.UUID, current string) (authURL, browser string, err error) {
+	if err = s.Users.Confirm(ctx, owner, user, current); err != nil {
+		return "", "", err
+	}
+	authURL, _, browser, err = s.Start(ctx, owner, user, session)
+	if err != nil {
+		return "", "", fmt.Errorf("%w: %w", ErrOIDC, err)
+	}
+	return authURL, browser, nil
+}
+
 // StartInvite signs in someone new. Their invite is used up only once the
 // provider has confirmed who they are.
 func (s *OIDC) StartInvite(ctx context.Context, token string) (authURL, state, browser string, err error) {
@@ -451,14 +466,10 @@ func (s *OIDC) Delete(ctx context.Context, owner, actor pgtype.UUID) error {
 	_, err = s.Users.Pool.Exec(ctx, "DELETE FROM oidc_connections WHERE owner_id=$1", owner)
 	return err
 }
-func (s *OIDC) Unlink(ctx context.Context, owner, user pgtype.UUID) error {
-	u, err := s.Users.ByID(ctx, owner, user)
-	if err != nil {
+func (s *OIDC) Unlink(ctx context.Context, owner, user pgtype.UUID, current string) error {
+	if err := s.Users.Confirm(ctx, owner, user, current); err != nil {
 		return err
 	}
-	if !u.HasPassword {
-		return errors.New("ask an instance admin to set you a password before disconnecting")
-	}
-	_, err = s.Users.Pool.Exec(ctx, "DELETE FROM oidc_identities WHERE user_id=$1", user)
+	_, err := s.Users.Pool.Exec(ctx, "DELETE FROM oidc_identities WHERE user_id=$1", user)
 	return err
 }

@@ -48,6 +48,12 @@ An earlier version of this file said that one address was stopped after ten trie
 - Twelve single sign-on tests in a row: ten answers, then 429.
 - `admin owner recover` with 5 characters: refused, exit 1. With 12: done.
 
+## Connecting single sign-on with the current password
+
+- The built image with a small test provider, at 390 and 1280 pixels, light and dark: connecting and disconnecting refused an empty and a wrong password and worked with the right one; too many tries gave the waiting message; a connected account signed in; someone joined by invite. No page errors, Axe violations or sideways scrolling. Screenshots were looked at.
+- An account without a password saw advice instead of the forms, and could still change its name. `admin owner recover --username` gave an instance admin without a password one, and their connection stayed.
+- Go tests: a started connection cannot be finished after a new password, a changed role or a disabled account.
+
 ## Not tested
 
 - A real identity provider, model, Home Assistant, gateway or phone. AMD64 was not built here.

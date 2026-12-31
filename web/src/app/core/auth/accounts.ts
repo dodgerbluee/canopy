@@ -24,6 +24,12 @@ export interface GardenUser extends GardenPerson {
   createdAt: string;
   lastLoginAt: string | null;
 }
+/** An account with only single sign-on has nothing to confirm a change with. */
+export function askForPassword(user: GardenUser): string {
+  return user.instanceAdmin
+    ? 'Ask another instance admin to set a password for you, or run admin owner recover on the server.'
+    : 'Ask an instance admin to set a password for you.';
+}
 export interface Invite {
   id: string;
   role: GardenRole;

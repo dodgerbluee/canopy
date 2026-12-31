@@ -71,6 +71,8 @@ func (a *Auth) userError(w http.ResponseWriter, r *http.Request, err error) {
 		status, code, message = 409, "CONFLICT", err.Error()
 	case errors.Is(err, identity.ErrInput):
 		status, code, message = 400, "INVALID_REQUEST", err.Error()
+	case errors.Is(err, identity.ErrNoPassword):
+		status, code, message = 403, "PASSWORD_REQUIRED", err.Error()
 	case errors.Is(err, identity.ErrInvalidCredential):
 		status, code, message = 401, "INVALID_CREDENTIALS", "That password is not right"
 	}

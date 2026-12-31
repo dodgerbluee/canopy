@@ -163,7 +163,7 @@ func TestOIDCExplicitLinkThenLogin(t *testing.T) {
 	if _, _, _, err = s.Finish(ctx, state, browser, code); !errors.Is(err, ErrOIDC) {
 		t.Fatalf("callback replay accepted: %v", err)
 	}
-	if err = s.Unlink(ctx, owner, owner); err != nil {
+	if err = s.Unlink(ctx, owner, owner, "garden-passphrase"); err != nil {
 		t.Fatal(err)
 	}
 }
@@ -368,5 +368,181 @@ func TestOIDCTestNamesTheProblemWithoutSaving(t *testing.T) {
 	}
 	if cfg, err := o.Settings(ctx, owner); err != nil || cfg.Revision != 0 {
 		t.Fatalf("a test saved the draft: %+v %v", cfg, err)
+	}
+}
+
+func TestConnectingAndDisconnectingNeedThePassword(t *testing.T) {
+	s, p, admin := oidcFixture(t, false)
+	ctx := context.Background()
+	owner := parseTestID(admin.ID)
+	_, local, err := s.Users.Login(ctx, "gardener", "garden-passphrase")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, wrong := range []string{"", "wrong-passphrase"} {
+		if _, _, err = s.Link(ctx, owner, owner, local.Session.ID, wrong); !errors.Is(err, ErrInvalidCredential) {
+			t.Fatalf("started with %q: %v", wrong, err)
+		}
+	}
+	var started int
+	if err = s.Users.Pool.QueryRow(ctx, "SELECT count(*) FROM oidc_attempts").Scan(&started); err != nil || started != 0 {
+		t.Fatalf("%d connections started without the password: %v", started, err)
+	}
+	target, browser, err := s.Link(ctx, owner, owner, local.Session.ID, "garden-passphrase")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, _, linked, err := s.Finish(ctx, stateOf(t, target), browser, p.issue(target)); err != nil || !linked {
+		t.Fatalf("connect: %v %v", linked, err)
+	}
+	for _, wrong := range []string{"", "wrong-passphrase"} {
+		if err = s.Unlink(ctx, owner, owner, wrong); !errors.Is(err, ErrInvalidCredential) {
+			t.Fatalf("disconnected with %q: %v", wrong, err)
+		}
+	}
+	if u, err := s.Users.ByID(ctx, owner, owner); err != nil || !u.OIDCLinked {
+		t.Fatalf("a refused disconnect removed the link: %v", err)
+	}
+	if err = s.Unlink(ctx, owner, owner, "garden-passphrase"); err != nil {
+		t.Fatal(err)
+	}
+	if u, err := s.Users.ByID(ctx, owner, owner); err != nil || u.OIDCLinked {
+		t.Fatalf("still connected: %v", err)
+	}
+}
+
+func stateOf(t *testing.T, target string) string {
+	t.Helper()
+	u, err := url.Parse(target)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return u.Query().Get("state")
+}
+
+// Someone who started connecting and then lost their session, or whose access
+// changed, must not come back with a way in.
+func TestPendingConnectionEndsWhenTheAccountChanges(t *testing.T) {
+	s, p, admin := oidcFixture(t, false)
+	ctx := context.Background()
+	owner := parseTestID(admin.ID)
+	_, helper := addUser(t, s.Users, admin, "helper", "MEMBER", false)
+	keeper, keeperID := addUser(t, s.Users, admin, "keeper", "ADMIN", true)
+	yes, no := true, false
+	password := map[pgtype.UUID]string{helper: "helper-passphrase", keeperID: "keeper-passphrase"}
+	name := map[pgtype.UUID]string{helper: "helper", keeperID: "keeper"}
+	for _, c := range []struct {
+		change string
+		who    pgtype.UUID
+		do     func() error
+	}{
+		{"nothing", helper, func() error { return nil }},
+		{"own new password", helper, func() error {
+			_, err := s.Users.ChangePassword(ctx, owner, helper, "helper-passphrase", "another-passphrase")
+			password[helper] = "another-passphrase"
+			return err
+		}},
+		{"role given by someone else", helper, func() error { return s.Users.SetRole(ctx, owner, owner, helper, "ADMIN") }},
+		{"password set by an admin", helper, func() error {
+			_, err := s.Users.Edit(ctx, owner, owner, helper, UserInput{Username: "helper", DisplayName: "helper", Role: "ADMIN", Password: "given-passphrase"})
+			password[helper] = "given-passphrase"
+			return err
+		}},
+		{"password set by the operator", helper, func() error {
+			password[helper] = "operator-passphrase"
+			return s.Users.ResetPassword(ctx, "helper", "operator-passphrase")
+		}},
+		{"own role", keeperID, func() error { return s.Users.SetRole(ctx, owner, keeperID, keeperID, "MEMBER") }},
+		{"own instance role", keeperID, func() error {
+			_, err := s.Users.Edit(ctx, owner, keeperID, keeperID, UserInput{Username: "keeper", DisplayName: keeper.DisplayName, Role: "MEMBER", InstanceAdmin: &no})
+			return err
+		}},
+		{"instance role given by someone else", keeperID, func() error {
+			_, err := s.Users.Edit(ctx, owner, owner, keeperID, UserInput{Username: "keeper", DisplayName: keeper.DisplayName, Role: "MEMBER", InstanceAdmin: &yes})
+			return err
+		}},
+		{"disabled", helper, func() error {
+			_, err := s.Users.Edit(ctx, owner, owner, helper, UserInput{Username: "helper", DisplayName: "helper", Role: "ADMIN", Disabled: true})
+			return err
+		}},
+	} {
+		_, local, err := s.Users.Login(ctx, name[c.who], password[c.who])
+		if err != nil {
+			t.Fatalf("%s: %v", c.change, err)
+		}
+		target, browser, err := s.Link(ctx, owner, c.who, local.Session.ID, password[c.who])
+		if err != nil {
+			t.Fatalf("%s: %v", c.change, err)
+		}
+		if err = c.do(); err != nil {
+			t.Fatalf("%s: %v", c.change, err)
+		}
+		_, _, linked, err := s.Finish(ctx, stateOf(t, target), browser, p.issue(target))
+		if c.change == "nothing" {
+			if err != nil || !linked {
+				t.Fatalf("connecting does not work at all: %v", err)
+			}
+			if err = s.Unlink(ctx, owner, c.who, password[c.who]); err != nil {
+				t.Fatal(err)
+			}
+			continue
+		}
+		if !errors.Is(err, ErrOIDC) {
+			t.Errorf("%s: the connection was still finished: %v", c.change, err)
+		}
+	}
+}
+
+func TestAccountWithoutAPasswordAsksAnAdmin(t *testing.T) {
+	s, p, admin := oidcFixture(t, true)
+	ctx := context.Background()
+	owner := parseTestID(admin.ID)
+	state, browser, code := beginOIDCTest(t, s, p, owner, pgtype.UUID{}, pgtype.UUID{})
+	u, sess, _, err := s.Finish(ctx, state, browser, code)
+	if err != nil || u.HasPassword {
+		t.Fatalf("join: %+v %v", u, err)
+	}
+	id := parseTestID(u.ID)
+	email := "someone@example.com"
+	for name, try := range map[string]func() error{
+		"username": func() error {
+			_, err := s.Users.UpdateSelf(ctx, owner, id, SelfInput{Username: "taken-over", DisplayName: u.DisplayName})
+			return err
+		},
+		"email": func() error {
+			_, err := s.Users.UpdateSelf(ctx, owner, id, SelfInput{Username: u.Username, DisplayName: u.DisplayName, Email: &email, CurrentPassword: "guess"})
+			return err
+		},
+		"delete":     func() error { return s.Users.RemoveSelf(ctx, owner, id, "") },
+		"connect":    func() error { _, _, err := s.Link(ctx, owner, id, sess.Session.ID, ""); return err },
+		"disconnect": func() error { return s.Unlink(ctx, owner, id, "") },
+	} {
+		if err := try(); !errors.Is(err, ErrNoPassword) || !strings.Contains(err.Error(), "ask an instance admin") {
+			t.Errorf("%s: %v", name, err)
+		}
+	}
+	after, err := s.Users.UpdateSelf(ctx, owner, id, SelfInput{Username: u.Username, DisplayName: "New Name"})
+	if err != nil || after.DisplayName != "New Name" || after.Username != u.Username || after.Email != "" || !after.OIDCLinked {
+		t.Fatalf("name: %+v %v", after, err)
+	}
+
+	// Another instance admin, or the operator, opens the way.
+	if _, err = s.Users.Edit(ctx, owner, owner, id, UserInput{Username: u.Username, DisplayName: "New Name", Role: "MEMBER", Password: "given-passphrase"}); err != nil {
+		t.Fatal(err)
+	}
+	if after, err = s.Users.UpdateSelf(ctx, owner, id, SelfInput{Username: "newcomer", DisplayName: "New Name", CurrentPassword: "given-passphrase"}); err != nil || after.Username != "newcomer" {
+		t.Fatalf("with a password from an admin: %+v %v", after, err)
+	}
+	if _, err = s.Users.Pool.Exec(ctx, "UPDATE auth_users SET password_hash='',instance_admin=true WHERE id=$1", id); err != nil {
+		t.Fatal(err)
+	}
+	if err = s.Users.ResetPassword(ctx, "newcomer", "operator-passphrase"); err != nil {
+		t.Fatal(err)
+	}
+	if err = s.Unlink(ctx, owner, id, "operator-passphrase"); err != nil {
+		t.Fatalf("with a password from the operator: %v", err)
+	}
+	if _, _, err = s.Users.Login(ctx, "newcomer", "operator-passphrase"); err != nil {
+		t.Fatal(err)
 	}
 }

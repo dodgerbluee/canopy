@@ -10,11 +10,11 @@ import { DatePipe } from '@angular/common';
 import { AccountsClient, type LogEntry } from '../../core/auth/accounts';
 
 const LEVELS = [
-  { value: 'DEBUG', label: 'Everything' },
-  { value: 'WARN', label: 'Warnings' },
-  { value: 'ERROR', label: 'Errors' },
+  { value: 'DEBUG', label: 'Everything', none: 'No messages' },
+  { value: 'WARN', label: 'Warnings', none: 'No warnings or errors' },
+  { value: 'ERROR', label: 'Errors', none: 'No errors' },
 ];
-const REFRESH_MS = 4000;
+const REFRESH_MS = 2000;
 
 /** The web server's newest messages. They live in its memory, so a restart
  * clears them, and the background worker keeps its own. */
@@ -64,7 +64,9 @@ const REFRESH_MS = 4000;
             </div>
           </li>
         } @empty {
-          <li><p>No messages at this level since the server started.</p></li>
+          <li>
+            <p>{{ none() }} since the app started.</p>
+          </li>
         }
       </ol>
     } @else if (!error()) {
@@ -130,6 +132,7 @@ export class AdminLogs {
   readonly entries = signal<LogEntry[] | null>(null);
   readonly error = signal('');
   private request = 0;
+  protected readonly none = computed(() => LEVELS.find((l) => l.value === this.level())?.none);
   protected readonly count = computed(() => {
     const n = this.entries()?.length ?? 0;
     return n >= 500 ? 'Newest 500' : `${n} ${n === 1 ? 'message' : 'messages'}`;

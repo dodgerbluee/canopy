@@ -133,6 +133,12 @@ func (s *Users) Setup(ctx context.Context, in SetupInput) (User, dbgen.Workspace
 	if !regexp.MustCompile(`^[A-Z]{3}$`).MatchString(in.Currency) {
 		return User{}, dbgen.Workspace{}, ErrInput
 	}
+	// Hashing is expensive, so refuse first. The transaction checks again.
+	if open, err := s.SetupAvailable(ctx); err != nil {
+		return User{}, dbgen.Workspace{}, err
+	} else if !open {
+		return User{}, dbgen.Workspace{}, ErrOwnerExists
+	}
 	hash, err := s.password(ctx, in.Password)
 	if err != nil {
 		return User{}, dbgen.Workspace{}, err

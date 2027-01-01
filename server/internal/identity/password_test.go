@@ -145,6 +145,65 @@ func TestOnlyAFewPasswordsAreHashedAtOnce(t *testing.T) {
 	}
 }
 
+// However many ask at once, only a short queue waits and the rest hear so at once.
+func TestOnlyAShortQueueWaitsToHash(t *testing.T) {
+	ctx, h := context.Background(), NewPasswordHasher(testParams)
+	for range maxHashing {
+		hashing <- struct{}{}
+	}
+	var group sync.WaitGroup
+	var busy, done atomic.Int32
+	for range 80 {
+		group.Go(func() {
+			if _, err := h.Hash(ctx, "pw"); errors.Is(err, ErrBusy) {
+				busy.Add(1)
+			} else if err == nil {
+				done.Add(1)
+			}
+		})
+	}
+	deadline := time.Now().Add(5 * time.Second)
+	for busy.Load() < 80-maxWaiting && time.Now().Before(deadline) {
+		time.Sleep(time.Millisecond)
+	}
+	refused := busy.Load()
+	for range maxHashing {
+		<-hashing
+	}
+	group.Wait()
+	if refused != 80-maxWaiting || done.Load() != maxWaiting || waiting.Load() != 0 {
+		t.Fatalf("refused %d, hashed %d, still waiting %d", refused, done.Load(), waiting.Load())
+	}
+}
+
+// Anyone may send these, so they must be refused without a password being hashed.
+func TestPublicCallsAreRefusedBeforeHashing(t *testing.T) {
+	s, _ := accountFixture(t)
+	ctx := context.Background()
+	for range maxHashing {
+		hashing <- struct{}{}
+	}
+	wait := hashingWait
+	hashingWait = time.Millisecond
+	defer func() {
+		hashingWait = wait
+		for range maxHashing {
+			<-hashing
+		}
+	}()
+	in := SetupInput{Username: "stranger", Password: "stranger-passphrase", WorkspaceName: "Trees", Timezone: "UTC", Currency: "USD"}
+	if _, _, err := s.Setup(ctx, in); !errors.Is(err, ErrOwnerExists) {
+		t.Errorf("setup: %v", err)
+	}
+	token := strings.Repeat("x", 43)
+	if _, _, err := s.RegisterExisting(ctx, token, in); !errors.Is(err, ErrHandover) {
+		t.Errorf("handover: %v", err)
+	}
+	if _, _, err := s.AcceptInvite(ctx, token, UserInput{Username: "stranger", Password: in.Password}); !errors.Is(err, ErrInvite) {
+		t.Errorf("invite: %v", err)
+	}
+}
+
 func TestDecoyCostsTheSameAndMatchesNothing(t *testing.T) {
 	h := NewPasswordHasher(ProductionParams)
 	p, salt, key, err := decodeHash(h.Decoy())

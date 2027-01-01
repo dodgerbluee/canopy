@@ -88,6 +88,7 @@ Everything here is optional; the Compose file sets what a normal install needs. 
 | `CANOPY_MCP_ENABLED` | see [MCP](#mcp-and-operator-tools) | Tools for outside assistants |
 | `CANOPY_MCP_ALLOWED_HOSTS` | local hosts | Host names the MCP address accepts |
 | `CANOPY_SMTP_HOST`, `_PORT`, `_USERNAME`, `_PASSWORD`, `_FROM`, `_TO` | off | Email for reminders |
+| `CANOPY_UPGRADE_WITHOUT_COPY` | off | `1` upgrades without [copying the database first](#updates-and-releases) |
 | `CANOPY_LOG_LEVEL` | `info` | `debug`, `info`, `warn` or `error` |
 
 A default model can also come from the environment; see [AI connections](ai-and-knowledge.md). To reach Home Assistant or a model on another machine, the Canopy container needs a network route to it. `localhost` inside the container is the container itself, so use the machine's LAN address.
@@ -140,11 +141,17 @@ the application volume. The number is the version the copy holds. If the upgrade
 fails, restarting does not replace that copy: while it keeps failing, Canopy adds
 at most one more a day and removes none. Once an upgrade succeeds, it keeps the
 newest three and the one that upgrade started from. The container shows as
-`starting` while a large database is copied. If the copy cannot be made (for
-instance, PostgreSQL is newer than the bundled client, or another program locks a
-table for more than 30 seconds), the log says so and the
-upgrade continues, so keep your own backups as well. The copy holds the database
-only, not photos or keys. Migrations only go forward: to go back, stop Canopy,
+`starting` while a large database is copied. Canopy reads the copy back to check it. The copy holds the database
+only, not photos or keys.
+
+If no good copy can be made, Canopy does not upgrade or start, and the log says why: the
+disk is full, PostgreSQL is newer than the bundled client (17), or another program locks a
+table for more than 30 seconds. Solve that and start it again. With a backup of your own you can
+skip the copy instead: set `CANOPY_UPGRADE_WITHOUT_COPY=1`, start Canopy, and remove
+it again afterwards. In a Compose file of your own, add it under `environment`. Pinning
+`CANOPY_VERSION` to the release you had also gets you running again.
+
+Migrations only go forward: to go back, stop Canopy,
 restore the copy into an empty database and start the older version.
 
 ```sh

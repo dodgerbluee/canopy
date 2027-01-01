@@ -30,6 +30,9 @@ type Config struct {
 	IdleTimeout     time.Duration
 	ShutdownTimeout time.Duration
 	LogLevel        string // debug | info | warn | error
+	// UpgradeWithoutCopy lets an upgrade change the database without copying
+	// it first, for someone with a full disk or backups of their own.
+	UpgradeWithoutCopy bool
 	// CookieSecure forces Secure on the session cookie. Production is
 	// always Secure; an explicit attempt to disable it stops startup.
 	CookieSecure bool
@@ -210,6 +213,13 @@ func LoadConfig(lookup func(string) (string, bool)) (Config, error) {
 		} else {
 			c.MCPEnabled = value
 		}
+	}
+	if raw, ok := lookup("CANOPY_UPGRADE_WITHOUT_COPY"); ok && raw != "" {
+		value, err := strconv.ParseBool(raw)
+		if err != nil {
+			errs = append(errs, errors.New("CANOPY_UPGRADE_WITHOUT_COPY: expected a boolean"))
+		}
+		c.UpgradeWithoutCopy = value
 	}
 	str("CANOPY_AI_CREDENTIALS_KEY_FILE", &c.AICredentialsKeyFile)
 	num("CANOPY_QUOTA_BYTES", &c.QuotaBytes)

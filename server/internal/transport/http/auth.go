@@ -12,6 +12,7 @@ import (
 	"log/slog"
 	"net"
 	"net/http"
+	"net/netip"
 	"strings"
 	"time"
 
@@ -29,6 +30,8 @@ type Auth struct {
 	limiter  *identity.Limiter // accounts
 	// addresses is apart, so made-up addresses cannot push out account counters.
 	addresses *identity.Limiter
+	// strangers holds the sign-ins from unknown browsers that are being checked.
+	strangers chan struct{}
 	cfg       identity.SessionConfig
 	log       *slog.Logger
 	users     *identity.Users
@@ -38,7 +41,7 @@ type Auth struct {
 }
 
 func NewAuth(owners *identity.OwnerService, sessions *identity.SessionManager, limiter *identity.Limiter, cfg identity.SessionConfig, log *slog.Logger) *Auth {
-	return &Auth{owners: owners, sessions: sessions, limiter: limiter, addresses: limiter.NewSibling(), cfg: cfg, log: log}
+	return &Auth{owners: owners, sessions: sessions, limiter: limiter, addresses: limiter.NewSibling(), strangers: make(chan struct{}, identity.StrangerTurns), cfg: cfg, log: log}
 }
 
 // Register mounts password/session endpoints and private-content guards.
@@ -119,19 +122,64 @@ func PrincipalFrom(ctx context.Context) (Principal, bool) {
 	return p, ok
 }
 
-// signInBudget counts a password try against the device's address and returns how
-// to count it against the account. ok is false when this device must wait.
-// Without a trusted proxy, everyone may share one address, so using it up only
-// lowers how many tries each account has left. It never shuts the others out.
-func (a *Auth) signInBudget(r *http.Request) (allow func(string) bool, ok bool) {
-	source, vouched := a.clientIP(r)
-	if a.addresses.Allow("ip:" + source) {
-		return a.limiter.Allow, true
+// beginSignIn counts a password try before the password is checked. It writes
+// the answer itself when this try must wait. account is the key it was counted
+// under; call done once the password has been checked.
+//
+// A browser that signed in to this account before has a count of its own, so
+// strangers cannot use it up. Everyone else shares the account's count:
+//   - Behind a trusted proxy each device is limited first, so the account allows
+//     ten times as many and one device cannot use them all up.
+//   - Otherwise everyone may share one address, so using that up refuses nobody.
+//     It only lowers how many tries each account has left.
+func (a *Auth) beginSignIn(w http.ResponseWriter, r *http.Request, username string) (account string, done func(), ok bool) {
+	known := false
+	if a.users != nil {
+		mark := ""
+		if cookie, err := r.Cookie(knownBrowserCookie); err == nil {
+			mark = cookie.Value
+		}
+		var err error
+		// A blank username is the first account's, and counts as that one.
+		if username, known, err = a.users.SigningIn(r.Context(), username, mark); err != nil {
+			a.userError(w, r, err)
+			return "", nil, false
+		}
 	}
-	return a.limiter.AllowFew, !vouched
-}
-func accountKey(username string) string {
-	return "account:" + strings.ToLower(strings.TrimSpace(username))
+	limited := func() (string, func(), bool) {
+		platform.WriteProblem(w, r, a.log, http.StatusTooManyRequests, "RATE_LIMITED", "Too many attempts. Wait a few minutes and try again.")
+		return "", nil, false
+	}
+	username = username[:min(len(username), 64)] // no longer one exists, and the limiter keeps it
+	account = "account:" + username
+	if known {
+		account = "known:" + username
+		if !a.limiter.Allow(account) {
+			return limited()
+		}
+		return account, func() {}, true
+	}
+	allow := a.limiter.Allow
+	source, vouched := a.clientIP(r)
+	if !a.addresses.Allow("ip:" + network(source)) {
+		if vouched {
+			return limited()
+		}
+		allow = a.limiter.AllowFew
+	} else if vouched {
+		allow = a.limiter.AllowMany
+	}
+	if !allow(account) {
+		return limited()
+	}
+	select {
+	case a.strangers <- struct{}{}:
+		return account, func() { <-a.strangers }, true
+	default:
+		a.limiter.Refund(account) // no password was checked
+		a.userError(w, r, identity.ErrBusy)
+		return "", nil, false
+	}
 }
 
 func (a *Auth) handleLogin(w http.ResponseWriter, r *http.Request) {
@@ -144,14 +192,6 @@ func (a *Auth) handleLogin(w http.ResponseWriter, r *http.Request) {
 		platform.WriteProblem(w, r, a.log, http.StatusUnsupportedMediaType, "UNSUPPORTED_MEDIA_TYPE", "Expected application/json")
 		return
 	}
-	allow, ok := a.signInBudget(r)
-	limited := func() {
-		platform.WriteProblem(w, r, a.log, http.StatusTooManyRequests, "RATE_LIMITED", "Too many login attempts")
-	}
-	if !ok {
-		limited()
-		return
-	}
 	r.Body = http.MaxBytesReader(w, r.Body, 1<<16)
 	var body struct {
 		Password string `json:"password"`
@@ -161,12 +201,11 @@ func (a *Auth) handleLogin(w http.ResponseWriter, r *http.Request) {
 		platform.WriteProblem(w, r, a.log, http.StatusBadRequest, "INVALID_REQUEST", "Invalid request body")
 		return
 	}
-	// Each account has its own budget, so guessing at one leaves the others open.
-	account := accountKey(body.Username)
-	if !allow(account) {
-		limited()
+	account, done, ok := a.beginSignIn(w, r, body.Username)
+	if !ok {
 		return
 	}
+	defer done()
 	var sess identity.IssuedSession
 	var owner dbgen.Owner
 	var err error
@@ -342,6 +381,7 @@ func (a *Auth) writeSession(ctx context.Context, w http.ResponseWriter, s dbgen.
 			return
 		}
 		user = &u
+		a.rememberBrowser(ctx, w, s)
 	}
 	writeJSON(w, http.StatusOK, sessionResponse{
 		User:          user,
@@ -362,6 +402,30 @@ func (a *Auth) setCookie(w http.ResponseWriter, token string) {
 		Secure:   a.cfg.CookieSecure,
 		SameSite: http.SameSiteLaxMode,
 		MaxAge:   int(a.cfg.AbsoluteTimeout.Seconds()),
+	})
+}
+
+const knownBrowserCookie = "canopy_known_browser"
+
+// rememberBrowser also runs each time the page loads, so browsers that were
+// signed in before marks existed get theirs.
+func (a *Auth) rememberBrowser(ctx context.Context, w http.ResponseWriter, s dbgen.Session) {
+	mark, err := a.users.BrowserMark(ctx, s)
+	if err != nil {
+		a.log.Warn("auth.known_browser", "err", err)
+		return
+	}
+	if mark == "" {
+		return
+	}
+	http.SetCookie(w, &http.Cookie{
+		Name:     knownBrowserCookie,
+		Value:    mark,
+		Path:     "/api/auth",
+		HttpOnly: true,
+		Secure:   a.cfg.CookieSecure,
+		SameSite: http.SameSiteStrictMode,
+		MaxAge:   int(identity.BrowserLifetime.Seconds()),
 	})
 }
 
@@ -411,12 +475,23 @@ func (a *Auth) clientIP(r *http.Request) (address string, vouched bool) {
 	return host, false
 }
 
+// network is what to count an address by. One household or server usually holds
+// a whole IPv6 /64, so counting single addresses there would limit nothing.
+func network(address string) string {
+	ip, err := netip.ParseAddr(address)
+	if err != nil || ip.Unmap().Is4() {
+		return address
+	}
+	prefix, _ := ip.WithZone("").Prefix(64)
+	return prefix.String()
+}
+
 // allowAddress limits the public calls that check a one-use token or start
 // single sign-on. No account is being guessed at, so an address everyone may
 // share is not limited: one person could stop the rest from getting in.
 func (a *Auth) allowAddress(w http.ResponseWriter, r *http.Request, action string) bool {
 	address, vouched := a.clientIP(r)
-	if a.addresses.Allow(action+":"+address) || !vouched {
+	if a.addresses.Allow(action+":"+network(address)) || !vouched {
 		return true
 	}
 	platform.WriteProblem(w, r, a.log, http.StatusTooManyRequests, "RATE_LIMITED", "Too many attempts. Wait a few minutes and try again.")

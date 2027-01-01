@@ -29,11 +29,19 @@ List only the proxy: whatever is listed may say who a request comes from.
 
 | | Not set | Set |
 | --- | --- | --- |
-| Wrong passwords for one account | 10 in 15 minutes | 10 in 15 minutes |
+| Wrong passwords for one account | 10 in 15 minutes | 100 in 15 minutes, from all devices together |
 | After 10 sign-in attempts from one address | Everyone may share it, so nobody is shut out; each account gets 3 wrong passwords instead of 10 | That device waits; others are not affected |
+| From a browser that signed in to the account before | 10 wrong passwords in 15 minutes, counted apart | The same |
 | Invite links and starting single sign-on | Not limited by address | 10 in 15 minutes for each device |
 
-Signing in clears the account's count. `CANOPY_LOGIN_LIMIT` changes the 10. The existing production configuration remains available for
+Signing in clears the account's count. `CANOPY_LOGIN_LIMIT` changes the 10, and the 100 with it.
+A browser is remembered for 90 days in a signed cookie that only changes which count applies, so
+somebody guessing at an account cannot keep its owner out. Without a trusted proxy they can still
+keep out a browser the account has never used, which is one more reason to set it. A new password,
+another role or disabling the account forgets its browsers. An IPv6 network (/64) counts as one address.
+Requests without a username count against the first account, which they sign in to.
+
+The existing production configuration remains available for
 operators supplying their own TLS database and HTTPS setup.
 
 The published Canopy image is public; registry credentials are not required.
@@ -67,7 +75,7 @@ Everything here is optional; the Compose file sets what a normal install needs. 
 | `CANOPY_PUBLIC_URL` | `http://localhost:7080` | Address people and agents use; `https` turns on secure cookies |
 | `CANOPY_INITIAL_PASSWORD` | empty | Creates the first owner; empty shows the setup screen |
 | `CANOPY_TRUSTED_PROXY` | empty: trust none | Address or range of your reverse proxy, so sign-in limits can tell devices apart |
-| `CANOPY_LOGIN_LIMIT` | `10` | Wrong passwords in 15 minutes for one account, and attempts from one device |
+| `CANOPY_LOGIN_LIMIT` | `10` | Wrong passwords in 15 minutes for one account, and attempts from one device. See the table above |
 | `CANOPY_STORAGE_ROOT` | the data volume | Photos, receipts and private keys |
 | `CANOPY_AI_CREDENTIALS_KEY_FILE` | `.private/ai-credentials.key` in storage | Encrypts saved model keys and the Home Assistant token |
 | `CANOPY_QUOTA_BYTES` | 10 GiB | Media storage per garden |
@@ -290,8 +298,8 @@ valid for 24 hours. Open it locally for the owner; never place it in a public
 log or shared source repository. The link uses a URL fragment and exchanges for
 an HttpOnly SameSite cookie, then clears the fragment before registration.
 
-Preparing handover disables existing browser accounts, revokes sessions and
-turns off previous OIDC sign-in. The registration keeps the existing primary
+Preparing handover disables existing browser accounts, revokes sessions, deletes
+unused invites and turns off previous OIDC sign-in. The registration keeps the existing primary
 account, garden owner/workspace IDs and all related items; it changes the login
 credentials to the username/password the owner chooses. Existing garden name,
 timezone and currency remain unchanged. The old primary SSO link is removed;

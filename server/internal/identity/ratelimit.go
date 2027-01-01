@@ -42,6 +42,9 @@ func (l *Limiter) Allow(key string) bool { return l.take(key, l.limit) }
 // AllowFew is Allow with a third of the usual limit.
 func (l *Limiter) AllowFew(key string) bool { return l.take(key, max(1, l.limit/3)) }
 
+// AllowMany is Allow with ten times the usual limit.
+func (l *Limiter) AllowMany(key string) bool { return l.take(key, 10*l.limit) }
+
 // Refund takes back the last attempt, which turned out not to be one.
 func (l *Limiter) Refund(key string) {
 	l.mu.Lock()

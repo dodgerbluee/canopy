@@ -69,12 +69,11 @@ func (a *Auth) handleConnect(w http.ResponseWriter, r *http.Request) {
 		a.userError(w, r, identity.ErrInvalidCredential)
 		return
 	}
-	allow, ok := a.signInBudget(r)
-	account := accountKey(offer.Username)
-	if !ok || !allow(account) {
-		platform.WriteProblem(w, r, a.log, http.StatusTooManyRequests, "RATE_LIMITED", "Too many attempts. Wait a few minutes and try again.")
+	account, done, ok := a.beginSignIn(w, r, offer.Username)
+	if !ok {
 		return
 	}
+	defer done()
 	u, sess, err := a.oidc.Connect(r.Context(), token, in.Password)
 	if err != nil {
 		if errors.Is(err, identity.ErrBusy) {

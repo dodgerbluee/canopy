@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"testing"
 
@@ -138,8 +139,22 @@ func TestSignInLimitsBehindATrustedProxy(t *testing.T) {
 			t.Fatalf("attempt %d: %d", i, code)
 		}
 	}
-	if code := try("127.0.0.1", "203.0.113.8", "gardener"); code != 429 {
+	if code := try("127.0.0.1", "203.0.113.8", "gardener"); code != 401 {
+		t.Fatalf("one device locked the account for the others: %d", code)
+	}
+	// Many devices together still run into the account's limit.
+	for i := range 26 {
+		try("127.0.0.1", "203.0.113."+strconv.Itoa(20+i), "gardener")
+	}
+	if code := try("127.0.0.1", "203.0.113.99", "gardener"); code != 429 {
 		t.Fatalf("the account limit is missing: %d", code)
+	}
+	// One household's addresses count as one device.
+	for i := range 3 {
+		try("127.0.0.1", "2001:db8::"+strconv.Itoa(i+1), "neighbor")
+	}
+	if code := try("127.0.0.1", "2001:db8::9", "neighbor"); code != 429 {
+		t.Fatalf("another address of the same network started over: %d", code)
 	}
 	if code := try("127.0.0.1", "203.0.113.7", "someone"); code != 429 {
 		t.Fatalf("the address limit is missing: %d", code)
@@ -190,7 +205,7 @@ func TestSharedAddressLocksNobodyElseOut(t *testing.T) {
 		return post("/api/auth/login", `{"username":"`+name+`","password":"`+password+`"}`)
 	}
 	for range 40 {
-		post("/api/auth/login", "junk")
+		try("made-up", "wrong-passphrase")
 	}
 	for i := range 12 {
 		want := 401

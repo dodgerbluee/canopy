@@ -9,13 +9,14 @@ import { InvitePage } from './invite';
 describe('InvitePage', () => {
   const request = vi.fn();
   beforeEach(() => {
-    request
-      .mockReset()
-      .mockImplementation(async (path: string) =>
-        path === 'invite'
-          ? { gardenName: 'Back garden', role: 'MEMBER', invitedBy: 'Robin' }
-          : { setupRequired: false, oidcName: 'Garden SSO' },
-      );
+    request.mockReset().mockImplementation(async (path: string) =>
+      path === 'invite'
+        ? { gardenName: 'Back garden', role: 'MEMBER', invitedBy: 'Robin' }
+        : {
+            setupRequired: false,
+            providers: [{ id: 'p1', identifier: 'garden-id', name: 'Garden SSO' }],
+          },
+    );
     TestBed.configureTestingModule({
       providers: [
         provideRouter([]),

@@ -130,7 +130,12 @@ describe('people and account settings', () => {
   it('asks for your password only when the username or email changes', async () => {
     signInAs(MEMBER);
     request.mockImplementation(async (path: string) =>
-      path === 'options' ? { setupRequired: false, oidcName: 'Garden SSO' } : MEMBER,
+      path === 'options'
+        ? {
+            setupRequired: false,
+            providers: [{ id: 'p1', identifier: 'garden-id', name: 'Garden SSO' }],
+          }
+        : MEMBER,
     );
     const { page, root } = await render(AccountSettings);
     expect(root.textContent).toContain('Garden SSO');
@@ -153,7 +158,7 @@ describe('people and account settings', () => {
   it('keeps a refused password form open, and clears an accepted one', async () => {
     signInAs(MEMBER);
     request.mockImplementation(async (path: string) =>
-      path === 'options' ? { setupRequired: false, oidcName: '' } : MEMBER,
+      path === 'options' ? { setupRequired: false, providers: [] } : MEMBER,
     );
     const { page } = await render(AccountSettings);
     page.editPassword();

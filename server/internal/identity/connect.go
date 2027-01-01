@@ -35,12 +35,12 @@ const accountPassword = "CASE WHEN u.is_primary THEN o.password_hash ELSE u.pass
 
 // offerConnect answers a first sign-in whose username is taken. nil means nobody
 // here has that name. The caller holds the owner row and commits.
-func offerConnect(ctx context.Context, tx pgx.Tx, owner pgtype.UUID, issuer, subject, username string, revision int) (*ConnectOffer, error) {
+func offerConnect(ctx context.Context, tx pgx.Tx, owner, provider pgtype.UUID, issuer, subject, username string, revision int) (*ConnectOffer, error) {
 	var user pgtype.UUID
 	var disabled, linked bool
 	var hash string
-	err := tx.QueryRow(ctx, "SELECT u.id,u.disabled,"+accountPassword+`,EXISTS(SELECT 1 FROM oidc_identities i WHERE i.user_id=u.id)
- FROM auth_users u JOIN owner o ON o.id=u.owner_id WHERE u.username=$1`, username).Scan(&user, &disabled, &hash, &linked)
+	err := tx.QueryRow(ctx, "SELECT u.id,u.disabled,"+accountPassword+`,EXISTS(SELECT 1 FROM oidc_identities i WHERE i.user_id=u.id AND i.provider_id=$2 AND i.issuer=$3)
+ FROM auth_users u JOIN owner o ON o.id=u.owner_id WHERE u.username=$1`, username, provider, issuer).Scan(&user, &disabled, &hash, &linked)
 	switch {
 	case errors.Is(err, pgx.ErrNoRows):
 		return nil, nil
@@ -58,11 +58,11 @@ func offerConnect(ctx context.Context, tx pgx.Tx, owner pgtype.UUID, issuer, sub
 		return nil, err
 	}
 	// The newest sign-in replaces an earlier one, so these cannot pile up.
-	if _, err = tx.Exec(ctx, "DELETE FROM oidc_pending_links WHERE expires_at<now() OR (issuer=$1 AND subject=$2)", issuer, subject); err != nil {
+	if _, err = tx.Exec(ctx, "DELETE FROM oidc_pending_links WHERE expires_at<now() OR (provider_id=$1 AND subject=$2)", provider, subject); err != nil {
 		return nil, err
 	}
-	_, err = tx.Exec(ctx, `INSERT INTO oidc_pending_links(browser_hash,owner_id,user_id,username,password_mark,issuer,subject,revision,expires_at)
- VALUES($1,$2,$3,$4,$5,$6,$7,$8,now()+$9::interval)`, HashToken(token), owner, user, username, HashToken(hash), issuer, subject, revision, ConnectLifetime)
+	_, err = tx.Exec(ctx, `INSERT INTO oidc_pending_links(browser_hash,owner_id,user_id,username,password_mark,issuer,subject,revision,provider_id,expires_at)
+ VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,now()+$10::interval)`, HashToken(token), owner, user, username, HashToken(hash), issuer, subject, revision, provider, ConnectLifetime)
 	return &ConnectOffer{Token: token}, err
 }
 
@@ -71,26 +71,27 @@ type Connection struct {
 	Username string `json:"username"`
 	Provider string `json:"provider"`
 
-	owner, user     pgtype.UUID
-	hash            string
-	issuer, subject string
+	owner, user, provider pgtype.UUID
+	hash                  string
+	issuer, subject       string
 }
 type rowReader interface {
 	QueryRow(ctx context.Context, sql string, args ...any) pgx.Row
 }
 
 // connection finds an offer that still holds: the account has the same name and
-// password, is enabled and not connected, and the provider has not changed.
+// password, is enabled, neither it nor the identity is connected at this provider,
+// and the provider has not changed.
 func connection(ctx context.Context, db rowReader, token string) (c Connection, err error) {
 	if token == "" || len(token) > 128 {
 		return c, ErrConnectGone
 	}
 	var mark string
-	err = db.QueryRow(ctx, "SELECT l.owner_id,l.user_id,l.username,l.issuer,l.subject,l.password_mark,p.display_name,"+accountPassword+`
+	err = db.QueryRow(ctx, "SELECT l.owner_id,l.user_id,l.username,l.provider_id,l.issuer,l.subject,l.password_mark,p.display_name,"+accountPassword+`
  FROM oidc_pending_links l JOIN owner o ON o.id=l.owner_id JOIN auth_users u ON u.id=l.user_id AND u.username=l.username AND NOT u.disabled
- JOIN oidc_connections p ON p.owner_id=l.owner_id AND p.revision=l.revision AND p.enabled
- WHERE l.browser_hash=$1 AND l.expires_at>now() AND NOT EXISTS(SELECT 1 FROM oidc_identities i WHERE i.user_id=u.id)`, HashToken(token)).
-		Scan(&c.owner, &c.user, &c.Username, &c.issuer, &c.subject, &mark, &c.Provider, &c.hash)
+ JOIN oidc_connections p ON p.id=l.provider_id AND p.revision=l.revision AND p.enabled
+ WHERE l.browser_hash=$1 AND l.expires_at>now() AND NOT EXISTS(SELECT 1 FROM oidc_identities i WHERE i.provider_id=p.id AND i.issuer=l.issuer AND (i.user_id=u.id OR i.subject=l.subject))`, HashToken(token)).
+		Scan(&c.owner, &c.user, &c.Username, &c.provider, &c.issuer, &c.subject, &mark, &c.Provider, &c.hash)
 	if errors.Is(err, pgx.ErrNoRows) || err == nil && (c.hash == "" || HashToken(c.hash) != mark) {
 		return Connection{}, ErrConnectGone
 	}
@@ -129,15 +130,11 @@ func (s *OIDC) Connect(ctx context.Context, token, password string) (User, Issue
 	if err != nil {
 		return User{}, IssuedSession{}, err
 	}
-	if _, err = tx.Exec(ctx, "DELETE FROM oidc_pending_links WHERE user_id=$1 OR browser_hash=$2", c.user, HashToken(token)); err != nil {
+	if _, err = tx.Exec(ctx, "DELETE FROM oidc_pending_links WHERE (user_id=$1 AND provider_id=$2) OR browser_hash=$3", c.user, c.provider, HashToken(token)); err != nil {
 		return User{}, IssuedSession{}, err
 	}
-	tag, err := tx.Exec(ctx, "INSERT INTO oidc_identities(issuer,subject,user_id) VALUES($1,$2,$3) ON CONFLICT DO NOTHING", c.issuer, c.subject, c.user)
-	if err != nil {
+	if err = connectIdentity(ctx, tx, c.provider, c.issuer, c.subject, c.user, true); err != nil {
 		return User{}, IssuedSession{}, fmt.Errorf("connect: %w", err)
-	}
-	if tag.RowsAffected() != 1 {
-		return User{}, IssuedSession{}, ErrConnectGone // connected elsewhere meanwhile
 	}
 	if err = tx.Commit(ctx); err != nil {
 		return User{}, IssuedSession{}, err

@@ -14,8 +14,10 @@ import {
   ROLE_NAMES,
   askForPassword,
   type GardenUser,
+  type OfferedProvider,
   type SignInOptions,
 } from '../../core/auth/accounts';
+import { ConnectionsTable } from '../../core/auth/connections-table';
 import { hasMinimumPassword } from '../../core/auth/password';
 import { SessionService } from '../../core/auth/session';
 import { UiEntryDialog } from '../../ui/entry-dialog';
@@ -28,7 +30,15 @@ const NO_PASSWORDS = { currentPassword: '', newPassword: '', confirm: '' };
 
 @Component({
   selector: 'account-settings',
-  imports: [UiReveal, AvatarPicker, DatePipe, FormsModule, UiEntryDialog, UiSetting],
+  imports: [
+    UiReveal,
+    AvatarPicker,
+    ConnectionsTable,
+    DatePipe,
+    FormsModule,
+    UiEntryDialog,
+    UiSetting,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './account.html',
   styles: `
@@ -52,6 +62,17 @@ const NO_PASSWORDS = { currentPassword: '', newPassword: '', confirm: '' };
     .profile p {
       margin: 0;
     }
+    .sso {
+      padding-top: var(--sp-4);
+    }
+    .sso > p {
+      margin: 2px 0 var(--sp-2);
+    }
+    .sso > .none {
+      margin: 0;
+      padding: var(--sp-3) 0;
+      border-bottom: 1px solid var(--border-decorative);
+    }
   `,
 })
 export class AccountSettings {
@@ -61,7 +82,18 @@ export class AccountSettings {
   private readonly toasts = inject(UiToasts);
   protected readonly roles = ROLE_NAMES;
   readonly me = computed(() => this.session.info()?.user ?? null);
-  readonly ssoName = signal('');
+  /** The providers that are on. */
+  readonly providers = signal<OfferedProvider[]>([]);
+  protected readonly connectable = computed(() => {
+    const mine = this.me()?.connections ?? [];
+    return this.providers().filter((p) => !mine.some((c) => c.providerId === p.id));
+  });
+  protected readonly signsInWith = computed(
+    () =>
+      new Intl.ListFormat('en', { type: 'disjunction' }).format(
+        (this.me()?.connections ?? []).filter((c) => c.enabled).map((c) => c.provider),
+      ) || 'single sign-on',
+  );
   readonly loaded = signal(false);
   readonly error = signal('');
   readonly formError = signal('');
@@ -69,7 +101,9 @@ export class AccountSettings {
   readonly profileOpen = signal(false);
   readonly passwordOpen = signal(false);
   /** What the current password is being asked for. */
-  readonly linking = signal<'connect' | 'disconnect' | null>(null);
+  readonly linking = signal<{ what: 'connect' | 'disconnect'; id: string; name: string } | null>(
+    null,
+  );
   private readonly profileEntry = viewChild<UiEntryDialog>('profileEntry');
   private readonly passwordEntry = viewChild<UiEntryDialog>('passwordEntry');
   private readonly linkEntry = viewChild<UiEntryDialog>('linkEntry');
@@ -94,7 +128,7 @@ export class AccountSettings {
         this.api.request<SignInOptions>('options'),
       ]);
       this.session.setUser(me);
-      this.ssoName.set(options.oidcName);
+      this.providers.set(options.providers);
       this.loaded.set(true);
     } catch (e) {
       this.error.set((e as Error).message);
@@ -173,10 +207,10 @@ export class AccountSettings {
       this.toasts.ok('Password changed. Your other devices were signed out.');
     });
   }
-  askLink(what: 'connect' | 'disconnect'): void {
+  askLink(what: 'connect' | 'disconnect', id: string, name: string): void {
     this.linkPassword = '';
     this.formError.set('');
-    this.linking.set(what);
+    this.linking.set({ what, id, name });
   }
   closeLink(): void {
     this.linking.set(null);
@@ -185,10 +219,11 @@ export class AccountSettings {
   /** Both change how you get in, so both take your password. */
   confirmLink(): Promise<void> {
     return this.run(async () => {
-      const connecting = this.linking() === 'connect';
+      const asked = this.linking();
+      if (!asked) return;
       if (!this.linkPassword) throw new Error('Enter your current password.');
-      const body = { currentPassword: this.linkPassword };
-      if (connecting) {
+      const body = { providerId: asked.id, currentPassword: this.linkPassword };
+      if (asked.what === 'connect') {
         const { url } = await this.api.request<{ url: string }>('oidc/link', 'POST', body);
         this.linkEntry()?.markPristine();
         this.closeLink();
@@ -198,7 +233,7 @@ export class AccountSettings {
       await this.api.request('oidc/unlink', 'POST', body);
       this.linkEntry()?.markPristine();
       this.closeLink();
-      this.toasts.ok('Disconnected. Sign in with your password from now on.');
+      this.toasts.ok(`${asked.name} was disconnected.`);
       await this.load();
     });
   }

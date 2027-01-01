@@ -16,8 +16,10 @@ import {
   AccountsClient,
   ROLE_NAMES,
   type GardenUser,
+  type ProviderConnection,
   type UserDraft,
 } from '../../core/auth/accounts';
+import { ConnectionsTable } from '../../core/auth/connections-table';
 import { hasMinimumPassword } from '../../core/auth/password';
 import { OwnPassword, ownPasswordProblem } from './own-password';
 import { SessionService } from '../../core/auth/session';
@@ -26,7 +28,6 @@ import { UiAvatar } from '../../ui/avatar';
 import { UiConfirm } from '../../ui/confirm';
 import { UiEntryDialog } from '../../ui/entry-dialog';
 import { UiIcon } from '../../ui/icon';
-import { UiSetting } from '../../ui/setting';
 import { UiToasts } from '../../ui/toast';
 import { UiReveal } from '../../ui/reveal';
 
@@ -46,6 +47,7 @@ const BLANK: UserDraft = {
 @Component({
   selector: 'admin-users',
   imports: [
+    ConnectionsTable,
     OwnPassword,
     UiReveal,
     DatePipe,
@@ -55,7 +57,6 @@ const BLANK: UserDraft = {
     UiConfirm,
     UiEntryDialog,
     UiIcon,
-    UiSetting,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './users.html',
@@ -64,8 +65,19 @@ const BLANK: UserDraft = {
       flex: none;
     }
     .sso {
+      padding-top: var(--sp-3);
       border-top: 1px solid var(--border-decorative);
-      border-bottom: 0;
+    }
+    .sso h3 {
+      margin: 0;
+      font-size: var(--fs-small);
+      line-height: var(--lh-small);
+    }
+    .sso p {
+      margin: 0;
+      color: var(--text-muted);
+      font-size: var(--fs-caption);
+      line-height: var(--lh-caption);
     }
     .remove {
       margin-right: auto;
@@ -91,7 +103,7 @@ export class AdminUsers {
   readonly editing = signal<GardenUser | null>(null);
   readonly deleting = signal<GardenUser | null>(null);
   /** Asked over the form, which keeps what was typed. */
-  readonly disconnecting = signal<GardenUser | null>(null);
+  readonly disconnecting = signal<{ user: GardenUser; from: ProviderConnection } | null>(null);
   readonly disconnectError = signal('');
   draft: UserDraft = { ...BLANK };
 
@@ -198,15 +210,16 @@ export class AdminUsers {
     await this.load();
   }
   async disconnect(): Promise<void> {
-    const user = this.disconnecting();
-    if (!user || this.busy()) return;
+    const asked = this.disconnecting();
+    if (!asked || this.busy()) return;
+    const { user, from } = asked;
     this.busy.set(true);
     this.disconnectError.set('');
     try {
-      await this.api.request('users/' + user.id + '/oidc', 'DELETE');
+      await this.api.request(`users/${user.id}/oidc/${from.providerId}`, 'DELETE');
       this.disconnecting.set(null);
-      this.editing.set({ ...user, oidcLinked: false });
-      this.toasts.ok(`Single sign-on was disconnected for ${user.username}.`);
+      this.editing.set({ ...user, connections: user.connections.filter((c) => c !== from) });
+      this.toasts.ok(`${from.provider} was disconnected for ${user.username}.`);
       await this.load();
     } catch (e) {
       this.disconnectError.set((e as Error).message);

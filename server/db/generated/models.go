@@ -2274,6 +2274,7 @@ type OidcAttempt struct {
 	Revision    int32
 	ExpiresAt   pgtype.Timestamptz
 	InviteID    pgtype.UUID
+	ProviderID  pgtype.UUID
 }
 
 type OidcConnection struct {
@@ -2286,12 +2287,18 @@ type OidcConnection struct {
 	AutoJoin    bool
 	Revision    int32
 	Scopes      string
+	ID          pgtype.UUID
+	Identifier  string
+	CreatedAt   pgtype.Timestamptz
 }
 
 type OidcIdentity struct {
-	Issuer  string
-	Subject string
-	UserID  pgtype.UUID
+	Issuer      string
+	Subject     string
+	UserID      pgtype.UUID
+	ProviderID  pgtype.UUID
+	ConnectedAt pgtype.Timestamptz
+	LastUsedAt  pgtype.Timestamptz
 }
 
 type OidcPendingLink struct {
@@ -2304,6 +2311,7 @@ type OidcPendingLink struct {
 	Subject      string
 	Revision     int32
 	ExpiresAt    pgtype.Timestamptz
+	ProviderID   pgtype.UUID
 }
 
 type Owner struct {

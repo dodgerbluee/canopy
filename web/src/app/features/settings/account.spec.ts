@@ -2,7 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { AccountsClient, type GardenUser } from '../../core/auth/accounts';
-import { MEMBER, OWNER, signInAs } from '../../core/auth/testing';
+import { CONNECTION, MEMBER, OWNER, signInAs } from '../../core/auth/testing';
 import { AccountSettings } from './account';
 
 describe('AccountSettings', () => {
@@ -25,7 +25,12 @@ describe('AccountSettings', () => {
   async function render(user: GardenUser) {
     signInAs(user);
     request.mockImplementation(async (path: string) =>
-      path === 'me' ? user : { setupRequired: false, oidcName: 'Garden ID' },
+      path === 'me'
+        ? user
+        : {
+            setupRequired: false,
+            providers: [{ id: 'p1', identifier: 'garden-id', name: 'Garden ID' }],
+          },
     );
     const f = TestBed.createComponent(AccountSettings);
     await f.whenStable();
@@ -33,7 +38,9 @@ describe('AccountSettings', () => {
     request.mockReset();
     const root = f.nativeElement as HTMLElement;
     const button = (name: string) =>
-      [...root.querySelectorAll('button')].find((b) => b.textContent?.trim() === name);
+      [...root.querySelectorAll('button')].find(
+        (b) => (b.getAttribute('aria-label') ?? b.textContent?.trim()) === name,
+      );
     return { f, page: f.componentInstance, root, button };
   }
 
@@ -42,7 +49,7 @@ describe('AccountSettings', () => {
     const go = vi.fn();
     vi.stubGlobal('location', { assign: go });
     button('Connect Garden ID')!.click();
-    expect(page.linking()).toBe('connect');
+    expect(page.linking()?.what).toBe('connect');
     expect(request).not.toHaveBeenCalled();
     await page.confirmLink();
     expect(page.formError()).toBe('Enter your current password.');
@@ -51,11 +58,12 @@ describe('AccountSettings', () => {
     request.mockRejectedValueOnce(new Error('That password is not right.'));
     await page.confirmLink();
     expect(page.formError()).toBe('That password is not right.');
-    expect(page.linking()).toBe('connect');
+    expect(page.linking()?.what).toBe('connect');
     page.linkPassword = 'helper-passphrase';
     request.mockResolvedValue({ url: 'https://auth.example.com/authorize' });
     await page.confirmLink();
     expect(request).toHaveBeenLastCalledWith('oidc/link', 'POST', {
+      providerId: 'p1',
       currentPassword: 'helper-passphrase',
     });
     expect(go).toHaveBeenCalledWith('https://auth.example.com/authorize');
@@ -63,21 +71,61 @@ describe('AccountSettings', () => {
   });
 
   it('disconnects only after the password', async () => {
-    const { page, button } = await render({ ...MEMBER, oidcLinked: true });
-    button('Disconnect')!.click();
+    const { page, root, button } = await render({
+      ...MEMBER,
+      connections: [
+        CONNECTION,
+        {
+          ...CONNECTION,
+          providerId: 'p2',
+          provider: 'Old login',
+          enabled: false,
+          connectedAt: null,
+        },
+      ],
+    });
+    const rows = [...root.querySelectorAll('tbody tr')].map((r) =>
+      r.textContent!.replace(/\s+/g, ' ').trim(),
+    );
+    expect(rows).toEqual([
+      'Garden ID Dec 5, 2026 Not yet Disconnect',
+      'Old login Off Before this was recorded Not yet Disconnect',
+    ]);
+    expect(button('Connect Garden ID')).toBeUndefined();
+    button('Disconnect Old login')!.click();
     page.linkPassword = 'helper-passphrase';
     request.mockResolvedValue({ disconnected: true });
     await page.confirmLink();
     expect(request).toHaveBeenCalledWith('oidc/unlink', 'POST', {
+      providerId: 'p2',
       currentPassword: 'helper-passphrase',
     });
     expect(page.linking()).toBeNull();
   });
 
+  it('says when nothing is connected, and leaves it all out without providers', async () => {
+    const { f, page, root } = await render(MEMBER);
+    expect(root.textContent).toContain('You have not connected any yet.');
+    page.providers.set([]);
+    f.detectChanges();
+    expect(root.textContent).not.toContain('Single sign-on');
+  });
+
+  it('shows connections without buttons to someone without a password', async () => {
+    const { root, button } = await render({
+      ...MEMBER,
+      hasPassword: false,
+      connections: [CONNECTION],
+    });
+    expect(root.textContent).toContain('You sign in through Garden ID.');
+    expect(root.querySelectorAll('tbody tr').length).toBe(1);
+    expect(button('Disconnect Garden ID')).toBeUndefined();
+  });
+
   it('offers advice, not forms, to someone without a password', async () => {
     const { root, button } = await render({ ...MEMBER, hasPassword: false });
     expect(root.textContent).toContain('Ask an instance admin to set a password for you.');
-    for (const name of ['Connect Garden ID', 'Disconnect', 'Change password', 'Edit profile'])
+    for (const name of ['Connect Garden ID', 'Change password', 'Edit profile'])
       expect(button(name)).toBeUndefined();
   });
 

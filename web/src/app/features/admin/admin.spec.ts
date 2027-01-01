@@ -2,15 +2,17 @@ import { ChangeDetectorRef } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { AccountsClient } from '../../core/auth/accounts';
+import { AccountsClient, type OIDCProvider } from '../../core/auth/accounts';
 import { instanceAdminGuard } from '../../core/auth/guard';
 import { SessionService } from '../../core/auth/session';
-import { MEMBER, OWNER, signInAs } from '../../core/auth/testing';
+import { CONNECTION, MEMBER, OWNER, signInAs } from '../../core/auth/testing';
 import { AdminLogs } from './logs';
-import { AdminSignIn } from './sign-in';
+import { AdminSignIn, removalText } from './sign-in';
 import { AdminUsers } from './users';
 
-const PROVIDER = {
+const CALLBACK = 'https://garden.example.com/api/auth/oidc/callback';
+const PROVIDER: OIDCProvider = {
+  id: 'p1',
   displayName: 'Garden SSO',
   issuer: 'https://auth.example.com',
   clientId: 'canopy',
@@ -19,8 +21,10 @@ const PROVIDER = {
   enabled: true,
   autoJoin: false,
   revision: 3,
-  callbackUrl: 'https://garden.example.com/api/auth/oidc/callback',
+  connected: 0,
+  stranded: 0,
 };
+const withProviders = (...providers: OIDCProvider[]) => ({ callbackUrl: CALLBACK, providers });
 
 describe('admin', () => {
   const request = vi.fn();
@@ -179,10 +183,10 @@ describe('admin', () => {
 
   it('never shows or keeps the client secret', async () => {
     signInAs(OWNER);
-    request.mockResolvedValue(PROVIDER);
+    request.mockResolvedValue(withProviders(PROVIDER));
     const { fixture, page, root } = await render(AdminSignIn);
-    expect(root.textContent).toContain(PROVIDER.callbackUrl);
-    page.edit();
+    expect(root.textContent).toContain(CALLBACK);
+    page.edit(PROVIDER);
     page.draft.clientSecret = 'private-secret';
     page.draft.currentPassword = 'my-own-passphrase';
     await page.save();
@@ -195,9 +199,9 @@ describe('admin', () => {
 
   it('tests what is typed without saving it, and names the problem', async () => {
     signInAs(OWNER);
-    request.mockResolvedValue(PROVIDER);
+    request.mockResolvedValue(withProviders(PROVIDER));
     const { page } = await render(AdminSignIn);
-    page.edit();
+    page.edit(PROVIDER);
     page.draft.issuer = 'https://elsewhere.example.com';
     request.mockResolvedValueOnce({ works: false, reason: 'That address was not found.' });
     await page.testDraft();
@@ -211,21 +215,22 @@ describe('admin', () => {
     request.mockResolvedValueOnce({ works: true, reason: '' });
     await page.testDraft();
     expect(request).toHaveBeenLastCalledWith(
-      'oidc/test',
+      'oidc/providers/p1/test',
       'POST',
       expect.objectContaining({ issuer: 'https://elsewhere.example.com' }),
     );
     expect(page.tested()).toEqual({ works: true, text: 'It works' });
     expect(page.open()).toBe(true);
-    expect(page.settings()?.issuer).toBe(PROVIDER.issuer);
+    expect(page.settings()?.providers[0].issuer).toBe(PROVIDER.issuer);
   });
 
   it('asks for your own password only to trust a provider anew', async () => {
     signInAs(OWNER);
-    request.mockResolvedValue(PROVIDER);
+    request.mockResolvedValue(withProviders(PROVIDER));
     const { fixture, page } = await render(AdminSignIn);
+    let saved: OIDCProvider | null = PROVIDER;
     const asks = (change: object) => {
-      page.edit();
+      page.edit(saved);
       Object.assign(page.draft, change);
       fixture.componentRef.injector.get(ChangeDetectorRef).markForCheck();
       fixture.detectChanges();
@@ -236,10 +241,10 @@ describe('admin', () => {
     expect(asks({ issuer: 'https://elsewhere.example.com' })).toBe(true);
     expect(asks({ clientId: 'other' })).toBe(true);
     expect(asks({ clientSecret: 'other' })).toBe(true);
-    page.settings.set({ ...PROVIDER, enabled: false });
+    saved = { ...PROVIDER, enabled: false };
     expect(asks({ enabled: false })).toBe(false);
     expect(asks({ enabled: true })).toBe(true);
-    page.settings.set({ ...PROVIDER, revision: 0 });
+    saved = null;
     expect(asks({ displayName: 'Garden SSO' })).toBe(true);
     request.mockClear();
     await page.save();
@@ -252,11 +257,11 @@ describe('admin', () => {
 
   it('offers to add a provider when none is saved', async () => {
     signInAs(OWNER);
-    request.mockResolvedValue({ ...PROVIDER, issuer: '', revision: 0 });
+    request.mockResolvedValue(withProviders());
     const { root } = await render(AdminSignIn);
     expect(root.textContent).toContain('Add provider');
     expect(root.textContent).not.toContain('Garden SSO');
-    expect(root.textContent).toContain(PROVIDER.callbackUrl);
+    expect(root.textContent).toContain(CALLBACK);
     expect(root.querySelector('[aria-label="Copy callback address"]')).not.toBeNull();
   });
 
@@ -265,9 +270,9 @@ describe('admin', () => {
 
   it('sets a provider up in three steps, named after what it does', async () => {
     signInAs(OWNER);
-    request.mockResolvedValue({ ...PROVIDER, issuer: '', clientId: '', revision: 0 });
+    request.mockResolvedValue(withProviders(PROVIDER));
     const { fixture, page } = await render(AdminSignIn);
-    page.edit();
+    page.edit(null);
     fixture.detectChanges();
     expect(said(dialog().querySelector('h2'))).toBe('Add provider');
     expect([...dialog().querySelectorAll('h3')].map(said)).toEqual([
@@ -285,9 +290,8 @@ describe('admin', () => {
     await page.save();
     expect(page.formError()).toBe('Enter the name on the button.');
     page.close();
-    page.settings.set(PROVIDER);
     fixture.detectChanges();
-    page.edit();
+    page.edit(PROVIDER);
     fixture.detectChanges();
     expect(said(dialog().querySelector('h2'))).toBe('Edit Garden SSO');
     expect(said(dialog().querySelector('[type=submit]'))).toBe('Save provider');
@@ -296,53 +300,95 @@ describe('admin', () => {
 
   it('says so when the saved client secret cannot be read', async () => {
     signInAs(OWNER);
-    request.mockResolvedValue({ ...PROVIDER, hasSecret: false });
+    const broken = { ...PROVIDER, hasSecret: false };
+    request.mockResolvedValue(withProviders(broken));
     const { fixture, page, root } = await render(AdminSignIn);
     expect(said(root.querySelector('.badge-bad'))).toBe('Error');
     expect(root.textContent).toContain('Press Edit and enter it again');
-    page.edit();
+    page.edit(broken);
     fixture.detectChanges();
     expect(dialog().textContent).toContain('The saved one can’t be read any more. Enter it again.');
   });
 
   it('disconnects someone else’s single sign-on, and only when they have a password', async () => {
     signInAs(OWNER);
-    const linked = { ...MEMBER, oidcLinked: true };
+    const other = { ...CONNECTION, providerId: 'p2', provider: 'Work' };
+    const linked = { ...MEMBER, connections: [CONNECTION, other] };
     request.mockResolvedValue([OWNER, linked]);
     const { fixture, page } = await render(AdminUsers);
-    const button = () =>
-      [...dialog().querySelectorAll('button')].find((b) => said(b) === 'Disconnect');
+    const button = (name = 'Garden ID') =>
+      dialog().querySelector<HTMLButtonElement>(`[aria-label="Disconnect ${name}"]`);
     const open = (user: typeof MEMBER) => {
       page.edit(user);
       fixture.detectChanges();
     };
-    open({ ...OWNER, oidcLinked: true });
-    expect(button()).toBeUndefined();
+    open({ ...OWNER, connections: [CONNECTION] });
+    expect(button()).toBeNull();
     open(MEMBER);
-    expect(button()).toBeUndefined();
+    expect(button()).toBeNull();
     open({ ...linked, hasPassword: false });
     expect(button()!.disabled).toBe(true);
     expect(dialog().textContent).toContain('Set a password first, or they can’t get in');
     open(linked);
     button()!.click();
+    fixture.detectChanges();
+    expect(document.body.textContent).toContain('Disconnect Garden ID for helper?');
     request.mockRejectedValueOnce(new Error('No.'));
     await page.disconnect();
     expect(page.disconnectError()).toBe('No.');
     await page.disconnect();
-    expect(request).toHaveBeenCalledWith('users/member/oidc', 'DELETE');
+    expect(request).toHaveBeenCalledWith('users/member/oidc/p1', 'DELETE');
     fixture.detectChanges();
     expect(page.disconnecting()).toBeNull();
     expect(page.open()).toBe(true);
-    expect(button()).toBeUndefined();
+    expect(button()).toBeNull();
+    expect(button('Work')).not.toBeNull();
+  });
+
+  it('lists every provider, and removes the one you chose', async () => {
+    signInAs(OWNER);
+    const work = { ...PROVIDER, id: 'p2', displayName: 'Work', autoJoin: true, connected: 1 };
+    request.mockResolvedValue(withProviders({ ...PROVIDER, autoJoin: true }, work));
+    const { fixture, page, root } = await render(AdminSignIn);
+    expect(root.querySelector('[aria-label="Edit Garden SSO"]')).not.toBeNull();
+    expect(root.textContent).toContain('sign in with Garden SSO or Work joins');
+    expect(root.textContent).toContain('Open to 2 providers');
+    // Someone connected since the page was opened.
+    request.mockResolvedValue(withProviders(PROVIDER, { ...work, connected: 3, stranded: 2 }));
+    await page.askRemove(work);
+    fixture.detectChanges();
+    expect(said(dialog().querySelector('h2'))).toBe('Remove Work?');
+    expect(dialog().textContent).toContain('3 people are connected.');
+    request.mockResolvedValue(withProviders(PROVIDER));
+    await page.remove();
+    expect(request).toHaveBeenCalledWith('oidc/providers/p2', 'DELETE');
+    expect(page.settings()?.providers).toEqual([PROVIDER]);
+    expect(page.deleting()).toBeNull();
+  });
+
+  it('says what removing a provider does to the people who use it', () => {
+    const text = (connected: number, stranded = 0) =>
+      removalText({ ...PROVIDER, connected, stranded });
+    expect(text(0)).toBe('Nobody is connected to it. To pause it, turn it off in Edit.');
+    expect(text(1)).toBe(
+      '1 person is connected. Their connection is deleted, and they sign in with their password or another provider. Their account stays. To pause it, turn it off in Edit.',
+    );
+    expect(text(3)).toBe(
+      '3 people are connected. Their connections are deleted, and they sign in with their password or another provider. Their accounts stay. To pause it, turn it off in Edit.',
+    );
+    expect(text(3, 1)).toContain(
+      ' 1 of them has no other way to sign in. Set a password for them in Users first.',
+    );
+    expect(text(3, 2)).toContain(' 2 of them have no other way to sign in. Set a password');
   });
 
   it('copies the callback address in the form, or says to do it by hand', async () => {
     const writeText = vi.fn().mockResolvedValue(undefined);
     Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true });
     signInAs(OWNER);
-    request.mockResolvedValue(PROVIDER);
+    request.mockResolvedValue(withProviders(PROVIDER));
     const { fixture, page } = await render(AdminSignIn);
-    page.edit();
+    page.edit(PROVIDER);
     fixture.detectChanges();
     vi.useFakeTimers();
     const box = dialog().querySelector('admin-callback-address')!;
@@ -352,10 +398,10 @@ describe('admin', () => {
       await vi.advanceTimersByTimeAsync(0);
       fixture.detectChanges();
     };
-    expect(said(box.querySelector('code'))).toBe(PROVIDER.callbackUrl);
+    expect(said(box.querySelector('code'))).toBe(CALLBACK);
     expect(said(button)).toBe('Copy');
     await press();
-    expect(writeText).toHaveBeenCalledWith(PROVIDER.callbackUrl);
+    expect(writeText).toHaveBeenCalledWith(CALLBACK);
     expect(said(button)).toBe('Copied');
     await vi.advanceTimersByTimeAsync(2000);
     fixture.detectChanges();

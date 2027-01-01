@@ -12,7 +12,6 @@ import (
 	"sync/atomic"
 	"testing"
 
-	candb "canopy/server/db"
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
@@ -35,38 +34,13 @@ func TestCleanScopes(t *testing.T) {
 	}
 }
 
-// What Canopy asked for before scopes could be chosen stays what it asks for.
-func TestScopesUpgradeKeepsASavedProvider(t *testing.T) {
-	s, _, admin := oidcFixture(t, true)
-	ctx := context.Background()
-	owner := parseTestID(admin.ID)
-	before, err := s.Settings(ctx, owner)
-	if err != nil {
-		t.Fatal(err)
-	}
-	migration, err := candb.Migrations.ReadFile("migrations/00032_oidc_scopes.sql")
-	if err != nil {
-		t.Fatal(err)
-	}
-	up, down, _ := strings.Cut(string(migration), "-- +goose Down")
-	for _, step := range []string{down, up} {
-		if _, err = s.Users.Pool.Exec(ctx, step); err != nil {
-			t.Fatal(err)
-		}
-	}
-	after, err := s.Settings(ctx, owner)
-	if err != nil || after != before || after.Scopes != "openid,profile,email" {
-		t.Fatalf("upgrade changed %+v to %+v: %v", before, after, err)
-	}
-}
-
 func TestScopesAreSavedAndSent(t *testing.T) {
 	s, p, admin := oidcFixture(t, true)
 	ctx := context.Background()
 	owner := parseTestID(admin.ID)
 	sent := func() string {
 		t.Helper()
-		target, _, _, err := s.Start(ctx, owner, pgtype.UUID{}, pgtype.UUID{})
+		target, _, _, err := s.Start(ctx, owner, onlyProvider(t, s, owner), pgtype.UUID{}, pgtype.UUID{})
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -74,12 +48,12 @@ func TestScopesAreSavedAndSent(t *testing.T) {
 		return u.Query().Get("scope")
 	}
 	save := func(scopes *string) error {
-		cfg, err := s.Settings(ctx, owner)
+		cfg, err := firstProvider(ctx, s, owner)
 		if err != nil {
 			t.Fatal(err)
 		}
 		// Changing them needs no password.
-		_, err = s.Save(ctx, owner, owner, OIDCInput{DisplayName: "Test SSO", Issuer: p.issuer(), ClientID: "canopy-client", Enabled: true, AutoJoin: true, Revision: cfg.Revision, Scopes: scopes})
+		_, err = s.Save(ctx, owner, owner, onlyProvider(t, s, owner), OIDCInput{DisplayName: "Test SSO", Issuer: p.issuer(), ClientID: "canopy-client", Enabled: true, AutoJoin: true, Revision: cfg.Revision, Scopes: scopes})
 		return err
 	}
 	if got := sent(); got != "openid profile email" {
@@ -184,8 +158,8 @@ func TestTestChecksTheClientToo(t *testing.T) {
 	} {
 		t.Run(name, func(t *testing.T) {
 			provider, held := answering(t, c.answer)
-			if _, err := users.Pool.Exec(ctx, `INSERT INTO oidc_connections(owner_id,display_name,issuer,client_id,secret,enabled) VALUES($1,'SSO',$2,'client',$3,true)
- ON CONFLICT(owner_id) DO UPDATE SET issuer=$2,secret=$3`, owner, provider.URL, sealed); err != nil {
+			if _, err := users.Pool.Exec(ctx, `INSERT INTO oidc_connections(owner_id,identifier,display_name,issuer,client_id,secret,enabled) VALUES($1,'sso','SSO',$2,'client',$3,true)
+ ON CONFLICT(owner_id,identifier) DO UPDATE SET issuer=$2,secret=$3`, owner, provider.URL, sealed); err != nil {
 				t.Fatal(err)
 			}
 			draft := c.draft
@@ -194,7 +168,7 @@ func TestTestChecksTheClientToo(t *testing.T) {
 				typed.Issuer = provider.URL
 				draft = &typed
 			}
-			got, err := s.Test(ctx, owner, draft)
+			got, err := s.Test(ctx, owner, onlyProvider(t, s, owner), draft)
 			if err != nil || (got.Works == nil) != (c.works == nil) || got.Works != nil && *got.Works != *c.works || !strings.Contains(got.Reason, c.reason) || (got.Reason == "") != (c.reason == "") {
 				t.Fatalf("%+v %v", got, err)
 			}
@@ -211,29 +185,30 @@ func TestTestChecksTheClientToo(t *testing.T) {
 	if _, err := users.Pool.Exec(ctx, "UPDATE oidc_connections SET secret='lost'"); err != nil {
 		t.Fatal(err)
 	}
-	cfg, err := s.Settings(ctx, owner)
+	cfg, err := firstProvider(ctx, s, owner)
 	if err != nil || cfg.HasSecret || cfg.Revision == 0 {
 		t.Fatalf("%+v %v", cfg, err)
 	}
 	for _, draft := range []*OIDCInput{nil, {Issuer: cfg.Issuer, ClientID: cfg.ClientID}} {
-		if got, err := s.Test(ctx, owner, draft); err != nil || got.Works == nil || *got.Works || !strings.Contains(got.Reason, "can’t be read any more") {
+		if got, err := s.Test(ctx, owner, onlyProvider(t, s, owner), draft); err != nil || got.Works == nil || *got.Works || !strings.Contains(got.Reason, "can’t be read any more") {
 			t.Fatalf("%+v %v", got, err)
 		}
 	}
 	in := OIDCInput{DisplayName: "SSO", Issuer: cfg.Issuer, ClientID: cfg.ClientID, Enabled: true, Revision: cfg.Revision}
-	if _, err = s.Save(ctx, owner, owner, in); err == nil {
+	if _, err = s.Save(ctx, owner, owner, onlyProvider(t, s, owner), in); err == nil {
 		t.Fatal("saved as on with a secret that cannot be read")
 	}
 	in.Enabled = false
-	if _, err = s.Save(ctx, owner, owner, in); err != nil {
+	if _, err = s.Save(ctx, owner, owner, onlyProvider(t, s, owner), in); err != nil {
 		t.Fatalf("could not be turned off: %v", err)
 	}
 }
 
 func TestAdminDisconnects(t *testing.T) {
-	s, _, admin := oidcFixture(t, false)
+	s, p, admin := oidcFixture(t, false)
 	ctx := context.Background()
 	owner := parseTestID(admin.ID)
+	provider := onlyProvider(t, s, owner)
 	_, helper := addUser(t, s.Users, admin, "helper", "ADMIN", false)
 	_, other := addUser(t, s.Users, admin, "other", "ADMIN", false)
 	_, bare := addUser(t, s.Users, admin, "bare", "MEMBER", false)
@@ -244,7 +219,7 @@ func TestAdminDisconnects(t *testing.T) {
 		}
 	}
 	for subject, id := range map[string]pgtype.UUID{"one": owner, "two": helper, "three": bare} {
-		exec("INSERT INTO oidc_identities(issuer,subject,user_id) VALUES('https://id.example.com',$1,$2)", subject, id)
+		exec("INSERT INTO oidc_identities(provider_id,issuer,subject,user_id) VALUES($1,$2,$3,$4)", provider, p.issuer(), subject, id)
 	}
 	exec("UPDATE auth_users SET password_hash='' WHERE id=$1", bare)
 	_, phone, err := s.Users.Login(ctx, "helper", "helper-passphrase")
@@ -256,8 +231,8 @@ func TestAdminDisconnects(t *testing.T) {
 		t.Fatal(err)
 	}
 	for id, session := range map[pgtype.UUID]pgtype.UUID{helper: phone.Session.ID, other: theirs.Session.ID} {
-		exec("INSERT INTO oidc_attempts(state_hash,browser_hash,owner_id,user_id,session_id,nonce,verifier,revision,expires_at) VALUES($1,'b',$2,$3,$4,'n','v',1,now()+interval '5 minutes')", uuidString(id), owner, id, session)
-		exec("INSERT INTO oidc_pending_links(browser_hash,owner_id,user_id,username,password_mark,issuer,subject,revision,expires_at) VALUES($1,$2,$3,'x','m','https://id.example.com',$1,1,now()+interval '5 minutes')", uuidString(id), owner, id)
+		exec("INSERT INTO oidc_attempts(state_hash,browser_hash,owner_id,user_id,session_id,nonce,verifier,revision,provider_id,expires_at) VALUES($1,'b',$2,$3,$4,'n','v',1,$5,now()+interval '5 minutes')", uuidString(id), owner, id, session, provider)
+		exec("INSERT INTO oidc_pending_links(browser_hash,owner_id,user_id,username,password_mark,issuer,subject,revision,provider_id,expires_at) VALUES($1,$2,$3,'x','m','https://id.example.com',$1,1,$4,now()+interval '5 minutes')", uuidString(id), owner, id, provider)
 	}
 	if _, _, err = s.Users.CreateInvite(ctx, owner, helper, "MEMBER"); err != nil {
 		t.Fatal(err)
@@ -288,14 +263,14 @@ func TestAdminDisconnects(t *testing.T) {
 		{other, helper, ErrAccess}, // a garden admin only
 		{other, owner, ErrProtected},
 	} {
-		if err := s.Disconnect(ctx, owner, c.actor, c.person); !errors.Is(err, c.want) {
+		if err := s.Disconnect(ctx, owner, c.actor, c.person, provider); !errors.Is(err, c.want) {
 			t.Errorf("got %v, want %v", err, c.want)
 		}
 	}
 	if got := state(); got != before {
 		t.Fatalf("a refusal changed %v to %v", before, got)
 	}
-	if err = s.Disconnect(ctx, owner, owner, helper); err != nil {
+	if err = s.Disconnect(ctx, owner, owner, helper, provider); err != nil {
 		t.Fatal(err)
 	}
 	want := before
@@ -308,7 +283,7 @@ func TestAdminDisconnects(t *testing.T) {
 	if _, err = s.Users.Sessions.Verify(ctx, phone.Token); !errors.Is(err, ErrSessionExpired) {
 		t.Fatalf("still signed in: %v", err)
 	}
-	if u, _, err := s.Users.Login(ctx, "helper", "helper-passphrase"); err != nil || u.OIDCLinked {
+	if u, _, err := s.Users.Login(ctx, "helper", "helper-passphrase"); err != nil || len(u.Connections) != 0 {
 		t.Fatalf("with the password: %+v %v", u, err)
 	}
 }

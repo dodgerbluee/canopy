@@ -76,7 +76,7 @@ describe('YourData', () => {
   });
 
   it('says who can help when there is no password to confirm with', () => {
-    signInAs({ ...MEMBER, hasPassword: false, oidcLinked: true });
+    signInAs({ ...MEMBER, hasPassword: false });
     const { root } = render();
     expect(root.textContent).toContain('Ask an instance admin to set a password for you.');
     expect(root.querySelector('.btn-danger')).toBeNull();

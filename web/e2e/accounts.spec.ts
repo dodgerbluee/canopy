@@ -112,7 +112,7 @@ test('setup → invite → roles → admin → what a user may not do', async ({
   await clean(helper, 'people-as-user-phone');
   await helper.goto('/admin/users');
   await expect(helper).toHaveURL(/\/settings\/garden$/);
-  for (const path of ['users', 'oidc/settings', 'logs'])
+  for (const path of ['users', 'oidc/providers', 'logs'])
     expect((await helper.request.get('/api/auth/' + path)).status(), path).toBe(403);
 
   // ── the garden's admin role gives setup, and still not Admin ─────────────
@@ -170,7 +170,25 @@ test('setup → invite → roles → admin → what a user may not do', async ({
   await clean(page, 'admin-provider-problem');
   await provider.getByRole('button', { name: 'Cancel', exact: true }).click();
   await page.getByRole('button', { name: 'Discard changes', exact: true }).click();
+  // Turned off, so this also works where the address is not HTTPS.
+  for (const name of ['Home login', 'Work']) {
+    await page.getByRole('button', { name: 'Add provider' }).click();
+    await provider.getByLabel('Address', { exact: true }).fill('https://auth.example.com/');
+    await provider.getByLabel('Client ID').fill(name);
+    await provider.getByLabel('Client secret').fill('made-up');
+    await provider.getByLabel('Name on the button').fill(name);
+    await provider.getByLabel('Your current password').fill(PASSWORD);
+    await provider.getByLabel('On', { exact: false }).last().uncheck();
+    await provider.getByRole('button', { name: 'Add provider' }).click();
+    await expect(page.getByRole('button', { name: 'Edit ' + name })).toBeVisible();
+  }
   await clean(page, 'admin-sign-in');
+  await page.getByRole('button', { name: 'Remove Home login' }).click();
+  const removing = page.getByRole('dialog', { name: 'Remove Home login?' });
+  await expect(removing.getByText('Nobody is connected to it.')).toBeVisible();
+  await removing.getByRole('button', { name: 'Remove provider' }).click();
+  await expect(page.getByRole('button', { name: 'Edit Home login' })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Edit Work' })).toBeVisible();
   await page.getByRole('link', { name: 'Logs', exact: true }).click();
   await expect(page.getByRole('list', { name: /Log messages/ })).toBeVisible();
   await clean(page, 'admin-logs');

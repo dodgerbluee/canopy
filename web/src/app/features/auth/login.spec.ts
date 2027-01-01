@@ -40,7 +40,7 @@ describe('LoginPage', () => {
         provideRouter([]),
         {
           provide: AccountsClient,
-          useValue: { request: vi.fn().mockResolvedValue({ setupRequired: false, oidcName: '' }) },
+          useValue: { request: vi.fn().mockResolvedValue({ setupRequired: false, providers: [] }) },
         },
         { provide: Router, useValue: { navigateByUrl: navigate, createUrlTree: vi.fn() } },
         {
@@ -108,23 +108,30 @@ describe('LoginPage', () => {
   it('sends a fresh installation to setup', async () => {
     vi.mocked(TestBed.inject(AccountsClient).request).mockResolvedValue({
       setupRequired: true,
-      oidcName: '',
+      providers: [],
     });
     render();
     await vi.waitFor(() => expect(navigate).toHaveBeenCalledWith('/setup'));
   });
 
-  it('offers the configured SSO provider', async () => {
+  it('has a button for each provider', async () => {
     vi.mocked(TestBed.inject(AccountsClient).request).mockResolvedValue({
       setupRequired: false,
-      oidcName: 'My identity provider',
+      providers: [
+        { id: 'p1', identifier: 'garden-id', name: 'My identity provider' },
+        { id: 'p2', identifier: 'work', name: 'Work' },
+      ],
     });
     const fixture = render();
     await vi.waitFor(() => {
       fixture.detectChanges();
       expect(
-        fixture.nativeElement.querySelector('a[href="/api/auth/oidc/start"]')?.textContent,
+        fixture.nativeElement.querySelector('a[href="/api/auth/oidc/start/garden-id"]')
+          ?.textContent,
       ).toContain('My identity provider');
+      expect(
+        fixture.nativeElement.querySelector('a[href="/api/auth/oidc/start/work"]')?.textContent,
+      ).toContain('Continue with Work');
     });
   });
 

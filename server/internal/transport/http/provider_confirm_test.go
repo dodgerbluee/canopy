@@ -26,21 +26,22 @@ func TestTrustingAProviderTakesYourOwnPassword(t *testing.T) {
 	firstOff := off
 	firstOff.secret = "s"
 	with := func(p provider, change func(*provider)) provider { change(&p); return p }
-	path := "/api/auth/oidc/settings"
+	const path = "/api/auth/oidc/providers"
 	body := func(p provider, revision int) string {
 		return fmt.Sprintf(`{"displayName":%q,"issuer":%q,"clientId":%q,"clientSecret":%q,"enabled":%t,"autoJoin":%t,"revision":%d`, p.name, p.issuer, p.client, p.secret, p.enabled, p.join, revision)
 	}
 	// start saves was, if any, and returns the acting admin: the first account, or
 	// one that lost its password.
-	start := func(t *testing.T, was *provider, passwordless bool) (admin client, revision int, state func() string) {
+	start := func(t *testing.T, was *provider, passwordless bool) (admin client, save func(body string, want int) string, revision int, state func() string) {
+		method, at := "POST", path
 		e := userHTTPEnv(t)
 		admin = signIn(t, e, "/api/auth/setup", `{"username":"gardener","password":"`+own+`","workspaceName":"Trees","timezone":"UTC","currency":"USD"}`)
 		if was != nil {
 			var cfg identity.OIDCSettings
-			if err := json.Unmarshal([]byte(admin.do(t, "PUT", path, body(*was, 0)+`,"currentPassword":"`+own+`"}`, 200)), &cfg); err != nil {
+			if err := json.Unmarshal([]byte(admin.do(t, "POST", path, body(*was, 0)+`,"currentPassword":"`+own+`"}`, 200)), &cfg); err != nil {
 				t.Fatal(err)
 			}
-			revision = cfg.Revision
+			revision, method, at = cfg.Revision, "PUT", path+"/"+cfg.ID
 		}
 		if passwordless {
 			admin.do(t, "POST", "/api/auth/users", `{"username":"acting","displayName":"Acting","role":"MEMBER","password":"acting-passphrase","instanceAdmin":true,"currentPassword":"`+own+`"}`, 200)
@@ -49,6 +50,7 @@ func TestTrustingAProviderTakesYourOwnPassword(t *testing.T) {
 				t.Fatal(err)
 			}
 		}
+		save = func(body string, want int) string { return admin.do(t, method, at, body, want) }
 		state = func() string {
 			var s string
 			if err := e.pool.QueryRow(context.Background(), "SELECT coalesce(string_agg(c::text,'|'),'') FROM oidc_connections c").Scan(&s); err != nil {
@@ -71,25 +73,25 @@ func TestTrustingAProviderTakesYourOwnPassword(t *testing.T) {
 		{"turn on", &firstOff, saved},
 	} {
 		t.Run(c.name, func(t *testing.T) {
-			admin, revision, state := start(t, c.was, false)
+			_, save, revision, state := start(t, c.was, false)
 			before := state()
 			for _, tail := range []string{`}`, `,"currentPassword":""}`, `,"currentPassword":"wrong-passphrase"}`} {
-				if msg := admin.do(t, "PUT", path, body(c.now, revision)+tail, 401); !strings.Contains(msg, "That password is not right.") {
+				if msg := save(body(c.now, revision)+tail, 401); !strings.Contains(msg, "That password is not right.") {
 					t.Errorf("message: %s", msg)
 				}
 				if state() != before {
 					t.Fatal("something changed after a refusal")
 				}
 			}
-			admin.do(t, "PUT", path, body(c.now, revision)+`,"currentPassword":"`+own+`"}`, 200)
+			save(body(c.now, revision)+`,"currentPassword":"`+own+`"}`, 200)
 			if state() == before {
 				t.Fatal("the right password changed nothing")
 			}
 		})
 		t.Run(c.name+", without a password", func(t *testing.T) {
-			admin, revision, state := start(t, c.was, true)
+			_, save, revision, state := start(t, c.was, true)
 			before := state()
-			if msg := admin.do(t, "PUT", path, body(c.now, revision)+`,"currentPassword":"acting-passphrase"}`, 403); !strings.Contains(msg, "PASSWORD_REQUIRED") || !strings.Contains(msg, "another instance admin") {
+			if msg := save(body(c.now, revision)+`,"currentPassword":"acting-passphrase"}`, 403); !strings.Contains(msg, "PASSWORD_REQUIRED") || !strings.Contains(msg, "another instance admin") {
 				t.Errorf("message: %s", msg)
 			}
 			if state() != before {
@@ -99,25 +101,25 @@ func TestTrustingAProviderTakesYourOwnPassword(t *testing.T) {
 	}
 
 	t.Run("limit", func(t *testing.T) {
-		admin, _, state := start(t, nil, false)
+		_, save, _, state := start(t, nil, false)
 		for range 100 { // this server allows 100
-			admin.do(t, "PUT", path, body(first, 0)+`,"currentPassword":"wrong-passphrase"}`, 401)
+			save(body(first, 0)+`,"currentPassword":"wrong-passphrase"}`, 401)
 		}
-		admin.do(t, "PUT", path, body(first, 0)+`,"currentPassword":"`+own+`"}`, 429)
+		save(body(first, 0)+`,"currentPassword":"`+own+`"}`, 429)
 		if state() != "" {
 			t.Fatal("something changed after a refusal")
 		}
 	})
 
 	t.Run("renaming, joining and turning off need none", func(t *testing.T) {
-		admin, revision, _ := start(t, &first, false)
+		_, save, revision, _ := start(t, &first, false)
 		for _, now := range []provider{
 			with(saved, func(p *provider) { p.name = "Renamed" }),
 			with(saved, func(p *provider) { p.join = true }),
 			off,
 		} {
 			var cfg identity.OIDCSettings
-			if err := json.Unmarshal([]byte(admin.do(t, "PUT", path, body(now, revision)+`}`, 200)), &cfg); err != nil {
+			if err := json.Unmarshal([]byte(save(body(now, revision)+`}`, 200)), &cfg); err != nil {
 				t.Fatal(err)
 			}
 			revision = cfg.Revision
@@ -139,7 +141,7 @@ func TestConfirmationLimitIsPerSession(t *testing.T) {
 		{"POST", "/api/auth/oidc/link", `{` + wrong + `}`},
 		{"POST", "/api/auth/oidc/unlink", `{` + wrong + `}`},
 		{"POST", "/api/auth/users", `{"username":"third","displayName":"Third","role":"MEMBER","password":"third-passphrase","instanceAdmin":true,` + wrong + `}`},
-		{"PUT", "/api/auth/oidc/settings", `{"displayName":"T","issuer":"https://auth.example.com","clientId":"c","clientSecret":"s","enabled":true,` + wrong + `}`},
+		{"POST", "/api/auth/oidc/providers", `{"displayName":"T","issuer":"https://auth.example.com","clientId":"c","clientSecret":"s","enabled":true,` + wrong + `}`},
 	}
 	for range 100 {
 		stolen.do(t, "POST", "/api/auth/oidc/unlink", `{`+wrong+`}`, 401)
@@ -152,7 +154,7 @@ func TestConfirmationLimitIsPerSession(t *testing.T) {
 		}
 		own.do(t, r.method, r.path, r.body, want)
 	}
-	own.do(t, "POST", "/api/auth/oidc/unlink", `{"currentPassword":"garden-passphrase"}`, 200)
+	own.do(t, "POST", "/api/auth/oidc/unlink", `{"currentPassword":"garden-passphrase"}`, 404) // not connected to any
 }
 
 // The same refusals through HTTP, where an account without a password starts.

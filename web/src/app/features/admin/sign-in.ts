@@ -8,7 +8,12 @@ import {
 } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { AccountsClient, type OIDCSettings, type ProviderCheck } from '../../core/auth/accounts';
+import {
+  AccountsClient,
+  type OIDCProvider,
+  type OIDCProviders,
+  type ProviderCheck,
+} from '../../core/auth/accounts';
 import { CallbackAddress } from './callback-address';
 import { OwnPassword, ownPasswordProblem } from './own-password';
 import { SessionService } from '../../core/auth/session';
@@ -19,7 +24,24 @@ import { UiSetting } from '../../ui/setting';
 import { UiToasts } from '../../ui/toast';
 import { UiReveal } from '../../ui/reveal';
 
-/** How people get in: passwords always, and one single sign-on provider. */
+const people = (n: number) => (n === 1 ? '1 person is' : `${n} people are`);
+
+/** What removing a provider means for the people who use it. */
+export function removalText(p: OIDCProvider): string {
+  const pause = 'To pause it, turn it off in Edit.';
+  if (!p.connected) return `Nobody is connected to it. ${pause}`;
+  const text = `${people(p.connected)} connected. ${
+    p.connected === 1 ? 'Their connection is' : 'Their connections are'
+  } deleted, and they sign in with their password or another provider. Their ${
+    p.connected === 1 ? 'account stays' : 'accounts stay'
+  }. ${pause}`;
+  if (!p.stranded) return text;
+  return `${text} ${p.stranded} of them ${
+    p.stranded === 1 ? 'has' : 'have'
+  } no other way to sign in. Set a password for them in Users first.`;
+}
+
+/** How people get in: passwords always, and any number of providers. */
 @Component({
   selector: 'admin-sign-in',
   imports: [
@@ -136,23 +158,31 @@ export class AdminSignIn {
   private readonly toasts = inject(UiToasts);
   private readonly session = inject(SessionService);
   private readonly entry = viewChild<UiEntryDialog>('entry');
-  readonly settings = signal<OIDCSettings | null>(null);
+  readonly settings = signal<OIDCProviders | null>(null);
   readonly error = signal('');
   readonly formError = signal('');
   /** What testing the form found, shown beside the button. */
   readonly tested = signal<{ works: boolean | null; text: string } | null>(null);
   readonly busy = signal(false);
-  readonly testing = signal(false);
+  /** The ID of the provider being tested from its row, or 'form'. */
+  readonly testing = signal('');
   readonly open = signal(false);
-  readonly deleting = signal(false);
-  /** Revision 0 means nothing is saved yet. */
-  protected readonly provider = computed(() =>
-    this.settings()?.revision ? this.settings() : null,
+  readonly deleting = signal<OIDCProvider | null>(null);
+  /** The saved provider in the form; null while adding one. */
+  readonly provider = signal<OIDCProvider | null>(null);
+  protected readonly removalText = removalText;
+  /** The providers whose people may join without an invite. */
+  private readonly openProviders = computed(() =>
+    (this.settings()?.providers ?? [])
+      .filter((p) => p.enabled && p.autoJoin)
+      .map((p) => p.displayName),
   );
-  /** The provider whose people may join without an invite, if any. */
-  protected readonly openTo = computed(() => {
-    const p = this.provider();
-    return p?.enabled && p.autoJoin ? p.displayName : '';
+  protected readonly openTo = computed(() =>
+    new Intl.ListFormat('en', { type: 'disjunction' }).format(this.openProviders()),
+  );
+  protected readonly openBadge = computed(() => {
+    const open = this.openProviders();
+    return open.length > 1 ? `Open to ${open.length} providers` : `Open to ${open[0]}`;
   });
   protected readonly mine = computed(() => this.session.info()?.user);
   draft = this.blank();
@@ -160,7 +190,7 @@ export class AdminSignIn {
   constructor() {
     void this.load();
   }
-  private blank(c?: OIDCSettings | null) {
+  private blank(c?: OIDCProvider | null) {
     return {
       displayName: c?.displayName ?? '',
       issuer: c?.issuer ?? '',
@@ -176,13 +206,14 @@ export class AdminSignIn {
   async load(): Promise<void> {
     this.error.set('');
     try {
-      this.settings.set(await this.api.request<OIDCSettings>('oidc/settings'));
+      this.settings.set(await this.api.request<OIDCProviders>('oidc/providers'));
     } catch (e) {
       this.error.set((e as Error).message);
     }
   }
-  edit(): void {
-    this.draft = this.blank(this.provider());
+  edit(provider: OIDCProvider | null): void {
+    this.provider.set(provider);
+    this.draft = this.blank(provider);
     this.formError.set('');
     this.tested.set(null);
     this.open.set(true);
@@ -228,27 +259,40 @@ export class AdminSignIn {
       const problem = confirming && ownPasswordProblem(this.mine(), this.draft.currentPassword);
       if (problem) throw new Error(problem);
       if (!confirming) this.draft.currentPassword = '';
-      this.settings.set(await this.api.request<OIDCSettings>('oidc/settings', 'PUT', this.draft));
+      const saved = this.provider();
+      await this.api.request(
+        saved ? 'oidc/providers/' + saved.id : 'oidc/providers',
+        saved ? 'PUT' : 'POST',
+        this.draft,
+      );
       this.entry()?.markPristine();
       this.close();
       this.toasts.ok('Provider saved');
+      await this.load();
     });
   }
   /** Asks the server to try what is saved, or what is typed. */
-  private async tryOut(draft?: unknown): Promise<{ works: boolean | null; text: string }> {
-    this.testing.set(true);
+  private async tryOut(
+    provider: OIDCProvider | null,
+    draft?: unknown,
+  ): Promise<{ works: boolean | null; text: string }> {
+    this.testing.set(draft ? 'form' : (provider?.id ?? ''));
     try {
-      const { works, reason } = await this.api.request<ProviderCheck>('oidc/test', 'POST', draft);
+      const { works, reason } = await this.api.request<ProviderCheck>(
+        provider ? `oidc/providers/${provider.id}/test` : 'oidc/test',
+        'POST',
+        draft,
+      );
       return { works, text: works ? 'It works' : reason };
     } catch (e) {
       return { works: false, text: (e as Error).message };
     } finally {
-      this.testing.set(false);
+      this.testing.set('');
     }
   }
-  test(p: OIDCSettings): Promise<void> {
+  test(p: OIDCProvider): Promise<void> {
     return this.run(async () => {
-      const { works, text } = await this.tryOut();
+      const { works, text } = await this.tryOut(p);
       if (works) this.toasts.ok(`${p.displayName} works`);
       else if (works === null) this.toasts.ok(`${p.displayName}: ${text}`);
       else this.toasts.error(`${p.displayName}: ${text}`);
@@ -257,7 +301,7 @@ export class AdminSignIn {
   testDraft(): Promise<void> {
     // The test needs no password, so it is not sent.
     const draft = { ...this.draft, currentPassword: '' };
-    return this.run(async () => this.tested.set(await this.tryOut(draft)));
+    return this.run(async () => this.tested.set(await this.tryOut(this.provider(), draft)));
   }
   protected async copyCallback(address: string): Promise<void> {
     try {
@@ -268,12 +312,19 @@ export class AdminSignIn {
       this.toasts.error('Could not copy. Select the address and copy it yourself.');
     }
   }
+  /** Counts who is connected at this moment before asking. */
+  async askRemove(p: OIDCProvider): Promise<void> {
+    await this.run(() => this.load());
+    const now = this.settings()?.providers.find((q) => q.id === p.id);
+    if (now && !this.error()) this.deleting.set(now);
+  }
   remove(): Promise<void> {
     return this.run(async () => {
-      const name = this.provider()?.displayName;
-      await this.api.request('oidc/settings', 'DELETE');
-      this.deleting.set(false);
-      this.toasts.ok(`${name} was removed`);
+      const p = this.deleting();
+      if (!p) return;
+      await this.api.request('oidc/providers/' + p.id, 'DELETE');
+      this.deleting.set(null);
+      this.toasts.ok(`${p.displayName} was removed`);
       await this.load();
     });
   }

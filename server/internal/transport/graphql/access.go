@@ -16,6 +16,8 @@ var adminFields = names(`
 	addSoilSensors saveSoilSensor removeSoilSensor restoreSoilChannel removeSensorSource
 	rotateSensorToken saveWatchSettings agentSettings saveAgentGrant rotateAgentCredential
 	revokeAgentGrant decideAgentAction requestExport exportJob
+	integrations saveEmailIntegration testEmailIntegration savePlantNetIntegration
+	testPlantNetIntegration removeIntegration
 `)
 
 // everyoneFields are for every member of the garden.

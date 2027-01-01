@@ -17,6 +17,7 @@ import (
 	"canopy/server/internal/garden"
 	"canopy/server/internal/identity"
 	"canopy/server/internal/insights"
+	"canopy/server/internal/integration"
 	"canopy/server/internal/knowledge"
 	"canopy/server/internal/media"
 	"canopy/server/internal/media/processor"
@@ -118,7 +119,6 @@ func main() {
 			VisionModel: cfg.VisionModel, VisionTimeout: cfg.VisionTimeout,
 			VisionMaxRespBytes: cfg.VisionMaxRespBytes, VisionMaxImageB: cfg.VisionMaxImageB,
 			VisionLocal: cfg.VisionLocal, VisionReasoningEffort: cfg.VisionReasoningEffort,
-			PlantNetBaseURL: cfg.PlantNetBaseURL, PlantNetAPIKey: cfg.PlantNetAPIKey,
 			OCRLangs: cfg.OCRLangs, OCRMaxPages: int(cfg.OCRMaxPages),
 		})
 	if err != nil {
@@ -129,6 +129,8 @@ func main() {
 		log.Info("text analysis provider not configured")
 	}
 	connectionProvider := insights.WithConnections(aiConnections, provider, pool, store, &processor.DockerSandbox{Image: cfg.MediaImage, Memory: cfg.MediaMemory, PIDs: 64}, cfg.OCRLangs, int(cfg.OCRMaxPages))
+	integrations := integration.New(pool, aiConnections.Vault, cfg)
+	connectionProvider.PlantNetKey, connectionProvider.PlantNetURL = integrations.PlantNetKey, cfg.PlantNetBaseURL
 	insightsSvc := insights.New(pool, log, insightLimits, connectionProvider)
 	insightsSvc.Queue = riverClient
 	insightsSvc.PromptVersion = cfg.AIPromptVersion
@@ -155,6 +157,7 @@ func main() {
 		gqlRoot.Knowledge.Model = knowledge.NewModel(cfg.VisionBaseURL, cfg.VisionAPIKey, cfg.VisionModel, cfg.VisionReasoningEffort)
 	}
 	gqlRoot.AIConnections = aiConnections
+	gqlRoot.Integrations = integrations
 	gqlRoot.Knowledge.UseConnections(aiConnections)
 	gqlRoot.Coll.Queue = riverClient
 	agentAccess := agentaccess.New(pool)

@@ -9,6 +9,7 @@ import (
 	"io"
 	"mime/multipart"
 	"net/http"
+	"net/url"
 	"os"
 	"strings"
 	"time"
@@ -19,7 +20,7 @@ import (
 )
 
 // PlantNet is the optional configured identification port (T30). It is
-// off unless the operator pins an API key; nothing is ever fetched at
+// off unless an admin or the operator gives it an API key; nothing is ever fetched at
 // default. The wire shape follows the public v2 identify contract
 // (POST {base}/v2/identify/all, multipart images, jpeg/png only) and
 // is exercised against a fake in tests — no live-provider behavior is
@@ -31,7 +32,7 @@ import (
 // abstain to an empty candidate list instead of guessing.
 type PlantNet struct {
 	BaseURL  string // pinned origin (default https://my-api.plantnet.org)
-	APIKey   string // env-only; never logged, never returned
+	APIKey   string // never logged, never returned
 	HTTP     *http.Client
 	Q        *dbgen.Queries
 	Store    platformmedia.Store
@@ -124,7 +125,7 @@ func (a *PlantNet) Analyze(ctx context.Context, in AnalyzeInput) (AnalyzeOutput,
 	// The key rides the query string (v2 contract); the URL is never
 	// logged and ProviderError never carries the response body.
 	u := fmt.Sprintf("%s/v2/identify/all?api-key=%s&lang=en&nb-results=%d",
-		strings.TrimSuffix(a.BaseURL, "/"), a.APIKey, MaxCandidates)
+		strings.TrimSuffix(a.BaseURL, "/"), url.QueryEscape(a.APIKey), MaxCandidates)
 	req, err := http.NewRequestWithContext(ctx, http.MethodPost, u, &body)
 	if err != nil {
 		return AnalyzeOutput{}, &ProviderError{Class: ClassPermanent, Err: err}

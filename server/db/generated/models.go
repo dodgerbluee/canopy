@@ -2153,6 +2153,16 @@ type GardenWeatherDay struct {
 	WmoCode     pgtype.Int2
 }
 
+type Integration struct {
+	WorkspaceID      pgtype.UUID
+	Kind             string
+	Enabled          bool
+	Settings         []byte
+	SecretCiphertext []byte
+	Revision         int32
+	UpdatedAt        pgtype.Timestamptz
+}
+
 type JournalEntry struct {
 	ID           pgtype.UUID
 	WorkspaceID  pgtype.UUID

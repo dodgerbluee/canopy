@@ -39,6 +39,8 @@ func TestT30AdapterValidationMatrix(t *testing.T) {
 		{"key with credentialed origin rejected", map[string]string{
 			"CANOPY_PLANTNET_API_KEY": "k", "CANOPY_PLANTNET_BASE_URL": "https://u:p@x.example",
 		}, true},
+		{"unused origin does not stop the app", map[string]string{"CANOPY_PLANTNET_BASE_URL": "not an address"}, false},
+		{"upgrade switch without a yes or no rejected", map[string]string{"CANOPY_UPGRADE_WITHOUT_COPY": "perhaps"}, true},
 		{"langs eng+deu ok", map[string]string{"CANOPY_OCR_LANGS": "eng+deu"}, false},
 		{"tesseract script token ok", map[string]string{"CANOPY_OCR_LANGS": "chi_sim"}, false},
 		{"shell-injected langs rejected", map[string]string{"CANOPY_OCR_LANGS": "eng; rm -rf /"}, true},

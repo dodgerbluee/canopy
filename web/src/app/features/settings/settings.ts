@@ -9,6 +9,7 @@ import { AgentConnections } from './agents/agents';
 import { AiStatusPanel } from './ai-status';
 import { GardenDetails } from './garden-details';
 import { PeopleSettings } from './people';
+import { IntegrationSettings } from './integration-settings';
 import { SensorSettings } from './sensor-settings';
 import { WatchSettings } from './watch-settings';
 import { YourData } from './your-data';
@@ -38,6 +39,7 @@ const THEMES = [
     AiStatusPanel,
     GardenDetails,
     PeopleSettings,
+    IntegrationSettings,
     SensorSettings,
     UiNavTabs,
     WatchSettings,

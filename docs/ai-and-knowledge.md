@@ -126,7 +126,7 @@ analysis and receipt image extraction. Each feature can use the deployment
 default, a saved connection, or be off. Editing applies without restarting the
 API or worker. Deleting a connection turns its bound features off; it does not
 silently send data to another provider. Existing environment defaults, local OCR
-and separately configured PlantNet remain available. Native providers are not a
+and Pl@ntNet, set up under Settings → Integrations, remain available. Native providers are not a
 connection to a consumer ChatGPT/Claude subscription or a personal assistant's
 existing conversation history: they use the provider's API credentials.
 

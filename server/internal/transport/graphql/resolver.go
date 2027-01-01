@@ -30,6 +30,7 @@ import (
 	"canopy/server/internal/collection"
 	"canopy/server/internal/garden"
 	"canopy/server/internal/insights"
+	"canopy/server/internal/integration"
 	"canopy/server/internal/journal"
 	"canopy/server/internal/knowledge"
 	"canopy/server/internal/media"
@@ -60,6 +61,7 @@ type Resolver struct {
 	AgentEnabled  bool
 	AgentEndpoint string
 	AIConnections *aiconnection.Manager
+	Integrations  *integration.Service
 	Knowledge     *knowledge.Service
 	Garden        *garden.Service
 	Insights      *insights.Service

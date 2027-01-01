@@ -539,6 +539,15 @@ type ComplexityRoot struct {
 		Suggestion       func(childComplexity int) int
 	}
 
+	EmailIntegration struct {
+		From     func(childComplexity int) int
+		Host     func(childComplexity int) int
+		Port     func(childComplexity int) int
+		Status   func(childComplexity int) int
+		To       func(childComplexity int) int
+		Username func(childComplexity int) int
+	}
+
 	EveryNDaysRecurrence struct {
 		Anchor func(childComplexity int) int
 		Days   func(childComplexity int) int
@@ -685,6 +694,35 @@ type ComplexityRoot struct {
 		TombstonedAt func(childComplexity int) int
 	}
 
+	IntegrationStatus struct {
+		Error     func(childComplexity int) int
+		HasSecret func(childComplexity int) int
+		On        func(childComplexity int) int
+		Revision  func(childComplexity int) int
+		Source    func(childComplexity int) int
+	}
+
+	IntegrationTest struct {
+		Message   func(childComplexity int) int
+		Succeeded func(childComplexity int) int
+	}
+
+	IntegrationTestPayload struct {
+		Problems func(childComplexity int) int
+		Result   func(childComplexity int) int
+	}
+
+	Integrations struct {
+		Email    func(childComplexity int) int
+		PlantNet func(childComplexity int) int
+	}
+
+	IntegrationsPayload struct {
+		ClientMutationID func(childComplexity int) int
+		Integrations     func(childComplexity int) int
+		Problems         func(childComplexity int) int
+	}
+
 	JournalConnection struct {
 		Items    func(childComplexity int) int
 		PageInfo func(childComplexity int) int
@@ -795,6 +833,7 @@ type ComplexityRoot struct {
 		RecordRain                  func(childComplexity int, input RecordRainInput, clientMutationID *string) int
 		RefreshGardenKnowledge      func(childComplexity int, plantID *string, clientMutationID *string) int
 		RefreshPlantingGuidance     func(childComplexity int, input RefreshPlantingGuidanceInput, clientMutationID *string) int
+		RemoveIntegration           func(childComplexity int, kind IntegrationKind, expectedRevision int, clientMutationID *string) int
 		RemoveSensorSource          func(childComplexity int, kind SensorSourceKind) int
 		RemoveSoilSensor            func(childComplexity int, id string) int
 		RequestAnalysis             func(childComplexity int, input RequestAnalysisInput, clientMutationID *string) int
@@ -813,8 +852,10 @@ type ComplexityRoot struct {
 		SaveAIConnection            func(childComplexity int, input SaveAIConnectionInput, clientMutationID *string) int
 		SaveAIFeatureBindings       func(childComplexity int, input []*AIFeatureBindingInput, clientMutationID *string) int
 		SaveAgentGrant              func(childComplexity int, input SaveAgentGrantInput) int
+		SaveEmailIntegration        func(childComplexity int, input EmailIntegrationInput, clientMutationID *string) int
 		SaveGardenKnowledgeSettings func(childComplexity int, input SaveGardenKnowledgeSettingsInput, clientMutationID *string) int
 		SaveHomeAssistant           func(childComplexity int, input SaveHomeAssistantInput) int
+		SavePlantNetIntegration     func(childComplexity int, input PlantNetIntegrationInput, clientMutationID *string) int
 		SavePlantWatch              func(childComplexity int, input SavePlantWatchInput) int
 		SaveSoilSensor              func(childComplexity int, input SaveSoilSensorInput) int
 		SaveWatchSettings           func(childComplexity int, input SaveWatchSettingsInput) int
@@ -823,6 +864,8 @@ type ComplexityRoot struct {
 		SkipOccurrence              func(childComplexity int, input SkipOccurrenceInput, clientMutationID *string) int
 		SnoozeOccurrence            func(childComplexity int, input SnoozeOccurrenceInput, clientMutationID *string) int
 		TestAIConnection            func(childComplexity int, input TestAIConnectionInput) int
+		TestEmailIntegration        func(childComplexity int, input EmailIntegrationInput) int
+		TestPlantNetIntegration     func(childComplexity int, input PlantNetIntegrationInput) int
 		UpdateAcquisition           func(childComplexity int, input UpdateAcquisitionInput, clientMutationID *string) int
 		UpdateActivity              func(childComplexity int, input UpdateActivityInput, clientMutationID *string) int
 		UpdateCarePlan              func(childComplexity int, input UpdateCarePlanInput, clientMutationID *string) int
@@ -999,6 +1042,10 @@ type ComplexityRoot struct {
 		PlantID      func(childComplexity int) int
 		State        func(childComplexity int) int
 		UpdatedAt    func(childComplexity int) int
+	}
+
+	PlantNetIntegration struct {
+		Status func(childComplexity int) int
 	}
 
 	PlantPhoto struct {
@@ -1390,6 +1437,7 @@ type ComplexityRoot struct {
 		GardenKnowledge      func(childComplexity int, year int) int
 		GardenPlaces         func(childComplexity int, search string) int
 		GardenWatch          func(childComplexity int) int
+		Integrations         func(childComplexity int) int
 		Journal              func(childComplexity int, plantID *string, first *int, after *string, filter *JournalFilter) int
 		Locations            func(childComplexity int) int
 		Notifications        func(childComplexity int, unreadOnly *bool, first *int, after *string) int
@@ -1917,6 +1965,11 @@ type MutationResolver interface {
 	SaveAIFeatureBindings(ctx context.Context, input []*AIFeatureBindingInput, clientMutationID *string) (*AIConnectionSettingsPayload, error)
 	DeleteAIConnection(ctx context.Context, input DeleteAIConnectionInput, clientMutationID *string) (*AIConnectionSettingsPayload, error)
 	TestAIConnection(ctx context.Context, input TestAIConnectionInput) (*AIConnectionTestPayload, error)
+	SaveEmailIntegration(ctx context.Context, input EmailIntegrationInput, clientMutationID *string) (*IntegrationsPayload, error)
+	TestEmailIntegration(ctx context.Context, input EmailIntegrationInput) (*IntegrationTestPayload, error)
+	SavePlantNetIntegration(ctx context.Context, input PlantNetIntegrationInput, clientMutationID *string) (*IntegrationsPayload, error)
+	TestPlantNetIntegration(ctx context.Context, input PlantNetIntegrationInput) (*IntegrationTestPayload, error)
+	RemoveIntegration(ctx context.Context, kind IntegrationKind, expectedRevision int, clientMutationID *string) (*IntegrationsPayload, error)
 	RequestAnalysis(ctx context.Context, input RequestAnalysisInput, clientMutationID *string) (*RequestAnalysisPayload, error)
 	CancelAnalysis(ctx context.Context, input CancelAnalysisInput, clientMutationID *string) (*CancelAnalysisPayload, error)
 	AcceptSuggestion(ctx context.Context, input AcceptSuggestionInput, clientMutationID *string) (*AcceptSuggestionPayload, error)
@@ -1987,6 +2040,7 @@ type QueryResolver interface {
 	ExportJob(ctx context.Context, id string) (*ExportJob, error)
 	AgentSettings(ctx context.Context) (*AgentSettings, error)
 	AiConnections(ctx context.Context) (*AIConnectionSettings, error)
+	Integrations(ctx context.Context) (*Integrations, error)
 	AnalysisRun(ctx context.Context, id string) (*AnalysisRun, error)
 	ProviderCapabilities(ctx context.Context) (*ProviderCapabilities, error)
 	Suggestions(ctx context.Context, filter *SuggestionFilter, first *int, after *string) (*SuggestionConnection, error)
@@ -4033,6 +4087,43 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 
 		return e.ComplexityRoot.DismissSuggestionPayload.Suggestion(childComplexity), true
 
+	case "EmailIntegration.from":
+		if e.ComplexityRoot.EmailIntegration.From == nil {
+			break
+		}
+
+		return e.ComplexityRoot.EmailIntegration.From(childComplexity), true
+	case "EmailIntegration.host":
+		if e.ComplexityRoot.EmailIntegration.Host == nil {
+			break
+		}
+
+		return e.ComplexityRoot.EmailIntegration.Host(childComplexity), true
+	case "EmailIntegration.port":
+		if e.ComplexityRoot.EmailIntegration.Port == nil {
+			break
+		}
+
+		return e.ComplexityRoot.EmailIntegration.Port(childComplexity), true
+	case "EmailIntegration.status":
+		if e.ComplexityRoot.EmailIntegration.Status == nil {
+			break
+		}
+
+		return e.ComplexityRoot.EmailIntegration.Status(childComplexity), true
+	case "EmailIntegration.to":
+		if e.ComplexityRoot.EmailIntegration.To == nil {
+			break
+		}
+
+		return e.ComplexityRoot.EmailIntegration.To(childComplexity), true
+	case "EmailIntegration.username":
+		if e.ComplexityRoot.EmailIntegration.Username == nil {
+			break
+		}
+
+		return e.ComplexityRoot.EmailIntegration.Username(childComplexity), true
+
 	case "EveryNDaysRecurrence.anchor":
 		if e.ComplexityRoot.EveryNDaysRecurrence.Anchor == nil {
 			break
@@ -4619,6 +4710,95 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.InsightEntry.TombstonedAt(childComplexity), true
+
+	case "IntegrationStatus.error":
+		if e.ComplexityRoot.IntegrationStatus.Error == nil {
+			break
+		}
+
+		return e.ComplexityRoot.IntegrationStatus.Error(childComplexity), true
+	case "IntegrationStatus.hasSecret":
+		if e.ComplexityRoot.IntegrationStatus.HasSecret == nil {
+			break
+		}
+
+		return e.ComplexityRoot.IntegrationStatus.HasSecret(childComplexity), true
+	case "IntegrationStatus.on":
+		if e.ComplexityRoot.IntegrationStatus.On == nil {
+			break
+		}
+
+		return e.ComplexityRoot.IntegrationStatus.On(childComplexity), true
+	case "IntegrationStatus.revision":
+		if e.ComplexityRoot.IntegrationStatus.Revision == nil {
+			break
+		}
+
+		return e.ComplexityRoot.IntegrationStatus.Revision(childComplexity), true
+	case "IntegrationStatus.source":
+		if e.ComplexityRoot.IntegrationStatus.Source == nil {
+			break
+		}
+
+		return e.ComplexityRoot.IntegrationStatus.Source(childComplexity), true
+
+	case "IntegrationTest.message":
+		if e.ComplexityRoot.IntegrationTest.Message == nil {
+			break
+		}
+
+		return e.ComplexityRoot.IntegrationTest.Message(childComplexity), true
+	case "IntegrationTest.succeeded":
+		if e.ComplexityRoot.IntegrationTest.Succeeded == nil {
+			break
+		}
+
+		return e.ComplexityRoot.IntegrationTest.Succeeded(childComplexity), true
+
+	case "IntegrationTestPayload.problems":
+		if e.ComplexityRoot.IntegrationTestPayload.Problems == nil {
+			break
+		}
+
+		return e.ComplexityRoot.IntegrationTestPayload.Problems(childComplexity), true
+	case "IntegrationTestPayload.result":
+		if e.ComplexityRoot.IntegrationTestPayload.Result == nil {
+			break
+		}
+
+		return e.ComplexityRoot.IntegrationTestPayload.Result(childComplexity), true
+
+	case "Integrations.email":
+		if e.ComplexityRoot.Integrations.Email == nil {
+			break
+		}
+
+		return e.ComplexityRoot.Integrations.Email(childComplexity), true
+	case "Integrations.plantNet":
+		if e.ComplexityRoot.Integrations.PlantNet == nil {
+			break
+		}
+
+		return e.ComplexityRoot.Integrations.PlantNet(childComplexity), true
+
+	case "IntegrationsPayload.clientMutationId":
+		if e.ComplexityRoot.IntegrationsPayload.ClientMutationID == nil {
+			break
+		}
+
+		return e.ComplexityRoot.IntegrationsPayload.ClientMutationID(childComplexity), true
+	case "IntegrationsPayload.integrations":
+		if e.ComplexityRoot.IntegrationsPayload.Integrations == nil {
+			break
+		}
+
+		return e.ComplexityRoot.IntegrationsPayload.Integrations(childComplexity), true
+	case "IntegrationsPayload.problems":
+		if e.ComplexityRoot.IntegrationsPayload.Problems == nil {
+			break
+		}
+
+		return e.ComplexityRoot.IntegrationsPayload.Problems(childComplexity), true
 
 	case "JournalConnection.items":
 		if e.ComplexityRoot.JournalConnection.Items == nil {
@@ -5400,6 +5580,17 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.Mutation.RefreshPlantingGuidance(childComplexity, args["input"].(RefreshPlantingGuidanceInput), args["clientMutationId"].(*string)), true
+	case "Mutation.removeIntegration":
+		if e.ComplexityRoot.Mutation.RemoveIntegration == nil {
+			break
+		}
+
+		args, err := ec.field_Mutation_removeIntegration_args(ctx, rawArgs)
+		if err != nil {
+			return 0, false
+		}
+
+		return e.ComplexityRoot.Mutation.RemoveIntegration(childComplexity, args["kind"].(IntegrationKind), args["expectedRevision"].(int), args["clientMutationId"].(*string)), true
 	case "Mutation.removeSensorSource":
 		if e.ComplexityRoot.Mutation.RemoveSensorSource == nil {
 			break
@@ -5593,6 +5784,17 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.Mutation.SaveAgentGrant(childComplexity, args["input"].(SaveAgentGrantInput)), true
+	case "Mutation.saveEmailIntegration":
+		if e.ComplexityRoot.Mutation.SaveEmailIntegration == nil {
+			break
+		}
+
+		args, err := ec.field_Mutation_saveEmailIntegration_args(ctx, rawArgs)
+		if err != nil {
+			return 0, false
+		}
+
+		return e.ComplexityRoot.Mutation.SaveEmailIntegration(childComplexity, args["input"].(EmailIntegrationInput), args["clientMutationId"].(*string)), true
 	case "Mutation.saveGardenKnowledgeSettings":
 		if e.ComplexityRoot.Mutation.SaveGardenKnowledgeSettings == nil {
 			break
@@ -5615,6 +5817,17 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.Mutation.SaveHomeAssistant(childComplexity, args["input"].(SaveHomeAssistantInput)), true
+	case "Mutation.savePlantNetIntegration":
+		if e.ComplexityRoot.Mutation.SavePlantNetIntegration == nil {
+			break
+		}
+
+		args, err := ec.field_Mutation_savePlantNetIntegration_args(ctx, rawArgs)
+		if err != nil {
+			return 0, false
+		}
+
+		return e.ComplexityRoot.Mutation.SavePlantNetIntegration(childComplexity, args["input"].(PlantNetIntegrationInput), args["clientMutationId"].(*string)), true
 	case "Mutation.savePlantWatch":
 		if e.ComplexityRoot.Mutation.SavePlantWatch == nil {
 			break
@@ -5703,6 +5916,28 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.Mutation.TestAIConnection(childComplexity, args["input"].(TestAIConnectionInput)), true
+	case "Mutation.testEmailIntegration":
+		if e.ComplexityRoot.Mutation.TestEmailIntegration == nil {
+			break
+		}
+
+		args, err := ec.field_Mutation_testEmailIntegration_args(ctx, rawArgs)
+		if err != nil {
+			return 0, false
+		}
+
+		return e.ComplexityRoot.Mutation.TestEmailIntegration(childComplexity, args["input"].(EmailIntegrationInput)), true
+	case "Mutation.testPlantNetIntegration":
+		if e.ComplexityRoot.Mutation.TestPlantNetIntegration == nil {
+			break
+		}
+
+		args, err := ec.field_Mutation_testPlantNetIntegration_args(ctx, rawArgs)
+		if err != nil {
+			return 0, false
+		}
+
+		return e.ComplexityRoot.Mutation.TestPlantNetIntegration(childComplexity, args["input"].(PlantNetIntegrationInput)), true
 	case "Mutation.updateAcquisition":
 		if e.ComplexityRoot.Mutation.UpdateAcquisition == nil {
 			break
@@ -6538,6 +6773,13 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.PlantKnowledge.UpdatedAt(childComplexity), true
+
+	case "PlantNetIntegration.status":
+		if e.ComplexityRoot.PlantNetIntegration.Status == nil {
+			break
+		}
+
+		return e.ComplexityRoot.PlantNetIntegration.Status(childComplexity), true
 
 	case "PlantPhoto.asset":
 		if e.ComplexityRoot.PlantPhoto.Asset == nil {
@@ -8181,6 +8423,12 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.Query.GardenWatch(childComplexity), true
+	case "Query.integrations":
+		if e.ComplexityRoot.Query.Integrations == nil {
+			break
+		}
+
+		return e.ComplexityRoot.Query.Integrations(childComplexity), true
 
 	case "Query.journal":
 		if e.ComplexityRoot.Query.Journal == nil {
@@ -10226,6 +10474,7 @@ func (e *executableSchema) Exec(ctx context.Context) graphql.ResponseHandler {
 			graphql.NewInputUnmarshaler("DismissPlantingActionInput", ec.unmarshalInputDismissPlantingActionInput),
 			graphql.NewInputUnmarshaler("DismissRainReviewInput", ec.unmarshalInputDismissRainReviewInput),
 			graphql.NewInputUnmarshaler("DismissSuggestionInput", ec.unmarshalInputDismissSuggestionInput),
+			graphql.NewInputUnmarshaler("EmailIntegrationInput", ec.unmarshalInputEmailIntegrationInput),
 			graphql.NewInputUnmarshaler("EveryNDaysInput", ec.unmarshalInputEveryNDaysInput),
 			graphql.NewInputUnmarshaler("FinalizeUploadInput", ec.unmarshalInputFinalizeUploadInput),
 			graphql.NewInputUnmarshaler("InitialPurchaseInput", ec.unmarshalInputInitialPurchaseInput),
@@ -10236,6 +10485,7 @@ func (e *executableSchema) Exec(ctx context.Context) graphql.ResponseHandler {
 			graphql.NewInputUnmarshaler("PlanRuleOverrideInput", ec.unmarshalInputPlanRuleOverrideInput),
 			graphql.NewInputUnmarshaler("PlantContextInput", ec.unmarshalInputPlantContextInput),
 			graphql.NewInputUnmarshaler("PlantFilter", ec.unmarshalInputPlantFilter),
+			graphql.NewInputUnmarshaler("PlantNetIntegrationInput", ec.unmarshalInputPlantNetIntegrationInput),
 			graphql.NewInputUnmarshaler("PlantingBudgetInput", ec.unmarshalInputPlantingBudgetInput),
 			graphql.NewInputUnmarshaler("PlantingDateRangeInput", ec.unmarshalInputPlantingDateRangeInput),
 			graphql.NewInputUnmarshaler("PlantingMonthRangeInput", ec.unmarshalInputPlantingMonthRangeInput),
@@ -10486,6 +10736,63 @@ extend type Mutation {
  "Bound features are turned off when their connection is removed."
  deleteAIConnection(input: DeleteAIConnectionInput!, clientMutationId: String): AIConnectionSettingsPayload!
  testAIConnection(input: TestAIConnectionInput!): AIConnectionTestPayload!
+}
+`, BuiltIn: false},
+	{Name: "../../../../../contracts/graphql/integrations.graphql", Input: `# Email and Pl@ntNet, set up by an admin. Secrets are write-only.
+"SERVER means the server's environment variables, APP what an admin saved here."
+enum IntegrationSource { NONE SERVER APP }
+enum IntegrationKind { EMAIL PLANTNET }
+type IntegrationStatus {
+ source: IntegrationSource!
+ on: Boolean!
+ hasSecret: Boolean!
+ revision: Int!
+ "Why it does not work, when it is on and failing."
+ error: String
+}
+type EmailIntegration {
+ status: IntegrationStatus!
+ host: String!
+ port: Int!
+ username: String!
+ from: String!
+ to: String!
+}
+type PlantNetIntegration { status: IntegrationStatus! }
+type Integrations {
+ email: EmailIntegration!
+ plantNet: PlantNetIntegration!
+}
+input EmailIntegrationInput {
+ on: Boolean!
+ host: String!
+ port: Int!
+ username: String!
+ "Null or empty keeps the saved one, unless host or port changed. Never returned."
+ password: String
+ from: String!
+ to: String!
+ expectedRevision: Int!
+}
+input PlantNetIntegrationInput {
+ on: Boolean!
+ "Null or empty keeps the saved one. Never returned."
+ apiKey: String
+ expectedRevision: Int!
+}
+type IntegrationsPayload { integrations: Integrations, problems: [MutationProblem!]!, clientMutationId: String }
+type IntegrationTest { succeeded: Boolean!, message: String! }
+type IntegrationTestPayload { result: IntegrationTest, problems: [MutationProblem!]! }
+extend type Query { integrations: Integrations! }
+extend type Mutation {
+ saveEmailIntegration(input: EmailIntegrationInput!, clientMutationId: String): IntegrationsPayload!
+ "Sends one test email with these values and saves nothing."
+ testEmailIntegration(input: EmailIntegrationInput!): IntegrationTestPayload!
+ savePlantNetIntegration(input: PlantNetIntegrationInput!, clientMutationId: String): IntegrationsPayload!
+ "Checks the key with Pl@ntNet, sends no photo and saves nothing."
+ testPlantNetIntegration(input: PlantNetIntegrationInput!): IntegrationTestPayload!
+ "Forgets what was saved here. Values set on the server are used again."
+ removeIntegration(kind: IntegrationKind!, expectedRevision: Int!, clientMutationId: String): IntegrationsPayload!
 }
 `, BuiltIn: false},
 	{Name: "../../../../../contracts/graphql/analysis.graphql", Input: `# AI/analysis contract surface — frozen by T01.ai (depends T28).
@@ -14657,6 +14964,24 @@ func (ec *executionContext) childFields_DismissSuggestionPayload(ctx context.Con
 	return nil, fmt.Errorf("no field named %q was found under type DismissSuggestionPayload", field.Name)
 }
 
+func (ec *executionContext) childFields_EmailIntegration(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+	switch field.Name {
+	case "status":
+		return ec.fieldContext_EmailIntegration_status(ctx, field)
+	case "host":
+		return ec.fieldContext_EmailIntegration_host(ctx, field)
+	case "port":
+		return ec.fieldContext_EmailIntegration_port(ctx, field)
+	case "username":
+		return ec.fieldContext_EmailIntegration_username(ctx, field)
+	case "from":
+		return ec.fieldContext_EmailIntegration_from(ctx, field)
+	case "to":
+		return ec.fieldContext_EmailIntegration_to(ctx, field)
+	}
+	return nil, fmt.Errorf("no field named %q was found under type EmailIntegration", field.Name)
+}
+
 func (ec *executionContext) childFields_ExportJob(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
 	switch field.Name {
 	case "id":
@@ -14903,6 +15228,64 @@ func (ec *executionContext) childFields_IdentificationCandidate(ctx context.Cont
 		return ec.fieldContext_IdentificationCandidate_evidenceNote(ctx, field)
 	}
 	return nil, fmt.Errorf("no field named %q was found under type IdentificationCandidate", field.Name)
+}
+
+func (ec *executionContext) childFields_IntegrationStatus(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+	switch field.Name {
+	case "source":
+		return ec.fieldContext_IntegrationStatus_source(ctx, field)
+	case "on":
+		return ec.fieldContext_IntegrationStatus_on(ctx, field)
+	case "hasSecret":
+		return ec.fieldContext_IntegrationStatus_hasSecret(ctx, field)
+	case "revision":
+		return ec.fieldContext_IntegrationStatus_revision(ctx, field)
+	case "error":
+		return ec.fieldContext_IntegrationStatus_error(ctx, field)
+	}
+	return nil, fmt.Errorf("no field named %q was found under type IntegrationStatus", field.Name)
+}
+
+func (ec *executionContext) childFields_IntegrationTest(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+	switch field.Name {
+	case "succeeded":
+		return ec.fieldContext_IntegrationTest_succeeded(ctx, field)
+	case "message":
+		return ec.fieldContext_IntegrationTest_message(ctx, field)
+	}
+	return nil, fmt.Errorf("no field named %q was found under type IntegrationTest", field.Name)
+}
+
+func (ec *executionContext) childFields_IntegrationTestPayload(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+	switch field.Name {
+	case "result":
+		return ec.fieldContext_IntegrationTestPayload_result(ctx, field)
+	case "problems":
+		return ec.fieldContext_IntegrationTestPayload_problems(ctx, field)
+	}
+	return nil, fmt.Errorf("no field named %q was found under type IntegrationTestPayload", field.Name)
+}
+
+func (ec *executionContext) childFields_Integrations(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+	switch field.Name {
+	case "email":
+		return ec.fieldContext_Integrations_email(ctx, field)
+	case "plantNet":
+		return ec.fieldContext_Integrations_plantNet(ctx, field)
+	}
+	return nil, fmt.Errorf("no field named %q was found under type Integrations", field.Name)
+}
+
+func (ec *executionContext) childFields_IntegrationsPayload(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+	switch field.Name {
+	case "integrations":
+		return ec.fieldContext_IntegrationsPayload_integrations(ctx, field)
+	case "problems":
+		return ec.fieldContext_IntegrationsPayload_problems(ctx, field)
+	case "clientMutationId":
+		return ec.fieldContext_IntegrationsPayload_clientMutationId(ctx, field)
+	}
+	return nil, fmt.Errorf("no field named %q was found under type IntegrationsPayload", field.Name)
 }
 
 func (ec *executionContext) childFields_JournalConnection(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
@@ -15265,6 +15648,14 @@ func (ec *executionContext) childFields_PlantKnowledge(ctx context.Context, fiel
 		return ec.fieldContext_PlantKnowledge_updatedAt(ctx, field)
 	}
 	return nil, fmt.Errorf("no field named %q was found under type PlantKnowledge", field.Name)
+}
+
+func (ec *executionContext) childFields_PlantNetIntegration(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+	switch field.Name {
+	case "status":
+		return ec.fieldContext_PlantNetIntegration_status(ctx, field)
+	}
+	return nil, fmt.Errorf("no field named %q was found under type PlantNetIntegration", field.Name)
 }
 
 func (ec *executionContext) childFields_PlantPhoto(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
@@ -18055,6 +18446,36 @@ func (ec *executionContext) field_Mutation_refreshPlantingGuidance_args(ctx cont
 	return args, nil
 }
 
+func (ec *executionContext) field_Mutation_removeIntegration_args(ctx context.Context, rawArgs map[string]any) (map[string]any, error) {
+	var err error
+	args := map[string]any{}
+	arg0, err := graphql.ProcessArgField(ctx, rawArgs, "kind",
+		func(ctx context.Context, v any) (IntegrationKind, error) {
+			return ec.unmarshalNIntegrationKind2canopyᚋserverᚋinternalᚋtransportᚋgraphqlᚋgqlᚐIntegrationKind(ctx, v)
+		})
+	if err != nil {
+		return nil, err
+	}
+	args["kind"] = arg0
+	arg1, err := graphql.ProcessArgField(ctx, rawArgs, "expectedRevision",
+		func(ctx context.Context, v any) (int, error) {
+			return ec.unmarshalNInt2int(ctx, v)
+		})
+	if err != nil {
+		return nil, err
+	}
+	args["expectedRevision"] = arg1
+	arg2, err := graphql.ProcessArgField(ctx, rawArgs, "clientMutationId",
+		func(ctx context.Context, v any) (*string, error) {
+			return ec.unmarshalOString2ᚖstring(ctx, v)
+		})
+	if err != nil {
+		return nil, err
+	}
+	args["clientMutationId"] = arg2
+	return args, nil
+}
+
 func (ec *executionContext) field_Mutation_removeSensorSource_args(ctx context.Context, rawArgs map[string]any) (map[string]any, error) {
 	var err error
 	args := map[string]any{}
@@ -18365,6 +18786,28 @@ func (ec *executionContext) field_Mutation_saveAgentGrant_args(ctx context.Conte
 	return args, nil
 }
 
+func (ec *executionContext) field_Mutation_saveEmailIntegration_args(ctx context.Context, rawArgs map[string]any) (map[string]any, error) {
+	var err error
+	args := map[string]any{}
+	arg0, err := graphql.ProcessArgField(ctx, rawArgs, "input",
+		func(ctx context.Context, v any) (EmailIntegrationInput, error) {
+			return ec.unmarshalNEmailIntegrationInput2canopyᚋserverᚋinternalᚋtransportᚋgraphqlᚋgqlᚐEmailIntegrationInput(ctx, v)
+		})
+	if err != nil {
+		return nil, err
+	}
+	args["input"] = arg0
+	arg1, err := graphql.ProcessArgField(ctx, rawArgs, "clientMutationId",
+		func(ctx context.Context, v any) (*string, error) {
+			return ec.unmarshalOString2ᚖstring(ctx, v)
+		})
+	if err != nil {
+		return nil, err
+	}
+	args["clientMutationId"] = arg1
+	return args, nil
+}
+
 func (ec *executionContext) field_Mutation_saveGardenKnowledgeSettings_args(ctx context.Context, rawArgs map[string]any) (map[string]any, error) {
 	var err error
 	args := map[string]any{}
@@ -18398,6 +18841,28 @@ func (ec *executionContext) field_Mutation_saveHomeAssistant_args(ctx context.Co
 		return nil, err
 	}
 	args["input"] = arg0
+	return args, nil
+}
+
+func (ec *executionContext) field_Mutation_savePlantNetIntegration_args(ctx context.Context, rawArgs map[string]any) (map[string]any, error) {
+	var err error
+	args := map[string]any{}
+	arg0, err := graphql.ProcessArgField(ctx, rawArgs, "input",
+		func(ctx context.Context, v any) (PlantNetIntegrationInput, error) {
+			return ec.unmarshalNPlantNetIntegrationInput2canopyᚋserverᚋinternalᚋtransportᚋgraphqlᚋgqlᚐPlantNetIntegrationInput(ctx, v)
+		})
+	if err != nil {
+		return nil, err
+	}
+	args["input"] = arg0
+	arg1, err := graphql.ProcessArgField(ctx, rawArgs, "clientMutationId",
+		func(ctx context.Context, v any) (*string, error) {
+			return ec.unmarshalOString2ᚖstring(ctx, v)
+		})
+	if err != nil {
+		return nil, err
+	}
+	args["clientMutationId"] = arg1
 	return args, nil
 }
 
@@ -18537,6 +19002,34 @@ func (ec *executionContext) field_Mutation_testAIConnection_args(ctx context.Con
 	arg0, err := graphql.ProcessArgField(ctx, rawArgs, "input",
 		func(ctx context.Context, v any) (TestAIConnectionInput, error) {
 			return ec.unmarshalNTestAIConnectionInput2canopyᚋserverᚋinternalᚋtransportᚋgraphqlᚋgqlᚐTestAIConnectionInput(ctx, v)
+		})
+	if err != nil {
+		return nil, err
+	}
+	args["input"] = arg0
+	return args, nil
+}
+
+func (ec *executionContext) field_Mutation_testEmailIntegration_args(ctx context.Context, rawArgs map[string]any) (map[string]any, error) {
+	var err error
+	args := map[string]any{}
+	arg0, err := graphql.ProcessArgField(ctx, rawArgs, "input",
+		func(ctx context.Context, v any) (EmailIntegrationInput, error) {
+			return ec.unmarshalNEmailIntegrationInput2canopyᚋserverᚋinternalᚋtransportᚋgraphqlᚋgqlᚐEmailIntegrationInput(ctx, v)
+		})
+	if err != nil {
+		return nil, err
+	}
+	args["input"] = arg0
+	return args, nil
+}
+
+func (ec *executionContext) field_Mutation_testPlantNetIntegration_args(ctx context.Context, rawArgs map[string]any) (map[string]any, error) {
+	var err error
+	args := map[string]any{}
+	arg0, err := graphql.ProcessArgField(ctx, rawArgs, "input",
+		func(ctx context.Context, v any) (PlantNetIntegrationInput, error) {
+			return ec.unmarshalNPlantNetIntegrationInput2canopyᚋserverᚋinternalᚋtransportᚋgraphqlᚋgqlᚐPlantNetIntegrationInput(ctx, v)
 		})
 	if err != nil {
 		return nil, err
@@ -27900,6 +28393,153 @@ func (ec *executionContext) fieldContext_DismissSuggestionPayload_clientMutation
 	return graphql.NewScalarFieldContext("DismissSuggestionPayload", field, false, false, "String")
 }
 
+func (ec *executionContext) _EmailIntegration_status(ctx context.Context, field graphql.CollectedField, obj *EmailIntegration) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_EmailIntegration_status(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.Status, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v *IntegrationStatus) graphql.Marshaler {
+			return ec.marshalNIntegrationStatus2ᚖcanopyᚋserverᚋinternalᚋtransportᚋgraphqlᚋgqlᚐIntegrationStatus(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_EmailIntegration_status(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "EmailIntegration",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.childFields_IntegrationStatus(ctx, field)
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _EmailIntegration_host(ctx context.Context, field graphql.CollectedField, obj *EmailIntegration) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_EmailIntegration_host(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.Host, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v string) graphql.Marshaler {
+			return ec.marshalNString2string(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_EmailIntegration_host(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("EmailIntegration", field, false, false, "String")
+}
+
+func (ec *executionContext) _EmailIntegration_port(ctx context.Context, field graphql.CollectedField, obj *EmailIntegration) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_EmailIntegration_port(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.Port, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v int) graphql.Marshaler {
+			return ec.marshalNInt2int(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_EmailIntegration_port(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("EmailIntegration", field, false, false, "Int")
+}
+
+func (ec *executionContext) _EmailIntegration_username(ctx context.Context, field graphql.CollectedField, obj *EmailIntegration) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_EmailIntegration_username(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.Username, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v string) graphql.Marshaler {
+			return ec.marshalNString2string(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_EmailIntegration_username(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("EmailIntegration", field, false, false, "String")
+}
+
+func (ec *executionContext) _EmailIntegration_from(ctx context.Context, field graphql.CollectedField, obj *EmailIntegration) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_EmailIntegration_from(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.From, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v string) graphql.Marshaler {
+			return ec.marshalNString2string(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_EmailIntegration_from(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("EmailIntegration", field, false, false, "String")
+}
+
+func (ec *executionContext) _EmailIntegration_to(ctx context.Context, field graphql.CollectedField, obj *EmailIntegration) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_EmailIntegration_to(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.To, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v string) graphql.Marshaler {
+			return ec.marshalNString2string(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_EmailIntegration_to(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("EmailIntegration", field, false, false, "String")
+}
+
 func (ec *executionContext) _EveryNDaysRecurrence_days(ctx context.Context, field graphql.CollectedField, obj *EveryNDaysRecurrence) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
@@ -30263,6 +30903,382 @@ func (ec *executionContext) _InsightEntry_kind(ctx context.Context, field graphq
 }
 func (ec *executionContext) fieldContext_InsightEntry_kind(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
 	return graphql.NewScalarFieldContext("InsightEntry", field, false, false, "AnalysisKind")
+}
+
+func (ec *executionContext) _IntegrationStatus_source(ctx context.Context, field graphql.CollectedField, obj *IntegrationStatus) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_IntegrationStatus_source(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.Source, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v IntegrationSource) graphql.Marshaler {
+			return ec.marshalNIntegrationSource2canopyᚋserverᚋinternalᚋtransportᚋgraphqlᚋgqlᚐIntegrationSource(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_IntegrationStatus_source(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("IntegrationStatus", field, false, false, "IntegrationSource")
+}
+
+func (ec *executionContext) _IntegrationStatus_on(ctx context.Context, field graphql.CollectedField, obj *IntegrationStatus) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_IntegrationStatus_on(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.On, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v bool) graphql.Marshaler {
+			return ec.marshalNBoolean2bool(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_IntegrationStatus_on(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("IntegrationStatus", field, false, false, "Boolean")
+}
+
+func (ec *executionContext) _IntegrationStatus_hasSecret(ctx context.Context, field graphql.CollectedField, obj *IntegrationStatus) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_IntegrationStatus_hasSecret(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.HasSecret, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v bool) graphql.Marshaler {
+			return ec.marshalNBoolean2bool(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_IntegrationStatus_hasSecret(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("IntegrationStatus", field, false, false, "Boolean")
+}
+
+func (ec *executionContext) _IntegrationStatus_revision(ctx context.Context, field graphql.CollectedField, obj *IntegrationStatus) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_IntegrationStatus_revision(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.Revision, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v int) graphql.Marshaler {
+			return ec.marshalNInt2int(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_IntegrationStatus_revision(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("IntegrationStatus", field, false, false, "Int")
+}
+
+func (ec *executionContext) _IntegrationStatus_error(ctx context.Context, field graphql.CollectedField, obj *IntegrationStatus) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_IntegrationStatus_error(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.Error, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v *string) graphql.Marshaler {
+			return ec.marshalOString2ᚖstring(ctx, selections, v)
+		},
+		true,
+		false,
+	)
+}
+func (ec *executionContext) fieldContext_IntegrationStatus_error(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("IntegrationStatus", field, false, false, "String")
+}
+
+func (ec *executionContext) _IntegrationTest_succeeded(ctx context.Context, field graphql.CollectedField, obj *IntegrationTest) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_IntegrationTest_succeeded(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.Succeeded, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v bool) graphql.Marshaler {
+			return ec.marshalNBoolean2bool(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_IntegrationTest_succeeded(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("IntegrationTest", field, false, false, "Boolean")
+}
+
+func (ec *executionContext) _IntegrationTest_message(ctx context.Context, field graphql.CollectedField, obj *IntegrationTest) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_IntegrationTest_message(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.Message, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v string) graphql.Marshaler {
+			return ec.marshalNString2string(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_IntegrationTest_message(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("IntegrationTest", field, false, false, "String")
+}
+
+func (ec *executionContext) _IntegrationTestPayload_result(ctx context.Context, field graphql.CollectedField, obj *IntegrationTestPayload) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_IntegrationTestPayload_result(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.Result, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v *IntegrationTest) graphql.Marshaler {
+			return ec.marshalOIntegrationTest2ᚖcanopyᚋserverᚋinternalᚋtransportᚋgraphqlᚋgqlᚐIntegrationTest(ctx, selections, v)
+		},
+		true,
+		false,
+	)
+}
+func (ec *executionContext) fieldContext_IntegrationTestPayload_result(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "IntegrationTestPayload",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.childFields_IntegrationTest(ctx, field)
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _IntegrationTestPayload_problems(ctx context.Context, field graphql.CollectedField, obj *IntegrationTestPayload) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_IntegrationTestPayload_problems(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.Problems, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v []*MutationProblem) graphql.Marshaler {
+			return ec.marshalNMutationProblem2ᚕᚖcanopyᚋserverᚋinternalᚋtransportᚋgraphqlᚋgqlᚐMutationProblemᚄ(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_IntegrationTestPayload_problems(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "IntegrationTestPayload",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.childFields_MutationProblem(ctx, field)
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _Integrations_email(ctx context.Context, field graphql.CollectedField, obj *Integrations) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_Integrations_email(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.Email, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v *EmailIntegration) graphql.Marshaler {
+			return ec.marshalNEmailIntegration2ᚖcanopyᚋserverᚋinternalᚋtransportᚋgraphqlᚋgqlᚐEmailIntegration(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_Integrations_email(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "Integrations",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.childFields_EmailIntegration(ctx, field)
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _Integrations_plantNet(ctx context.Context, field graphql.CollectedField, obj *Integrations) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_Integrations_plantNet(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.PlantNet, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v *PlantNetIntegration) graphql.Marshaler {
+			return ec.marshalNPlantNetIntegration2ᚖcanopyᚋserverᚋinternalᚋtransportᚋgraphqlᚋgqlᚐPlantNetIntegration(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_Integrations_plantNet(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "Integrations",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.childFields_PlantNetIntegration(ctx, field)
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _IntegrationsPayload_integrations(ctx context.Context, field graphql.CollectedField, obj *IntegrationsPayload) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_IntegrationsPayload_integrations(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.Integrations, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v *Integrations) graphql.Marshaler {
+			return ec.marshalOIntegrations2ᚖcanopyᚋserverᚋinternalᚋtransportᚋgraphqlᚋgqlᚐIntegrations(ctx, selections, v)
+		},
+		true,
+		false,
+	)
+}
+func (ec *executionContext) fieldContext_IntegrationsPayload_integrations(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "IntegrationsPayload",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.childFields_Integrations(ctx, field)
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _IntegrationsPayload_problems(ctx context.Context, field graphql.CollectedField, obj *IntegrationsPayload) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_IntegrationsPayload_problems(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.Problems, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v []*MutationProblem) graphql.Marshaler {
+			return ec.marshalNMutationProblem2ᚕᚖcanopyᚋserverᚋinternalᚋtransportᚋgraphqlᚋgqlᚐMutationProblemᚄ(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_IntegrationsPayload_problems(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "IntegrationsPayload",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.childFields_MutationProblem(ctx, field)
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _IntegrationsPayload_clientMutationId(ctx context.Context, field graphql.CollectedField, obj *IntegrationsPayload) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_IntegrationsPayload_clientMutationId(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.ClientMutationID, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v *string) graphql.Marshaler {
+			return ec.marshalOString2ᚖstring(ctx, selections, v)
+		},
+		true,
+		false,
+	)
+}
+func (ec *executionContext) fieldContext_IntegrationsPayload_clientMutationId(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("IntegrationsPayload", field, false, false, "String")
 }
 
 func (ec *executionContext) _JournalConnection_items(ctx context.Context, field graphql.CollectedField, obj *JournalConnection) (ret graphql.Marshaler) {
@@ -32982,6 +33998,226 @@ func (ec *executionContext) fieldContext_Mutation_testAIConnection(ctx context.C
 	}()
 	ctx = graphql.WithFieldContext(ctx, fc)
 	if fc.Args, err = ec.field_Mutation_testAIConnection_args(ctx, field.ArgumentMap(ec.Variables)); err != nil {
+		ec.Error(ctx, err)
+		return fc, err
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _Mutation_saveEmailIntegration(ctx context.Context, field graphql.CollectedField) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_Mutation_saveEmailIntegration(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			fc := graphql.GetFieldContext(ctx)
+			return ec.Resolvers.Mutation().SaveEmailIntegration(ctx, fc.Args["input"].(EmailIntegrationInput), fc.Args["clientMutationId"].(*string))
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v *IntegrationsPayload) graphql.Marshaler {
+			return ec.marshalNIntegrationsPayload2ᚖcanopyᚋserverᚋinternalᚋtransportᚋgraphqlᚋgqlᚐIntegrationsPayload(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_Mutation_saveEmailIntegration(ctx context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "Mutation",
+		Field:      field,
+		IsMethod:   true,
+		IsResolver: true,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.childFields_IntegrationsPayload(ctx, field)
+		},
+	}
+	defer func() {
+		if r := recover(); r != nil {
+			err = ec.Recover(ctx, r)
+			ec.Error(ctx, err)
+		}
+	}()
+	ctx = graphql.WithFieldContext(ctx, fc)
+	if fc.Args, err = ec.field_Mutation_saveEmailIntegration_args(ctx, field.ArgumentMap(ec.Variables)); err != nil {
+		ec.Error(ctx, err)
+		return fc, err
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _Mutation_testEmailIntegration(ctx context.Context, field graphql.CollectedField) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_Mutation_testEmailIntegration(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			fc := graphql.GetFieldContext(ctx)
+			return ec.Resolvers.Mutation().TestEmailIntegration(ctx, fc.Args["input"].(EmailIntegrationInput))
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v *IntegrationTestPayload) graphql.Marshaler {
+			return ec.marshalNIntegrationTestPayload2ᚖcanopyᚋserverᚋinternalᚋtransportᚋgraphqlᚋgqlᚐIntegrationTestPayload(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_Mutation_testEmailIntegration(ctx context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "Mutation",
+		Field:      field,
+		IsMethod:   true,
+		IsResolver: true,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.childFields_IntegrationTestPayload(ctx, field)
+		},
+	}
+	defer func() {
+		if r := recover(); r != nil {
+			err = ec.Recover(ctx, r)
+			ec.Error(ctx, err)
+		}
+	}()
+	ctx = graphql.WithFieldContext(ctx, fc)
+	if fc.Args, err = ec.field_Mutation_testEmailIntegration_args(ctx, field.ArgumentMap(ec.Variables)); err != nil {
+		ec.Error(ctx, err)
+		return fc, err
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _Mutation_savePlantNetIntegration(ctx context.Context, field graphql.CollectedField) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_Mutation_savePlantNetIntegration(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			fc := graphql.GetFieldContext(ctx)
+			return ec.Resolvers.Mutation().SavePlantNetIntegration(ctx, fc.Args["input"].(PlantNetIntegrationInput), fc.Args["clientMutationId"].(*string))
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v *IntegrationsPayload) graphql.Marshaler {
+			return ec.marshalNIntegrationsPayload2ᚖcanopyᚋserverᚋinternalᚋtransportᚋgraphqlᚋgqlᚐIntegrationsPayload(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_Mutation_savePlantNetIntegration(ctx context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "Mutation",
+		Field:      field,
+		IsMethod:   true,
+		IsResolver: true,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.childFields_IntegrationsPayload(ctx, field)
+		},
+	}
+	defer func() {
+		if r := recover(); r != nil {
+			err = ec.Recover(ctx, r)
+			ec.Error(ctx, err)
+		}
+	}()
+	ctx = graphql.WithFieldContext(ctx, fc)
+	if fc.Args, err = ec.field_Mutation_savePlantNetIntegration_args(ctx, field.ArgumentMap(ec.Variables)); err != nil {
+		ec.Error(ctx, err)
+		return fc, err
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _Mutation_testPlantNetIntegration(ctx context.Context, field graphql.CollectedField) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_Mutation_testPlantNetIntegration(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			fc := graphql.GetFieldContext(ctx)
+			return ec.Resolvers.Mutation().TestPlantNetIntegration(ctx, fc.Args["input"].(PlantNetIntegrationInput))
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v *IntegrationTestPayload) graphql.Marshaler {
+			return ec.marshalNIntegrationTestPayload2ᚖcanopyᚋserverᚋinternalᚋtransportᚋgraphqlᚋgqlᚐIntegrationTestPayload(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_Mutation_testPlantNetIntegration(ctx context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "Mutation",
+		Field:      field,
+		IsMethod:   true,
+		IsResolver: true,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.childFields_IntegrationTestPayload(ctx, field)
+		},
+	}
+	defer func() {
+		if r := recover(); r != nil {
+			err = ec.Recover(ctx, r)
+			ec.Error(ctx, err)
+		}
+	}()
+	ctx = graphql.WithFieldContext(ctx, fc)
+	if fc.Args, err = ec.field_Mutation_testPlantNetIntegration_args(ctx, field.ArgumentMap(ec.Variables)); err != nil {
+		ec.Error(ctx, err)
+		return fc, err
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _Mutation_removeIntegration(ctx context.Context, field graphql.CollectedField) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_Mutation_removeIntegration(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			fc := graphql.GetFieldContext(ctx)
+			return ec.Resolvers.Mutation().RemoveIntegration(ctx, fc.Args["kind"].(IntegrationKind), fc.Args["expectedRevision"].(int), fc.Args["clientMutationId"].(*string))
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v *IntegrationsPayload) graphql.Marshaler {
+			return ec.marshalNIntegrationsPayload2ᚖcanopyᚋserverᚋinternalᚋtransportᚋgraphqlᚋgqlᚐIntegrationsPayload(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_Mutation_removeIntegration(ctx context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "Mutation",
+		Field:      field,
+		IsMethod:   true,
+		IsResolver: true,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.childFields_IntegrationsPayload(ctx, field)
+		},
+	}
+	defer func() {
+		if r := recover(); r != nil {
+			err = ec.Recover(ctx, r)
+			ec.Error(ctx, err)
+		}
+	}()
+	ctx = graphql.WithFieldContext(ctx, fc)
+	if fc.Args, err = ec.field_Mutation_removeIntegration_args(ctx, field.ArgumentMap(ec.Variables)); err != nil {
 		ec.Error(ctx, err)
 		return fc, err
 	}
@@ -37951,6 +39187,38 @@ func (ec *executionContext) _PlantKnowledge_updatedAt(ctx context.Context, field
 }
 func (ec *executionContext) fieldContext_PlantKnowledge_updatedAt(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
 	return graphql.NewScalarFieldContext("PlantKnowledge", field, false, false, "DateTime")
+}
+
+func (ec *executionContext) _PlantNetIntegration_status(ctx context.Context, field graphql.CollectedField, obj *PlantNetIntegration) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_PlantNetIntegration_status(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.Status, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v *IntegrationStatus) graphql.Marshaler {
+			return ec.marshalNIntegrationStatus2ᚖcanopyᚋserverᚋinternalᚋtransportᚋgraphqlᚋgqlᚐIntegrationStatus(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_PlantNetIntegration_status(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "PlantNetIntegration",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.childFields_IntegrationStatus(ctx, field)
+		},
+	}
+	return fc, nil
 }
 
 func (ec *executionContext) _PlantPhoto_id(ctx context.Context, field graphql.CollectedField, obj *PlantPhoto) (ret graphql.Marshaler) {
@@ -44804,6 +46072,38 @@ func (ec *executionContext) fieldContext_Query_aiConnections(_ context.Context, 
 		IsResolver: true,
 		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
 			return ec.childFields_AIConnectionSettings(ctx, field)
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _Query_integrations(ctx context.Context, field graphql.CollectedField) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_Query_integrations(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return ec.Resolvers.Query().Integrations(ctx)
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v *Integrations) graphql.Marshaler {
+			return ec.marshalNIntegrations2ᚖcanopyᚋserverᚋinternalᚋtransportᚋgraphqlᚋgqlᚐIntegrations(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_Query_integrations(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "Query",
+		Field:      field,
+		IsMethod:   true,
+		IsResolver: true,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.childFields_Integrations(ctx, field)
 		},
 	}
 	return fc, nil
@@ -56711,6 +58011,97 @@ func UnmarshalDismissSuggestionInput(ctx context.Context, raw any) (DismissSugge
 	return out, err
 }
 
+func (ec *executionContext) unmarshalInputEmailIntegrationInput(ctx context.Context, obj any) (EmailIntegrationInput, error) {
+	var it EmailIntegrationInput
+	if obj == nil {
+		return it, nil
+	}
+
+	asMap := map[string]any{}
+	for k, v := range obj.(map[string]any) {
+		asMap[k] = v
+	}
+
+	fieldsInOrder := [...]string{"on", "host", "port", "username", "password", "from", "to", "expectedRevision"}
+	for _, k := range fieldsInOrder {
+		v, ok := asMap[k]
+		if !ok {
+			continue
+		}
+		switch k {
+		case "on":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("on"))
+			data, err := ec.unmarshalNBoolean2bool(ctx, v)
+			if err != nil {
+				return it, err
+			}
+			it.On = data
+		case "host":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("host"))
+			data, err := ec.unmarshalNString2string(ctx, v)
+			if err != nil {
+				return it, err
+			}
+			it.Host = data
+		case "port":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("port"))
+			data, err := ec.unmarshalNInt2int(ctx, v)
+			if err != nil {
+				return it, err
+			}
+			it.Port = data
+		case "username":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("username"))
+			data, err := ec.unmarshalNString2string(ctx, v)
+			if err != nil {
+				return it, err
+			}
+			it.Username = data
+		case "password":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("password"))
+			data, err := ec.unmarshalOString2ᚖstring(ctx, v)
+			if err != nil {
+				return it, err
+			}
+			it.Password = data
+		case "from":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("from"))
+			data, err := ec.unmarshalNString2string(ctx, v)
+			if err != nil {
+				return it, err
+			}
+			it.From = data
+		case "to":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("to"))
+			data, err := ec.unmarshalNString2string(ctx, v)
+			if err != nil {
+				return it, err
+			}
+			it.To = data
+		case "expectedRevision":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("expectedRevision"))
+			data, err := ec.unmarshalNInt2int(ctx, v)
+			if err != nil {
+				return it, err
+			}
+			it.ExpectedRevision = data
+		}
+	}
+	return it, nil
+}
+
+// UnmarshalEmailIntegrationInput unmarshals raw into the EmailIntegrationInput input type, using the
+// unmarshaler bound to ctx's request. Call it from a resolver to decode an input
+// object that was not passed as a field argument.
+//
+// ctx must come from a gqlgen request; outside one there is no unmarshaler to use
+// and the returned error says so.
+func UnmarshalEmailIntegrationInput(ctx context.Context, raw any) (EmailIntegrationInput, error) {
+	var out EmailIntegrationInput
+	err := graphql.UnmarshalNamedInputFromContext(ctx, "EmailIntegrationInput", raw, &out)
+	return out, err
+}
+
 func (ec *executionContext) unmarshalInputEveryNDaysInput(ctx context.Context, obj any) (EveryNDaysInput, error) {
 	var it EveryNDaysInput
 	if obj == nil {
@@ -57331,6 +58722,62 @@ func (ec *executionContext) unmarshalInputPlantFilter(ctx context.Context, obj a
 func UnmarshalPlantFilter(ctx context.Context, raw any) (PlantFilter, error) {
 	var out PlantFilter
 	err := graphql.UnmarshalNamedInputFromContext(ctx, "PlantFilter", raw, &out)
+	return out, err
+}
+
+func (ec *executionContext) unmarshalInputPlantNetIntegrationInput(ctx context.Context, obj any) (PlantNetIntegrationInput, error) {
+	var it PlantNetIntegrationInput
+	if obj == nil {
+		return it, nil
+	}
+
+	asMap := map[string]any{}
+	for k, v := range obj.(map[string]any) {
+		asMap[k] = v
+	}
+
+	fieldsInOrder := [...]string{"on", "apiKey", "expectedRevision"}
+	for _, k := range fieldsInOrder {
+		v, ok := asMap[k]
+		if !ok {
+			continue
+		}
+		switch k {
+		case "on":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("on"))
+			data, err := ec.unmarshalNBoolean2bool(ctx, v)
+			if err != nil {
+				return it, err
+			}
+			it.On = data
+		case "apiKey":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("apiKey"))
+			data, err := ec.unmarshalOString2ᚖstring(ctx, v)
+			if err != nil {
+				return it, err
+			}
+			it.APIKey = data
+		case "expectedRevision":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("expectedRevision"))
+			data, err := ec.unmarshalNInt2int(ctx, v)
+			if err != nil {
+				return it, err
+			}
+			it.ExpectedRevision = data
+		}
+	}
+	return it, nil
+}
+
+// UnmarshalPlantNetIntegrationInput unmarshals raw into the PlantNetIntegrationInput input type, using the
+// unmarshaler bound to ctx's request. Call it from a resolver to decode an input
+// object that was not passed as a field argument.
+//
+// ctx must come from a gqlgen request; outside one there is no unmarshaler to use
+// and the returned error says so.
+func UnmarshalPlantNetIntegrationInput(ctx context.Context, raw any) (PlantNetIntegrationInput, error) {
+	var out PlantNetIntegrationInput
+	err := graphql.UnmarshalNamedInputFromContext(ctx, "PlantNetIntegrationInput", raw, &out)
 	return out, err
 }
 
@@ -65216,6 +66663,64 @@ func (ec *executionContext) _DismissSuggestionPayload(ctx context.Context, sel a
 	return out
 }
 
+var emailIntegrationImplementors = []string{"EmailIntegration"}
+
+func (ec *executionContext) _EmailIntegration(ctx context.Context, sel ast.SelectionSet, obj *EmailIntegration) graphql.Marshaler {
+	fields := graphql.CollectFields(ec.OperationContext, sel, emailIntegrationImplementors)
+
+	out := graphql.NewFieldSet(fields)
+	deferred := graphql.NewDeferredGroup(ctx)
+	for i, field := range fields {
+		switch field.Name {
+		case "__typename":
+			out.Values[i] = graphql.MarshalString("EmailIntegration")
+		case "status":
+			out.Values[i] = ec._EmailIntegration_status(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "host":
+			out.Values[i] = ec._EmailIntegration_host(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "port":
+			out.Values[i] = ec._EmailIntegration_port(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "username":
+			out.Values[i] = ec._EmailIntegration_username(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "from":
+			out.Values[i] = ec._EmailIntegration_from(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "to":
+			out.Values[i] = ec._EmailIntegration_to(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		default:
+			panic("unknown field " + strconv.Quote(field.Name))
+		}
+	}
+	out.Dispatch(ctx)
+	if out.Invalids > 0 {
+		return graphql.Null
+	}
+
+	if n := len(deferred.Defers); n > 0 {
+		atomic.AddInt32(&ec.Deferred, int32(min(n, math.MaxInt32)))
+		ec.ProcessDeferredGroup(deferred)
+	}
+
+	return out
+}
+
 var everyNDaysRecurrenceImplementors = []string{"EveryNDaysRecurrence", "RecurrenceSpec"}
 
 func (ec *executionContext) _EveryNDaysRecurrence(ctx context.Context, sel ast.SelectionSet, obj *EveryNDaysRecurrence) graphql.Marshaler {
@@ -66167,6 +67672,216 @@ func (ec *executionContext) _InsightEntry(ctx context.Context, sel ast.Selection
 	return out
 }
 
+var integrationStatusImplementors = []string{"IntegrationStatus"}
+
+func (ec *executionContext) _IntegrationStatus(ctx context.Context, sel ast.SelectionSet, obj *IntegrationStatus) graphql.Marshaler {
+	fields := graphql.CollectFields(ec.OperationContext, sel, integrationStatusImplementors)
+
+	out := graphql.NewFieldSet(fields)
+	deferred := graphql.NewDeferredGroup(ctx)
+	for i, field := range fields {
+		switch field.Name {
+		case "__typename":
+			out.Values[i] = graphql.MarshalString("IntegrationStatus")
+		case "source":
+			out.Values[i] = ec._IntegrationStatus_source(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "on":
+			out.Values[i] = ec._IntegrationStatus_on(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "hasSecret":
+			out.Values[i] = ec._IntegrationStatus_hasSecret(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "revision":
+			out.Values[i] = ec._IntegrationStatus_revision(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "error":
+			out.Values[i] = ec._IntegrationStatus_error(ctx, field, obj)
+			if out.Values[i] == graphql.RequiredNull {
+				out.Invalids++
+			}
+		default:
+			panic("unknown field " + strconv.Quote(field.Name))
+		}
+	}
+	out.Dispatch(ctx)
+	if out.Invalids > 0 {
+		return graphql.Null
+	}
+
+	if n := len(deferred.Defers); n > 0 {
+		atomic.AddInt32(&ec.Deferred, int32(min(n, math.MaxInt32)))
+		ec.ProcessDeferredGroup(deferred)
+	}
+
+	return out
+}
+
+var integrationTestImplementors = []string{"IntegrationTest"}
+
+func (ec *executionContext) _IntegrationTest(ctx context.Context, sel ast.SelectionSet, obj *IntegrationTest) graphql.Marshaler {
+	fields := graphql.CollectFields(ec.OperationContext, sel, integrationTestImplementors)
+
+	out := graphql.NewFieldSet(fields)
+	deferred := graphql.NewDeferredGroup(ctx)
+	for i, field := range fields {
+		switch field.Name {
+		case "__typename":
+			out.Values[i] = graphql.MarshalString("IntegrationTest")
+		case "succeeded":
+			out.Values[i] = ec._IntegrationTest_succeeded(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "message":
+			out.Values[i] = ec._IntegrationTest_message(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		default:
+			panic("unknown field " + strconv.Quote(field.Name))
+		}
+	}
+	out.Dispatch(ctx)
+	if out.Invalids > 0 {
+		return graphql.Null
+	}
+
+	if n := len(deferred.Defers); n > 0 {
+		atomic.AddInt32(&ec.Deferred, int32(min(n, math.MaxInt32)))
+		ec.ProcessDeferredGroup(deferred)
+	}
+
+	return out
+}
+
+var integrationTestPayloadImplementors = []string{"IntegrationTestPayload"}
+
+func (ec *executionContext) _IntegrationTestPayload(ctx context.Context, sel ast.SelectionSet, obj *IntegrationTestPayload) graphql.Marshaler {
+	fields := graphql.CollectFields(ec.OperationContext, sel, integrationTestPayloadImplementors)
+
+	out := graphql.NewFieldSet(fields)
+	deferred := graphql.NewDeferredGroup(ctx)
+	for i, field := range fields {
+		switch field.Name {
+		case "__typename":
+			out.Values[i] = graphql.MarshalString("IntegrationTestPayload")
+		case "result":
+			out.Values[i] = ec._IntegrationTestPayload_result(ctx, field, obj)
+			if out.Values[i] == graphql.RequiredNull {
+				out.Invalids++
+			}
+		case "problems":
+			out.Values[i] = ec._IntegrationTestPayload_problems(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		default:
+			panic("unknown field " + strconv.Quote(field.Name))
+		}
+	}
+	out.Dispatch(ctx)
+	if out.Invalids > 0 {
+		return graphql.Null
+	}
+
+	if n := len(deferred.Defers); n > 0 {
+		atomic.AddInt32(&ec.Deferred, int32(min(n, math.MaxInt32)))
+		ec.ProcessDeferredGroup(deferred)
+	}
+
+	return out
+}
+
+var integrationsImplementors = []string{"Integrations"}
+
+func (ec *executionContext) _Integrations(ctx context.Context, sel ast.SelectionSet, obj *Integrations) graphql.Marshaler {
+	fields := graphql.CollectFields(ec.OperationContext, sel, integrationsImplementors)
+
+	out := graphql.NewFieldSet(fields)
+	deferred := graphql.NewDeferredGroup(ctx)
+	for i, field := range fields {
+		switch field.Name {
+		case "__typename":
+			out.Values[i] = graphql.MarshalString("Integrations")
+		case "email":
+			out.Values[i] = ec._Integrations_email(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "plantNet":
+			out.Values[i] = ec._Integrations_plantNet(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		default:
+			panic("unknown field " + strconv.Quote(field.Name))
+		}
+	}
+	out.Dispatch(ctx)
+	if out.Invalids > 0 {
+		return graphql.Null
+	}
+
+	if n := len(deferred.Defers); n > 0 {
+		atomic.AddInt32(&ec.Deferred, int32(min(n, math.MaxInt32)))
+		ec.ProcessDeferredGroup(deferred)
+	}
+
+	return out
+}
+
+var integrationsPayloadImplementors = []string{"IntegrationsPayload"}
+
+func (ec *executionContext) _IntegrationsPayload(ctx context.Context, sel ast.SelectionSet, obj *IntegrationsPayload) graphql.Marshaler {
+	fields := graphql.CollectFields(ec.OperationContext, sel, integrationsPayloadImplementors)
+
+	out := graphql.NewFieldSet(fields)
+	deferred := graphql.NewDeferredGroup(ctx)
+	for i, field := range fields {
+		switch field.Name {
+		case "__typename":
+			out.Values[i] = graphql.MarshalString("IntegrationsPayload")
+		case "integrations":
+			out.Values[i] = ec._IntegrationsPayload_integrations(ctx, field, obj)
+			if out.Values[i] == graphql.RequiredNull {
+				out.Invalids++
+			}
+		case "problems":
+			out.Values[i] = ec._IntegrationsPayload_problems(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "clientMutationId":
+			out.Values[i] = ec._IntegrationsPayload_clientMutationId(ctx, field, obj)
+			if out.Values[i] == graphql.RequiredNull {
+				out.Invalids++
+			}
+		default:
+			panic("unknown field " + strconv.Quote(field.Name))
+		}
+	}
+	out.Dispatch(ctx)
+	if out.Invalids > 0 {
+		return graphql.Null
+	}
+
+	if n := len(deferred.Defers); n > 0 {
+		atomic.AddInt32(&ec.Deferred, int32(min(n, math.MaxInt32)))
+		ec.ProcessDeferredGroup(deferred)
+	}
+
+	return out
+}
+
 var journalConnectionImplementors = []string{"JournalConnection"}
 
 func (ec *executionContext) _JournalConnection(ctx context.Context, sel ast.SelectionSet, obj *JournalConnection) graphql.Marshaler {
@@ -66855,6 +68570,41 @@ func (ec *executionContext) _Mutation(ctx context.Context, sel ast.SelectionSet)
 		case "testAIConnection":
 			out.Values[i] = ec.OperationContext.RootResolverMiddleware(innerCtx, func(ctx context.Context) (res graphql.Marshaler) {
 				return ec._Mutation_testAIConnection(ctx, field)
+			})
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "saveEmailIntegration":
+			out.Values[i] = ec.OperationContext.RootResolverMiddleware(innerCtx, func(ctx context.Context) (res graphql.Marshaler) {
+				return ec._Mutation_saveEmailIntegration(ctx, field)
+			})
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "testEmailIntegration":
+			out.Values[i] = ec.OperationContext.RootResolverMiddleware(innerCtx, func(ctx context.Context) (res graphql.Marshaler) {
+				return ec._Mutation_testEmailIntegration(ctx, field)
+			})
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "savePlantNetIntegration":
+			out.Values[i] = ec.OperationContext.RootResolverMiddleware(innerCtx, func(ctx context.Context) (res graphql.Marshaler) {
+				return ec._Mutation_savePlantNetIntegration(ctx, field)
+			})
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "testPlantNetIntegration":
+			out.Values[i] = ec.OperationContext.RootResolverMiddleware(innerCtx, func(ctx context.Context) (res graphql.Marshaler) {
+				return ec._Mutation_testPlantNetIntegration(ctx, field)
+			})
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "removeIntegration":
+			out.Values[i] = ec.OperationContext.RootResolverMiddleware(innerCtx, func(ctx context.Context) (res graphql.Marshaler) {
+				return ec._Mutation_removeIntegration(ctx, field)
 			})
 			if out.Values[i] == graphql.Null {
 				out.Invalids++
@@ -68263,6 +70013,39 @@ func (ec *executionContext) _PlantKnowledge(ctx context.Context, sel ast.Selecti
 			}
 		case "updatedAt":
 			out.Values[i] = ec._PlantKnowledge_updatedAt(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		default:
+			panic("unknown field " + strconv.Quote(field.Name))
+		}
+	}
+	out.Dispatch(ctx)
+	if out.Invalids > 0 {
+		return graphql.Null
+	}
+
+	if n := len(deferred.Defers); n > 0 {
+		atomic.AddInt32(&ec.Deferred, int32(min(n, math.MaxInt32)))
+		ec.ProcessDeferredGroup(deferred)
+	}
+
+	return out
+}
+
+var plantNetIntegrationImplementors = []string{"PlantNetIntegration"}
+
+func (ec *executionContext) _PlantNetIntegration(ctx context.Context, sel ast.SelectionSet, obj *PlantNetIntegration) graphql.Marshaler {
+	fields := graphql.CollectFields(ec.OperationContext, sel, plantNetIntegrationImplementors)
+
+	out := graphql.NewFieldSet(fields)
+	deferred := graphql.NewDeferredGroup(ctx)
+	for i, field := range fields {
+		switch field.Name {
+		case "__typename":
+			out.Values[i] = graphql.MarshalString("PlantNetIntegration")
+		case "status":
+			out.Values[i] = ec._PlantNetIntegration_status(ctx, field, obj)
 			if out.Values[i] == graphql.Null {
 				out.Invalids++
 			}
@@ -70829,6 +72612,12 @@ func (ec *executionContext) _Query(ctx context.Context, sel ast.SelectionSet) gr
 				true, true,
 				func(ctx context.Context) graphql.Marshaler {
 					return ec._Query_aiConnections(ctx, field)
+				})
+		case "integrations":
+			out.ResolveRootConcurrently(innerCtx, ec.OperationContext, i,
+				true, true,
+				func(ctx context.Context) graphql.Marshaler {
+					return ec._Query_integrations(ctx, field)
 				})
 		case "analysisRun":
 			out.ResolveRootConcurrently(innerCtx, ec.OperationContext, i,
@@ -75459,6 +77248,19 @@ func (ec *executionContext) marshalNDismissSuggestionPayload2ᚖcanopyᚋserver�
 	return ec._DismissSuggestionPayload(ctx, sel, v)
 }
 
+func (ec *executionContext) marshalNEmailIntegration2ᚖcanopyᚋserverᚋinternalᚋtransportᚋgraphqlᚋgqlᚐEmailIntegration(ctx context.Context, sel ast.SelectionSet, v *EmailIntegration) graphql.Marshaler {
+	if v == nil {
+		graphql.AddInvalidNullError(ctx, "EmailIntegration!")
+		return graphql.Null
+	}
+	return ec._EmailIntegration(ctx, sel, v)
+}
+
+func (ec *executionContext) unmarshalNEmailIntegrationInput2canopyᚋserverᚋinternalᚋtransportᚋgraphqlᚋgqlᚐEmailIntegrationInput(ctx context.Context, v any) (EmailIntegrationInput, error) {
+	res, err := ec.unmarshalInputEmailIntegrationInput(ctx, v)
+	return res, graphql.ErrorOnPath(ctx, err)
+}
+
 func (ec *executionContext) unmarshalNExportState2canopyᚋserverᚋinternalᚋtransportᚋgraphqlᚋgqlᚐExportState(ctx context.Context, v any) (ExportState, error) {
 	var res ExportState
 	err := res.UnmarshalGQL(v)
@@ -75748,6 +77550,58 @@ func (ec *executionContext) marshalNInt2ᚕintᚄ(ctx context.Context, sel ast.S
 	}
 
 	return ret
+}
+
+func (ec *executionContext) unmarshalNIntegrationKind2canopyᚋserverᚋinternalᚋtransportᚋgraphqlᚋgqlᚐIntegrationKind(ctx context.Context, v any) (IntegrationKind, error) {
+	var res IntegrationKind
+	err := res.UnmarshalGQL(v)
+	return res, graphql.ErrorOnPath(ctx, err)
+}
+
+func (ec *executionContext) marshalNIntegrationKind2canopyᚋserverᚋinternalᚋtransportᚋgraphqlᚋgqlᚐIntegrationKind(ctx context.Context, sel ast.SelectionSet, v IntegrationKind) graphql.Marshaler {
+	return v
+}
+
+func (ec *executionContext) unmarshalNIntegrationSource2canopyᚋserverᚋinternalᚋtransportᚋgraphqlᚋgqlᚐIntegrationSource(ctx context.Context, v any) (IntegrationSource, error) {
+	var res IntegrationSource
+	err := res.UnmarshalGQL(v)
+	return res, graphql.ErrorOnPath(ctx, err)
+}
+
+func (ec *executionContext) marshalNIntegrationSource2canopyᚋserverᚋinternalᚋtransportᚋgraphqlᚋgqlᚐIntegrationSource(ctx context.Context, sel ast.SelectionSet, v IntegrationSource) graphql.Marshaler {
+	return v
+}
+
+func (ec *executionContext) marshalNIntegrationStatus2ᚖcanopyᚋserverᚋinternalᚋtransportᚋgraphqlᚋgqlᚐIntegrationStatus(ctx context.Context, sel ast.SelectionSet, v *IntegrationStatus) graphql.Marshaler {
+	if v == nil {
+		graphql.AddInvalidNullError(ctx, "IntegrationStatus!")
+		return graphql.Null
+	}
+	return ec._IntegrationStatus(ctx, sel, v)
+}
+
+func (ec *executionContext) marshalNIntegrationTestPayload2ᚖcanopyᚋserverᚋinternalᚋtransportᚋgraphqlᚋgqlᚐIntegrationTestPayload(ctx context.Context, sel ast.SelectionSet, v *IntegrationTestPayload) graphql.Marshaler {
+	if v == nil {
+		graphql.AddInvalidNullError(ctx, "IntegrationTestPayload!")
+		return graphql.Null
+	}
+	return ec._IntegrationTestPayload(ctx, sel, v)
+}
+
+func (ec *executionContext) marshalNIntegrations2ᚖcanopyᚋserverᚋinternalᚋtransportᚋgraphqlᚋgqlᚐIntegrations(ctx context.Context, sel ast.SelectionSet, v *Integrations) graphql.Marshaler {
+	if v == nil {
+		graphql.AddInvalidNullError(ctx, "Integrations!")
+		return graphql.Null
+	}
+	return ec._Integrations(ctx, sel, v)
+}
+
+func (ec *executionContext) marshalNIntegrationsPayload2ᚖcanopyᚋserverᚋinternalᚋtransportᚋgraphqlᚋgqlᚐIntegrationsPayload(ctx context.Context, sel ast.SelectionSet, v *IntegrationsPayload) graphql.Marshaler {
+	if v == nil {
+		graphql.AddInvalidNullError(ctx, "IntegrationsPayload!")
+		return graphql.Null
+	}
+	return ec._IntegrationsPayload(ctx, sel, v)
 }
 
 func (ec *executionContext) marshalNJournalConnection2ᚖcanopyᚋserverᚋinternalᚋtransportᚋgraphqlᚋgqlᚐJournalConnection(ctx context.Context, sel ast.SelectionSet, v *JournalConnection) graphql.Marshaler {
@@ -76271,6 +78125,19 @@ func (ec *executionContext) marshalNPlantKnowledge2ᚖcanopyᚋserverᚋinternal
 		return graphql.Null
 	}
 	return ec._PlantKnowledge(ctx, sel, v)
+}
+
+func (ec *executionContext) marshalNPlantNetIntegration2ᚖcanopyᚋserverᚋinternalᚋtransportᚋgraphqlᚋgqlᚐPlantNetIntegration(ctx context.Context, sel ast.SelectionSet, v *PlantNetIntegration) graphql.Marshaler {
+	if v == nil {
+		graphql.AddInvalidNullError(ctx, "PlantNetIntegration!")
+		return graphql.Null
+	}
+	return ec._PlantNetIntegration(ctx, sel, v)
+}
+
+func (ec *executionContext) unmarshalNPlantNetIntegrationInput2canopyᚋserverᚋinternalᚋtransportᚋgraphqlᚋgqlᚐPlantNetIntegrationInput(ctx context.Context, v any) (PlantNetIntegrationInput, error) {
+	res, err := ec.unmarshalInputPlantNetIntegrationInput(ctx, v)
+	return res, graphql.ErrorOnPath(ctx, err)
 }
 
 func (ec *executionContext) marshalNPlantPhoto2ᚖcanopyᚋserverᚋinternalᚋtransportᚋgraphqlᚋgqlᚐPlantPhoto(ctx context.Context, sel ast.SelectionSet, v *PlantPhoto) graphql.Marshaler {
@@ -78749,6 +80616,20 @@ func (ec *executionContext) marshalOInt2ᚖint(ctx context.Context, sel ast.Sele
 	_ = ctx
 	res := graphql.MarshalInt(*v)
 	return res
+}
+
+func (ec *executionContext) marshalOIntegrationTest2ᚖcanopyᚋserverᚋinternalᚋtransportᚋgraphqlᚋgqlᚐIntegrationTest(ctx context.Context, sel ast.SelectionSet, v *IntegrationTest) graphql.Marshaler {
+	if v == nil {
+		return graphql.Null
+	}
+	return ec._IntegrationTest(ctx, sel, v)
+}
+
+func (ec *executionContext) marshalOIntegrations2ᚖcanopyᚋserverᚋinternalᚋtransportᚋgraphqlᚋgqlᚐIntegrations(ctx context.Context, sel ast.SelectionSet, v *Integrations) graphql.Marshaler {
+	if v == nil {
+		return graphql.Null
+	}
+	return ec._Integrations(ctx, sel, v)
 }
 
 func (ec *executionContext) unmarshalOJournalEntryType2ᚕcanopyᚋserverᚋinternalᚋtransportᚋgraphqlᚋgqlᚐJournalEntryTypeᚄ(ctx context.Context, v any) ([]JournalEntryType, error) {

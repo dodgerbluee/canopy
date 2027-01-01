@@ -14,6 +14,9 @@ import (
 // ocrLangsRe accepts tesseract language tokens: ISO 639-2 codes joined
 // by '+', with the optional script suffix (e.g. eng, deu, eng+deu,
 // zh_Hans).
+// plantNetOrigin is where Pl@ntNet answers unless the operator says otherwise.
+const plantNetOrigin = "https://my-api.plantnet.org"
+
 var ocrLangsRe = regexp.MustCompile(`^[a-z]{3}(_[A-Za-z]{3,4})?(\+[a-z]{3}(_[A-Za-z]{3,4})?)*$`)
 
 // Config is the process configuration surface. LoadConfig fails closed:
@@ -163,7 +166,7 @@ func LoadConfig(lookup func(string) (string, bool)) (Config, error) {
 		AIAttemptCostMicro:  4_000,
 		AIMonthCeilingMicro: 5_000_000, // $5/month external cost (03 default)
 		AIDailyRunLimit:     30,
-		PlantNetBaseURL:     "https://my-api.plantnet.org",
+		PlantNetBaseURL:     plantNetOrigin,
 		OCRLangs:            "eng",
 		OCRMaxPages:         3,
 		VisionTimeout:       120 * time.Second,
@@ -408,11 +411,14 @@ func LoadConfig(lookup func(string) (string, bool)) (Config, error) {
 	// origin must be clean. OCR langs must be a tesseract language
 	// token — argv is passed directly (no shell), but a strict shape
 	// keeps garbage from ever reaching the tool.
-	if c.PlantNetAPIKey != "" {
-		u, err := url.Parse(c.PlantNetBaseURL)
-		if err != nil || (u.Scheme != "http" && u.Scheme != "https") || u.Host == "" ||
-			(u.Path != "" && u.Path != "/") || u.User != nil || u.RawQuery != "" {
-			errs = append(errs, fmt.Errorf("CANOPY_PLANTNET_BASE_URL: must be an http(s) origin without path/query/credentials, got %q", c.PlantNetBaseURL))
+	if u, err := url.Parse(c.PlantNetBaseURL); err != nil || (u.Scheme != "http" && u.Scheme != "https") || u.Host == "" ||
+		(u.Path != "" && u.Path != "/") || u.User != nil || u.RawQuery != "" || (c.Env == "prod" && u.Scheme != "https") {
+		if c.PlantNetAPIKey == "" {
+			// It was never used, so it must not stop the app. A key saved in
+			// Settings goes to Pl@ntNet itself.
+			c.PlantNetBaseURL = plantNetOrigin
+		} else {
+			errs = append(errs, fmt.Errorf("CANOPY_PLANTNET_BASE_URL: must be an http(s) origin without path/query/credentials, and https in prod, got %q", c.PlantNetBaseURL))
 		}
 	}
 	if !ocrLangsRe.MatchString(c.OCRLangs) {
@@ -469,9 +475,6 @@ func LoadConfig(lookup func(string) (string, bool)) (Config, error) {
 	if c.Env == "prod" {
 		if c.AIBaseURL != "" && !strings.HasPrefix(c.AIBaseURL, "https://") {
 			errs = append(errs, errors.New("prod: CANOPY_AI_BASE_URL must use https"))
-		}
-		if c.PlantNetAPIKey != "" && !strings.HasPrefix(c.PlantNetBaseURL, "https://") {
-			errs = append(errs, errors.New("prod: CANOPY_PLANTNET_BASE_URL must use https"))
 		}
 		// Insecure production config stops startup.
 		if cookieSecure == "0" {

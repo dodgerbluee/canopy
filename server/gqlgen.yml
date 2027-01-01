@@ -12,6 +12,7 @@
 schema:
   - ../contracts/graphql/agents.graphql
   - ../contracts/graphql/ai-connections.graphql
+  - ../contracts/graphql/integrations.graphql
   - ../contracts/graphql/analysis.graphql
   - ../contracts/graphql/calendar.graphql
   - ../contracts/graphql/care.graphql

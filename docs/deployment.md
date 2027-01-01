@@ -67,7 +67,7 @@ A source build calls itself “Version dev” in the account menu. To give it a 
 
 ## Settings
 
-Everything here is optional; the Compose file sets what a normal install needs. AI connections, sensors and garden location are set in the app.
+Everything here is optional; the Compose file sets what a normal install needs. AI connections, sensors, email, Pl@ntNet and garden location are set in the app.
 
 | Variable | Default | Purpose |
 | --- | --- | --- |
@@ -77,7 +77,7 @@ Everything here is optional; the Compose file sets what a normal install needs. 
 | `CANOPY_TRUSTED_PROXY` | empty: trust none | Address or range of your reverse proxy, so sign-in limits can tell devices apart |
 | `CANOPY_LOGIN_LIMIT` | `10` | Wrong passwords in 15 minutes for one account, and attempts from one device. See the table above |
 | `CANOPY_STORAGE_ROOT` | the data volume | Photos, receipts and private keys |
-| `CANOPY_AI_CREDENTIALS_KEY_FILE` | `.private/ai-credentials.key` in storage | Encrypts saved model keys and the Home Assistant token |
+| `CANOPY_AI_CREDENTIALS_KEY_FILE` | `.private/ai-credentials.key` in storage | Encrypts saved model keys, the Home Assistant token, the email password and the Pl@ntNet key |
 | `CANOPY_QUOTA_BYTES` | 10 GiB | Media storage per garden |
 | `CANOPY_AI_LOCAL_TIMEOUT` | `5m` | Longest one request to a model on your own network may take |
 | `CANOPY_AI_LOCAL_CONTEXT_TOKENS` | `32768` | Context your local model server is set to; evidence is trimmed to fit |
@@ -87,7 +87,8 @@ Everything here is optional; the Compose file sets what a normal install needs. 
 | `CANOPY_WEATHER_BASE_URL` | Open-Meteo | Forecast service |
 | `CANOPY_MCP_ENABLED` | see [MCP](#mcp-and-operator-tools) | Tools for outside assistants |
 | `CANOPY_MCP_ALLOWED_HOSTS` | local hosts | Host names the MCP address accepts |
-| `CANOPY_SMTP_HOST`, `_PORT`, `_USERNAME`, `_PASSWORD`, `_FROM`, `_TO` | off | Email for reminders |
+| `CANOPY_SMTP_HOST`, `_PORT`, `_USERNAME`, `_PASSWORD`, `_FROM`, `_TO` | off | Email for reminders, until an admin saves it in Settings → Integrations |
+| `CANOPY_PLANTNET_API_KEY` | off | Plant names from photos, until an admin saves a key in Settings → Integrations |
 | `CANOPY_UPGRADE_WITHOUT_COPY` | off | `1` upgrades without [copying the database first](#updates-and-releases) |
 | `CANOPY_LOG_LEVEL` | `info` | `debug`, `info`, `warn` or `error` |
 

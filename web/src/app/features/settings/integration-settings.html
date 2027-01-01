@@ -1,0 +1,230 @@
+<section class="settings-section" aria-labelledby="services-h">
+  <div class="section-head"><h2 id="services-h">Email and plant names</h2></div>
+  @if (error()) {
+    <p class="field-error" role="alert">
+      {{ error() }} <button type="button" class="btn" (click)="load()">Retry</button>
+    </p>
+  }
+  @for (row of rows(); track row.kind) {
+    <ui-setting [title]="names[row.kind]" [detail]="row.detail">
+      @if (row.status.error) {
+        <span badge class="badge badge-bad">Error</span>
+      } @else {
+        <span badge class="badge" [class.badge-good]="row.status.on">{{
+          row.status.on ? 'On' : 'Off'
+        }}</span>
+      }
+      @if (row.where) {
+        <p detail>{{ row.where }}</p>
+      }
+      @if (row.status.error) {
+        <p detail class="field-error">{{ row.status.error }}</p>
+      }
+      @if (row.status.source === 'SERVER') {
+        <p detail>Set on the server. What you save here is used instead.</p>
+      }
+      <div class="actions">
+        @if (row.status.source === 'NONE') {
+          <button
+            type="button"
+            class="btn"
+            [attr.aria-label]="'Set up ' + names[row.kind]"
+            [disabled]="busy()"
+            (click)="edit(row.kind)"
+          >
+            Set up
+          </button>
+        } @else {
+          <button
+            type="button"
+            class="btn"
+            [attr.aria-label]="'Test ' + names[row.kind]"
+            [disabled]="busy()"
+            (click)="test(row.kind)"
+          >
+            {{ testing() === row.kind ? 'Testing…' : 'Test' }}
+          </button>
+          <button
+            type="button"
+            class="btn"
+            [attr.aria-label]="'Edit ' + names[row.kind]"
+            [disabled]="busy()"
+            (click)="edit(row.kind)"
+          >
+            Edit
+          </button>
+        }
+        @if (row.status.source === 'APP') {
+          <button
+            type="button"
+            class="btn"
+            [attr.aria-label]="'Remove ' + names[row.kind]"
+            [disabled]="busy()"
+            (click)="formError.set(''); removing.set(row.kind)"
+          >
+            Remove
+          </button>
+        }
+      </div>
+    </ui-setting>
+  } @empty {
+    @if (!error()) {
+      <p role="status" class="caption">Loading email and Pl&#64;ntNet…</p>
+    }
+  }
+</section>
+
+<ui-entry-dialog
+  #entry
+  [open]="!!editing()"
+  [title]="editing() ? names[editing()!] : ''"
+  [description]="
+    editing() === 'EMAIL'
+      ? 'The mail server Canopy sends reminders through.'
+      : 'Names plants from photos. It needs a key from your own Pl@ntNet account.'
+  "
+  [busy]="busy()"
+  (dismissed)="close()"
+>
+  @if (editing(); as kind) {
+    <form class="form" (ngSubmit)="save(kind)" (input)="tested.set(null)">
+      @if (kind === 'EMAIL') {
+        <div class="form-row">
+          <label for="mail-host"
+            >Mail server<input
+              id="mail-host"
+              class="input"
+              name="host"
+              required
+              maxlength="253"
+              placeholder="smtp.example.com"
+              autocomplete="off"
+              autocapitalize="none"
+              spellcheck="false"
+              [(ngModel)]="draft.host"
+              [disabled]="busy()"
+          /></label>
+          <label for="mail-port"
+            >Port<input
+              id="mail-port"
+              class="input"
+              name="port"
+              type="number"
+              min="1"
+              max="65535"
+              required
+              [(ngModel)]="draft.port"
+              [disabled]="busy()"
+          /></label>
+        </div>
+        <label for="mail-username"
+          >Username<input
+            id="mail-username"
+            class="input"
+            name="username"
+            autocomplete="off"
+            autocapitalize="none"
+            spellcheck="false"
+            aria-describedby="mail-username-hint"
+            [(ngModel)]="draft.username"
+            [disabled]="busy()"
+        /></label>
+        <p class="field-hint" id="mail-username-hint">
+          Leave blank if your mail server needs no sign-in.
+        </p>
+      }
+      <label for="service-secret"
+        >{{ kind === 'EMAIL' ? 'Password' : 'API key'
+        }}<input
+          id="service-secret"
+          class="input"
+          type="password"
+          name="secret"
+          autocomplete="new-password"
+          aria-describedby="service-secret-hint"
+          [(ngModel)]="draft.secret"
+          [disabled]="busy()"
+      /></label>
+      <p class="field-hint" id="service-secret-hint">
+        @if (status(kind).hasSecret) {
+          Saved. Leave blank to keep it.
+          @if (kind === 'EMAIL') {
+            A different mail server or port needs it again.
+          }
+        } @else if (kind === 'EMAIL') {
+          Some providers want an app password here instead of your own.
+        } @else {
+          You find it in your account at my.plantnet.org.
+        }
+      </p>
+      @if (kind === 'EMAIL') {
+        <label for="mail-from"
+          >From<input
+            id="mail-from"
+            class="input"
+            name="from"
+            type="email"
+            required
+            placeholder="garden@example.com"
+            autocomplete="off"
+            [(ngModel)]="draft.from"
+            [disabled]="busy()"
+        /></label>
+        <label for="mail-to"
+          >Send reminders to<input
+            id="mail-to"
+            class="input"
+            name="to"
+            type="email"
+            required
+            placeholder="you@example.com"
+            autocomplete="off"
+            [(ngModel)]="draft.to"
+            [disabled]="busy()"
+        /></label>
+      }
+      <label class="switch-row"
+        ><span
+          >On<small>{{
+            kind === 'EMAIL' ? 'Send reminders by email' : 'Offer plant names for photos'
+          }}</small></span
+        ><input type="checkbox" role="switch" name="on" [(ngModel)]="draft.on" [disabled]="busy()"
+      /></label>
+      @if (formError()) {
+        <p class="field-error" role="alert">{{ formError() }}</p>
+      }
+      <div class="form-actions">
+        <div class="test">
+          <button type="button" class="btn" [disabled]="busy()" (click)="testDraft(kind)">
+            Test
+          </button>
+          <span role="status" [class.bad]="tested()?.succeeded === false">{{
+            testing()
+              ? 'Testing…'
+              : (tested()?.message ??
+                (kind === 'EMAIL'
+                  ? 'Sends one email without saving'
+                  : 'Checks the key without saving'))
+          }}</span>
+        </div>
+        <button type="button" class="btn" [disabled]="busy()" (click)="entry.requestClose()">
+          Cancel
+        </button>
+        <button type="submit" class="btn btn-primary" [disabled]="busy()">
+          {{ busy() && !testing() ? 'Saving…' : 'Save' }}
+        </button>
+      </div>
+    </form>
+  }
+</ui-entry-dialog>
+
+<ui-confirm
+  [open]="!!removing()"
+  [title]="removing() ? 'Remove the ' + names[removing()!] + ' settings?' : ''"
+  description="What you saved here is deleted. If the server has its own settings for it, those are used again. To stop it instead, turn it off in Edit."
+  action="Remove settings"
+  [busy]="busy()"
+  [error]="formError()"
+  (confirmed)="remove(removing()!)"
+  (dismissed)="removing.set(null)"
+/>

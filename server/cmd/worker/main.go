@@ -13,9 +13,9 @@ import (
 	"canopy/server/internal/aiconnection"
 	"canopy/server/internal/care"
 	"canopy/server/internal/care/weather"
-	"canopy/server/internal/email"
 	"canopy/server/internal/garden"
 	"canopy/server/internal/insights"
+	"canopy/server/internal/integration"
 	"canopy/server/internal/journal"
 	"canopy/server/internal/knowledge"
 	"canopy/server/internal/media"
@@ -141,7 +141,6 @@ func main() {
 		VisionModel: cfg.VisionModel, VisionTimeout: cfg.VisionTimeout,
 		VisionMaxRespBytes: cfg.VisionMaxRespBytes, VisionMaxImageB: cfg.VisionMaxImageB,
 		VisionLocal: cfg.VisionLocal, VisionReasoningEffort: cfg.VisionReasoningEffort,
-		PlantNetBaseURL: cfg.PlantNetBaseURL, PlantNetAPIKey: cfg.PlantNetAPIKey,
 		OCRLangs: cfg.OCRLangs, OCRMaxPages: int(cfg.OCRMaxPages),
 	})
 	if err != nil {
@@ -149,6 +148,8 @@ func main() {
 		os.Exit(1)
 	}
 	connectionProvider := insights.WithConnections(aiConnections, provider, pool, store, mediaRunner, cfg.OCRLangs, int(cfg.OCRMaxPages))
+	integrations := integration.New(pool, aiConnections.Vault, cfg)
+	connectionProvider.PlantNetKey, connectionProvider.PlantNetURL = integrations.PlantNetKey, cfg.PlantNetBaseURL
 	insightsSvc := insights.New(pool, log, insightLimits, connectionProvider)
 	insightsSvc.PromptVersion = cfg.AIPromptVersion
 	insightsSvc.SchemaVersion = cfg.AIResultSchemaVer
@@ -178,25 +179,17 @@ func main() {
 	river.AddWorker(workers, &garden.ThinkWorker{Svc: gardenSvc})
 
 	// email delivery (T27): daily digest intents over SMTP with bounded
-	// retry; empty CANOPY_SMTP_HOST means the deployment opted out and
-	// EMAIL intents stay pending (in-app notification unaffected)
+	// retry; while email is off, EMAIL intents stay pending (in-app
+	// notification unaffected)
 	periodics := []*river.PeriodicJob{
 		care.CarePeriodicJob(), care.WeatherFetchPeriodicJob(), knowledge.PeriodicJob(), planning.GuidancePeriodicJob(), planning.ReminderPeriodicJob(), processor.CoverQualityPeriodicJob(),
 		journal.RainCheckPeriodicJob(),
 		insights.SuggestionExpiryPeriodicJob(),
 	}
 	periodics = append(periodics, garden.PeriodicJobs()...)
-	if cfg.SMTPHost != "" {
-		careSvc.Email = &email.SMTPSender{
-			Host: cfg.SMTPHost, Port: int(cfg.SMTPPort), Username: cfg.SMTPUser,
-			Password: cfg.SMTPPass, From: cfg.SMTPFrom, Timeout: cfg.SMTPTimeout,
-		}
-		careSvc.EmailTo = cfg.SMTPTo
-		river.AddWorker(workers, &care.EmailDeliveryWorker{Svc: careSvc, Log: log})
-		periodics = append(periodics, care.EmailDeliveryPeriodicJob())
-	} else {
-		log.Info("SMTP not configured: email digests stay pending, in-app only")
-	}
+	careSvc.Outbox = integrations.Outbox
+	river.AddWorker(workers, &care.EmailDeliveryWorker{Svc: careSvc, Log: log})
+	periodics = append(periodics, care.EmailDeliveryPeriodicJob())
 
 	client, err := platform.NewRiverClient(pool, workers, periodics...)
 	if err != nil {

@@ -935,6 +935,27 @@ type DismissSuggestionPayload struct {
 	ClientMutationID *string            `json:"clientMutationId,omitempty"`
 }
 
+type EmailIntegration struct {
+	Status   *IntegrationStatus `json:"status"`
+	Host     string             `json:"host"`
+	Port     int                `json:"port"`
+	Username string             `json:"username"`
+	From     string             `json:"from"`
+	To       string             `json:"to"`
+}
+
+type EmailIntegrationInput struct {
+	On       bool   `json:"on"`
+	Host     string `json:"host"`
+	Port     int    `json:"port"`
+	Username string `json:"username"`
+	// Null or empty keeps the saved one, unless host or port changed. Never returned.
+	Password         *string `json:"password,omitempty"`
+	From             string  `json:"from"`
+	To               string  `json:"to"`
+	ExpectedRevision int     `json:"expectedRevision"`
+}
+
 type EveryNDaysInput struct {
 	// 1..365.
 	Days   int          `json:"days"`
@@ -1122,6 +1143,36 @@ type InsightEntry struct {
 }
 
 func (InsightEntry) IsJournalEntry() {}
+
+type IntegrationStatus struct {
+	Source    IntegrationSource `json:"source"`
+	On        bool              `json:"on"`
+	HasSecret bool              `json:"hasSecret"`
+	Revision  int               `json:"revision"`
+	// Why it does not work, when it is on and failing.
+	Error *string `json:"error,omitempty"`
+}
+
+type IntegrationTest struct {
+	Succeeded bool   `json:"succeeded"`
+	Message   string `json:"message"`
+}
+
+type IntegrationTestPayload struct {
+	Result   *IntegrationTest   `json:"result,omitempty"`
+	Problems []*MutationProblem `json:"problems"`
+}
+
+type Integrations struct {
+	Email    *EmailIntegration    `json:"email"`
+	PlantNet *PlantNetIntegration `json:"plantNet"`
+}
+
+type IntegrationsPayload struct {
+	Integrations     *Integrations      `json:"integrations,omitempty"`
+	Problems         []*MutationProblem `json:"problems"`
+	ClientMutationID *string            `json:"clientMutationId,omitempty"`
+}
 
 type JournalConnection struct {
 	Items    []JournalEntry `json:"items"`
@@ -1428,6 +1479,17 @@ type PlantKnowledge struct {
 	Message      string           `json:"message"`
 	Facts        []*SeasonalFact  `json:"facts"`
 	UpdatedAt    scalars.DateTime `json:"updatedAt"`
+}
+
+type PlantNetIntegration struct {
+	Status *IntegrationStatus `json:"status"`
+}
+
+type PlantNetIntegrationInput struct {
+	On bool `json:"on"`
+	// Null or empty keeps the saved one. Never returned.
+	APIKey           *string `json:"apiKey,omitempty"`
+	ExpectedRevision int     `json:"expectedRevision"`
 }
 
 type PlantPhoto struct {
@@ -3967,6 +4029,119 @@ func (e *GardenSeason) UnmarshalJSON(b []byte) error {
 }
 
 func (e GardenSeason) MarshalJSON() ([]byte, error) {
+	var buf bytes.Buffer
+	e.MarshalGQL(&buf)
+	return buf.Bytes(), nil
+}
+
+type IntegrationKind string
+
+const (
+	IntegrationKindEmail    IntegrationKind = "EMAIL"
+	IntegrationKindPlantnet IntegrationKind = "PLANTNET"
+)
+
+var AllIntegrationKind = []IntegrationKind{
+	IntegrationKindEmail,
+	IntegrationKindPlantnet,
+}
+
+func (e IntegrationKind) IsValid() bool {
+	switch e {
+	case IntegrationKindEmail, IntegrationKindPlantnet:
+		return true
+	}
+	return false
+}
+
+func (e IntegrationKind) String() string {
+	return string(e)
+}
+
+func (e *IntegrationKind) UnmarshalGQL(v any) error {
+	str, ok := v.(string)
+	if !ok {
+		return fmt.Errorf("enums must be strings")
+	}
+
+	*e = IntegrationKind(str)
+	if !e.IsValid() {
+		return fmt.Errorf("%s is not a valid IntegrationKind", str)
+	}
+	return nil
+}
+
+func (e IntegrationKind) MarshalGQL(w io.Writer) {
+	_, _ = fmt.Fprint(w, strconv.Quote(e.String()))
+}
+
+func (e *IntegrationKind) UnmarshalJSON(b []byte) error {
+	s, err := strconv.Unquote(string(b))
+	if err != nil {
+		return err
+	}
+	return e.UnmarshalGQL(s)
+}
+
+func (e IntegrationKind) MarshalJSON() ([]byte, error) {
+	var buf bytes.Buffer
+	e.MarshalGQL(&buf)
+	return buf.Bytes(), nil
+}
+
+// SERVER means the server's environment variables, APP what an admin saved here.
+type IntegrationSource string
+
+const (
+	IntegrationSourceNone   IntegrationSource = "NONE"
+	IntegrationSourceServer IntegrationSource = "SERVER"
+	IntegrationSourceApp    IntegrationSource = "APP"
+)
+
+var AllIntegrationSource = []IntegrationSource{
+	IntegrationSourceNone,
+	IntegrationSourceServer,
+	IntegrationSourceApp,
+}
+
+func (e IntegrationSource) IsValid() bool {
+	switch e {
+	case IntegrationSourceNone, IntegrationSourceServer, IntegrationSourceApp:
+		return true
+	}
+	return false
+}
+
+func (e IntegrationSource) String() string {
+	return string(e)
+}
+
+func (e *IntegrationSource) UnmarshalGQL(v any) error {
+	str, ok := v.(string)
+	if !ok {
+		return fmt.Errorf("enums must be strings")
+	}
+
+	*e = IntegrationSource(str)
+	if !e.IsValid() {
+		return fmt.Errorf("%s is not a valid IntegrationSource", str)
+	}
+	return nil
+}
+
+func (e IntegrationSource) MarshalGQL(w io.Writer) {
+	_, _ = fmt.Fprint(w, strconv.Quote(e.String()))
+}
+
+func (e *IntegrationSource) UnmarshalJSON(b []byte) error {
+	s, err := strconv.Unquote(string(b))
+	if err != nil {
+		return err
+	}
+	return e.UnmarshalGQL(s)
+}
+
+func (e IntegrationSource) MarshalJSON() ([]byte, error) {
 	var buf bytes.Buffer
 	e.MarshalGQL(&buf)
 	return buf.Bytes(), nil

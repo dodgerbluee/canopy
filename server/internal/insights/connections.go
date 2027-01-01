@@ -23,12 +23,27 @@ type ConnectionRouter struct {
 	SB          processor.Sandbox
 	OCRLangs    string
 	OCRMaxPages int
+	// PlantNetKey is the garden's Pl@ntNet key, or empty when it is off.
+	PlantNetKey func(ctx context.Context, ws pgtype.UUID) (string, error)
+	PlantNetURL string
 	// noJSONMode remembers servers that refused response_format.
 	noJSONMode sync.Map
 }
 
 func WithConnections(m *aiconnection.Manager, fallback Port, pool *pgxpool.Pool, store platformmedia.Store, sb processor.Sandbox, langs string, pages int) *ConnectionRouter {
 	return &ConnectionRouter{Manager: m, Fallback: fallback, Q: dbgen.New(pool), Store: store, SB: sb, OCRLangs: langs, OCRMaxPages: pages}
+}
+
+// plantNet is the garden's own identifier, or nil to leave it to the fallback.
+func (r *ConnectionRouter) plantNet(ctx context.Context, ws pgtype.UUID) (*PlantNet, error) {
+	if r.PlantNetKey == nil {
+		return nil, nil
+	}
+	key, err := r.PlantNetKey(ctx, ws)
+	if err != nil || key == "" {
+		return nil, err
+	}
+	return &PlantNet{BaseURL: r.PlantNetURL, APIKey: key, Q: r.Q, Store: r.Store, SB: r.SB}, nil
 }
 func featureFor(c Capability) string {
 	switch c {
@@ -46,6 +61,11 @@ func (r *ConnectionRouter) Capabilities(ctx context.Context) map[Capability]Capa
 	ws, err := aiconnection.Workspace(ctx)
 	if err != nil {
 		return caps
+	}
+	if p, err := r.plantNet(ctx, ws); err != nil {
+		caps[CapPlantIdentifier] = CapabilityStatus{Reason: "Pl@ntNet could not be loaded."}
+	} else if p != nil {
+		caps[CapPlantIdentifier] = p.Capabilities(ctx)[CapPlantIdentifier]
 	}
 	for _, cap := range []Capability{CapTextAnalyzer, CapVisionAnalyzer, CapReceiptExtractor} {
 		selected, err := r.Manager.Resolve(ctx, ws, featureFor(cap))
@@ -70,13 +90,20 @@ func (r *ConnectionRouter) Capabilities(ctx context.Context) map[Capability]Capa
 	return caps
 }
 func (r *ConnectionRouter) Analyze(ctx context.Context, in AnalyzeInput) (AnalyzeOutput, error) {
-	feature := featureFor(in.Capability)
-	if feature == "" {
-		return r.Fallback.Analyze(ctx, in)
-	}
 	var ws pgtype.UUID
 	if ws.Scan(in.WorkspaceID) != nil {
 		return AnalyzeOutput{}, errors.New("invalid analysis workspace")
+	}
+	feature := featureFor(in.Capability)
+	if feature == "" {
+		if in.Capability == CapPlantIdentifier {
+			if p, err := r.plantNet(ctx, ws); err != nil {
+				return AnalyzeOutput{}, &ProviderError{Class: ClassRetryable, Err: err}
+			} else if p != nil {
+				return p.Analyze(ctx, in)
+			}
+		}
+		return r.Fallback.Analyze(ctx, in)
 	}
 	selected, err := r.Manager.Resolve(ctx, ws, feature)
 	if err != nil || selected.Disabled {

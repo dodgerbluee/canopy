@@ -324,6 +324,9 @@ func TestExportBuildAndCleanup(t *testing.T) {
 	asset, data := e.mustReadyAsset(t, dbgen.AssetPurposePHOTO)
 	e.mustPhotoLink(t, plant, asset.ID)
 
+	if _, err := e.pool.Exec(e.ctx, `INSERT INTO integrations(workspace_id,kind,enabled,settings,secret_ciphertext) VALUES($1,'EMAIL',true,'{"host":"mail.example.com"}','sealed')`, e.ws); err != nil {
+		t.Fatal(err)
+	}
 	job, err := e.svc.RequestExport(e.ctx, e.ws)
 	if err != nil {
 		t.Fatalf("requestExport: %v", err)
@@ -366,6 +369,9 @@ func TestExportBuildAndCleanup(t *testing.T) {
 	entries := readTar(t, archivePath)
 	if !bytes.Contains(entries["data/ai_connections.jsonl"], []byte("Portable AI")) || bytes.Contains(entries["data/ai_connections.jsonl"], []byte("credential_ciphertext")) {
 		t.Fatal("AI metadata export incorrect")
+	}
+	if body := entries["data/integrations.jsonl"]; !bytes.Contains(body, []byte("mail.example.com")) || bytes.Contains(body, []byte("secret_ciphertext")) {
+		t.Fatalf("integrations export incorrect: %s", body)
 	}
 	for name, body := range entries {
 		if bytes.Contains(body, []byte(secret)) {

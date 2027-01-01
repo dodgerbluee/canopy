@@ -114,7 +114,7 @@ func (m mutationResolver) SaveAIFeatureBindings(ctx context.Context, in []*gql.A
 	if err == nil {
 		s, e := m.r.AIConnections.Settings(ctx, p.WorkspaceID)
 		if e != nil {
-			return nil, internalError(ctx, fmt.Errorf("AI settings could not be loaded: %w", err))
+			return nil, internalError(ctx, fmt.Errorf("AI settings could not be loaded: %w", e))
 		}
 		out.Settings = aiSettingsOut(s)
 	}
@@ -134,7 +134,7 @@ func (m mutationResolver) DeleteAIConnection(ctx context.Context, in gql.DeleteA
 	if err == nil {
 		s, e := m.r.AIConnections.Settings(ctx, p.WorkspaceID)
 		if e != nil {
-			return nil, internalError(ctx, fmt.Errorf("AI settings could not be loaded: %w", err))
+			return nil, internalError(ctx, fmt.Errorf("AI settings could not be loaded: %w", e))
 		}
 		out.Settings = aiSettingsOut(s)
 	}

@@ -21,8 +21,9 @@ import (
 const InviteLifetime = 7 * 24 * time.Hour
 
 const (
-	MaxAvatarBytes  = 1 << 20
-	maxAvatarPixels = 1024
+	MaxAvatarBytes = 1 << 20
+	// What the page sends after cropping. A small file can unpack to far more.
+	maxAvatarPixels = 512
 )
 
 // Member is what everyone in a garden may know about each other.

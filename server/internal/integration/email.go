@@ -148,7 +148,7 @@ func (s *Service) TestEmail(ctx context.Context, ws pgtype.UUID, in EmailInput) 
 	if errors.As(err, &failed) {
 		code, err = failed.Code, failed.Err
 	}
-	return false, emailFailure(e, code) + " It said: " + clip(err.Error()), nil
+	return false, emailFailure(e, code) + " Reason: " + clip(err.Error()), nil
 }
 
 func emailFailure(e Email, code string) string {

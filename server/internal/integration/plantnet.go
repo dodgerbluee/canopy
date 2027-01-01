@@ -88,7 +88,7 @@ func (s *Service) TestPlantNet(ctx context.Context, ws pgtype.UUID, in PlantNetI
 		if errors.As(err, &web) {
 			err = web.Err
 		}
-		return false, "Canopy could not connect to Pl@ntNet. It said: " + clip(err.Error()), nil
+		return false, "Canopy could not connect to Pl@ntNet. Reason: " + clip(err.Error()), nil
 	}
 	defer res.Body.Close()
 	switch res.StatusCode {

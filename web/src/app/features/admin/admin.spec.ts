@@ -200,7 +200,7 @@ describe('admin', () => {
   it('tests what is typed without saving it, and names the problem', async () => {
     signInAs(OWNER);
     request.mockResolvedValue(withProviders(PROVIDER));
-    const { page } = await render(AdminSignIn);
+    const { fixture, page } = await render(AdminSignIn);
     page.edit(PROVIDER);
     page.draft.issuer = 'https://elsewhere.example.com';
     request.mockResolvedValueOnce({ works: false, reason: 'That address was not found.' });
@@ -220,6 +220,8 @@ describe('admin', () => {
       expect.objectContaining({ issuer: 'https://elsewhere.example.com' }),
     );
     expect(page.tested()).toEqual({ works: true, text: 'It works' });
+    fixture.detectChanges();
+    expect(document.querySelector('.test .badge-good')?.textContent).toBe('It works');
     expect(page.open()).toBe(true);
     expect(page.settings()?.providers[0].issuer).toBe(PROVIDER.issuer);
   });

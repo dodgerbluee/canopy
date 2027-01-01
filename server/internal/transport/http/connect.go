@@ -79,10 +79,6 @@ func (a *Auth) handleConnect(w http.ResponseWriter, r *http.Request) {
 		if errors.Is(err, identity.ErrBusy) {
 			a.limiter.Refund(account) // no password was checked
 		}
-		if errors.Is(err, identity.ErrInvalidCredential) {
-			source, _ := a.clientIP(r)
-			a.owners.LogLoginFailure(source)
-		}
 		a.connectFailed(w, r, err)
 		return
 	}

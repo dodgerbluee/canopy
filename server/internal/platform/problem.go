@@ -19,12 +19,19 @@ type problemEnvelope struct {
 	Problems []Problem `json:"problems"`
 }
 
-// WriteProblem emits a safe, structured error: internal details go to the
-// log, never to the client.
+// WriteProblem emits a safe, structured error and logs it by code and path.
+// Causes of internal errors are for the caller to log, never for the client.
 func WriteProblem(w http.ResponseWriter, r *http.Request, log *slog.Logger, status int, code, message string) {
-	if code == "INTERNAL" {
-		log.Error("internal error", "path", r.URL.Path, "status", status)
+	path := r.URL.Path[:min(len(r.URL.Path), 200)]
+	switch code {
+	case "INTERNAL":
+		log.Error("internal error", "path", path, "status", status)
 		message = "Internal server error"
+	case "UNAUTHENTICATED", "SESSION_EXPIRED": // every visit to the sign-in page
+		log.Info("request refused", "code", code, "method", r.Method, "path", path)
+	case "NOT_FOUND", "NOT_READY", "INVALID_CREDENTIALS": // nothing was refused, or the caller logs more
+	default:
+		log.Warn("request refused", "code", code, "method", r.Method, "path", path)
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(status)

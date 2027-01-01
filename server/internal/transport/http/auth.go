@@ -210,8 +210,12 @@ func (a *Auth) handleLogin(w http.ResponseWriter, r *http.Request) {
 	var owner dbgen.Owner
 	var err error
 	if a.users != nil {
-		_, sess, err = a.users.Login(r.Context(), body.Username, body.Password)
+		var u identity.User
+		u, sess, err = a.users.Login(r.Context(), body.Username, body.Password)
 		owner.ID = sess.Session.OwnerID
+		if err == nil {
+			a.log.Info("auth.login_success", "user_id", u.ID)
+		}
 	} else {
 		owner, sess, err = a.owners.Login(r.Context(), body.Password)
 	}
@@ -222,8 +226,7 @@ func (a *Auth) handleLogin(w http.ResponseWriter, r *http.Request) {
 	}
 	if errors.Is(err, identity.ErrInvalidCredential) {
 		// generic for unknown owner AND wrong password; no enumeration
-		source, _ := a.clientIP(r)
-		a.owners.LogLoginFailure(source)
+		a.logWrongPassword(r)
 		platform.WriteProblem(w, r, a.log, http.StatusUnauthorized, "INVALID_CREDENTIALS", "Invalid credentials")
 		return
 	}
@@ -239,6 +242,12 @@ func (a *Auth) handleLogin(w http.ResponseWriter, r *http.Request) {
 	}
 	a.setCookie(w, sess.Token)
 	a.writeSession(r.Context(), w, sess.Session, sess.CSRFToken, ws.ID)
+}
+
+// logWrongPassword names where it came from, never what was typed.
+func (a *Auth) logWrongPassword(r *http.Request) {
+	source, _ := a.clientIP(r)
+	a.log.Warn("auth.wrong_password", "source", source, "path", r.URL.Path)
 }
 
 func (a *Auth) handleSession(w http.ResponseWriter, r *http.Request) {
@@ -286,6 +295,9 @@ func (a *Auth) handlePassword(w http.ResponseWriter, r *http.Request) {
 	var err error
 	if a.users != nil {
 		sess, err = a.users.ChangePassword(r.Context(), p.OwnerID, p.UserID, body.CurrentPassword, body.NewPassword)
+		if err == nil {
+			a.log.Info("auth.password_change", "user_id", uuidString(p.UserID))
+		}
 	} else {
 		_, sess, err = a.owners.ChangePassword(r.Context(), p.OwnerID, body.CurrentPassword, body.NewPassword)
 	}
@@ -294,6 +306,7 @@ func (a *Auth) handlePassword(w http.ResponseWriter, r *http.Request) {
 		a.userError(w, r, err)
 		return
 	case errors.Is(err, identity.ErrInvalidCredential):
+		a.logWrongPassword(r)
 		platform.WriteProblem(w, r, a.log, http.StatusUnauthorized, "INVALID_CREDENTIALS", "Invalid credentials")
 		return
 	case errors.Is(err, identity.ErrInvalidPassword), errors.Is(err, identity.ErrInput):

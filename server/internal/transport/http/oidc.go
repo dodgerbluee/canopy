@@ -140,6 +140,7 @@ func (a *Auth) handleOIDCUnlink(w http.ResponseWriter, r *http.Request) {
 		a.userError(w, r, err)
 		return
 	}
+	a.log.Info("auth.oidc_disconnected", "actor_id", uuidString(p.UserID), "user_id", uuidString(p.UserID))
 	writeJSON(w, 200, map[string]bool{"disconnected": true})
 }
 func (a *Auth) handleOIDCCallback(w http.ResponseWriter, r *http.Request) {
@@ -169,6 +170,7 @@ func (a *Auth) handleOIDCCallback(w http.ResponseWriter, r *http.Request) {
 				code = name
 			}
 		}
+		a.log.Warn("auth.oidc_refused", "reason", code)
 		destination := "/login?oidc=" + code
 		if current, cookieErr := r.Cookie(a.cfg.CookieName); cookieErr == nil {
 			if _, sessionErr := a.sessions.Verify(r.Context(), current.Value); sessionErr == nil {

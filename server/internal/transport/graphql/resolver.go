@@ -122,12 +122,14 @@ func capabilityUnavailable(field string) error {
 	}
 }
 
+// internalError hides err from the client. logErrors logs it with the field.
 func internalError(ctx context.Context, err error) error {
 	var path ast.Path
 	if fc := graphql.GetFieldContext(ctx); fc != nil {
 		path = fc.Path()
 	}
 	return &gqlerror.Error{
+		Err:        err,
 		Message:    "Internal error.",
 		Path:       path,
 		Extensions: map[string]any{"code": "INTERNAL"},

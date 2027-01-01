@@ -160,15 +160,13 @@ test('setup → invite → roles → admin → what a user may not do', async ({
 
   await page.getByRole('link', { name: 'Sign-in', exact: true }).click();
   await page.getByRole('button', { name: 'Add provider' }).click();
-  const provider = page.getByRole('dialog', { name: 'Add a provider' });
-  await expect(provider.getByLabel('Callback address to register')).toHaveValue(
-    /\/api\/auth\/oidc\/callback$/,
-  );
+  const provider = page.getByRole('dialog', { name: 'Add provider' });
+  await expect(provider.getByRole('code')).toHaveText(/\/api\/auth\/oidc\/callback$/);
   await expect(provider.getByLabel('Client secret')).toHaveAttribute('type', 'password');
   await clean(page, 'admin-provider');
-  await provider.getByLabel('Issuer address').fill('http://auth.example.com');
-  await provider.getByRole('button', { name: 'Test connection' }).click();
-  await expect(provider.getByRole('alert')).toContainText('https://');
+  await provider.getByLabel('Address', { exact: true }).fill('http://auth.example.com');
+  await provider.getByRole('button', { name: 'Test', exact: true }).click();
+  await expect(provider.getByText('Enter the issuer address')).toContainText('https://');
   await clean(page, 'admin-provider-problem');
   await provider.getByRole('button', { name: 'Cancel', exact: true }).click();
   await page.getByRole('button', { name: 'Discard changes', exact: true }).click();

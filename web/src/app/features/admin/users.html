@@ -157,13 +157,36 @@
             [disabled]="busy()"
         /></label>
       }
+      @if (editing(); as u) {
+        @if (u.oidcLinked && u.id !== me()?.id) {
+          <ui-setting
+            class="sso"
+            title="Single sign-on"
+            [detail]="
+              u.hasPassword
+                ? 'They can also sign in with their password'
+                : 'Set a password first, or they can’t get in'
+            "
+          >
+            <span badge class="badge badge-good">Connected</span>
+            <button
+              type="button"
+              class="btn"
+              [disabled]="busy() || !u.hasPassword"
+              (click)="disconnectError.set(''); disconnecting.set(u)"
+            >
+              Disconnect
+            </button>
+          </ui-setting>
+        }
+      }
     </div>
     @if (accessChanged()) {
       <p class="field-hint">Changing what they can do signs them out.</p>
     }
     @if (needsConfirming()) {
       <admin-own-password
-        why="Making an instance admin or setting a new password"
+        purpose="make an instance admin or set a new password"
         [me]="me()"
         [busy]="busy()"
         [(password)]="draft.currentPassword"
@@ -204,4 +227,15 @@
   [error]="formError()"
   (confirmed)="remove()"
   (dismissed)="deleting.set(null)"
+/>
+
+<ui-confirm
+  [open]="!!disconnecting()"
+  [title]="'Disconnect single sign-on for ' + (disconnecting()?.username ?? '') + '?'"
+  description="They are signed out and sign in with their password. They can connect again with that password. To keep someone out, disable the account instead."
+  action="Disconnect"
+  [busy]="busy()"
+  [error]="disconnectError()"
+  (confirmed)="disconnect()"
+  (dismissed)="disconnecting.set(null)"
 />

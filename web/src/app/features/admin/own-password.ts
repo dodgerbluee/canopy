@@ -30,9 +30,11 @@ export function ownPasswordProblem(me: GardenUser | undefined, password: string)
           [ngModelOptions]="{ standalone: true }"
           [disabled]="busy()"
       /></label>
-      <p class="field-hint">The one you sign in with. {{ why() }} needs it.</p>
+      <p class="field-hint">Needed to {{ purpose() }}</p>
     } @else if (me(); as admin) {
-      <p class="field-hint">{{ why() }} takes a password of your own. {{ advice(admin) }}</p>
+      <p class="field-hint">
+        You need your own password to {{ purpose() }}, and you have none. {{ advice(admin) }}
+      </p>
     }
   `,
   styles: `
@@ -41,13 +43,16 @@ export function ownPasswordProblem(me: GardenUser | undefined, password: string)
       gap: var(--sp-2);
       min-width: 0;
     }
+    :host .field-hint {
+      margin: 0;
+    }
   `,
 })
 export class OwnPassword {
   readonly me = input<GardenUser>();
   readonly busy = input(false);
-  /** The change being made, to start a sentence with. */
-  readonly why = input.required<string>();
+  /** What it is for, such as "add a provider". */
+  readonly purpose = input.required<string>();
   readonly password = model.required<string>();
   protected readonly advice = askForPassword;
 }

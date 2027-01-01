@@ -75,7 +75,8 @@ func (p *testIssuer) serve(w http.ResponseWriter, r *http.Request) {
 			secret = r.Form.Get("client_secret")
 		}
 		if id != "canopy-client" || secret != "private-client-secret" {
-			http.Error(w, "invalid client", 401)
+			w.WriteHeader(401)
+			_, _ = w.Write([]byte(`{"error":"invalid_client"}`))
 			return
 		}
 		p.mu.Lock()
@@ -85,7 +86,8 @@ func (p *testIssuer) serve(w http.ResponseWriter, r *http.Request) {
 		p.mu.Unlock()
 		sum := sha256.Sum256([]byte(r.Form.Get("code_verifier")))
 		if !ok || flow.challenge != base64.RawURLEncoding.EncodeToString(sum[:]) {
-			http.Error(w, "invalid PKCE", 400)
+			w.WriteHeader(400)
+			_, _ = w.Write([]byte(`{"error":"invalid_grant"}`))
 			return
 		}
 		claims := map[string]any{"iss": p.issuer(), "aud": "canopy-client", "sub": subject, "nonce": flow.nonce, "exp": time.Now().Add(time.Hour).Unix(), "iat": time.Now().Unix(), "name": "SSO gardener", "email": "gardener@example.com", "email_verified": true}
@@ -310,8 +312,8 @@ func TestOIDCSecretEncryptedAndNeverReturned(t *testing.T) {
 	if !cfg.HasSecret || strings.Contains(string(data), "private-client-secret") {
 		t.Fatal("bad public connection")
 	}
-	if problem, err := s.Test(ctx, owner, nil); err != nil || problem != "" {
-		t.Fatal(err)
+	if check, err := s.Test(ctx, owner, nil); err != nil || check.Works == nil || !*check.Works {
+		t.Fatalf("%+v %v", check, err)
 	}
 }
 
@@ -353,7 +355,7 @@ func TestOIDCTestNamesTheProblemWithoutSaving(t *testing.T) {
 	secure := httptest.NewTLSServer(nil)
 	defer secure.Close()
 	for issuer, want := range map[string]string{
-		p.issuer():                          "",
+		p.issuer():                          "The address works. Enter the client ID and secret to check those too.",
 		strings.TrimSuffix(p.issuer(), "/"): "another issuer address",
 		p.srv.URL + "/nowhere":              "(404)",
 		closed.URL:                          "refused",
@@ -361,9 +363,9 @@ func TestOIDCTestNamesTheProblemWithoutSaving(t *testing.T) {
 		secure.URL:                          "certificate",
 		"http://auth.example.com":           "starting with https://",
 	} {
-		problem, err := o.Test(ctx, owner, &OIDCInput{Issuer: issuer, ClientID: "canopy"})
-		if err != nil || (want == "") != (problem == "") || !strings.Contains(problem, want) || strings.Contains(problem, "private page") {
-			t.Errorf("%s: %q %v, want %q", issuer, problem, err, want)
+		check, err := o.Test(ctx, owner, &OIDCInput{Issuer: issuer, ClientID: "canopy"})
+		if err != nil || (check.Works == nil) != (issuer == p.issuer()) || check.Works != nil && *check.Works || !strings.Contains(check.Reason, want) || strings.Contains(check.Reason, "private page") {
+			t.Errorf("%s: %+v %v, want %q", issuer, check, err, want)
 		}
 	}
 	if cfg, err := o.Settings(ctx, owner); err != nil || cfg.Revision != 0 {

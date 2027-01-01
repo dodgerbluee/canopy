@@ -26,6 +26,7 @@ import { UiAvatar } from '../../ui/avatar';
 import { UiConfirm } from '../../ui/confirm';
 import { UiEntryDialog } from '../../ui/entry-dialog';
 import { UiIcon } from '../../ui/icon';
+import { UiSetting } from '../../ui/setting';
 import { UiToasts } from '../../ui/toast';
 import { UiReveal } from '../../ui/reveal';
 
@@ -54,12 +55,17 @@ const BLANK: UserDraft = {
     UiConfirm,
     UiEntryDialog,
     UiIcon,
+    UiSetting,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './users.html',
   styles: `
     .tag {
       flex: none;
+    }
+    .sso {
+      border-top: 1px solid var(--border-decorative);
+      border-bottom: 0;
     }
     .remove {
       margin-right: auto;
@@ -84,6 +90,9 @@ export class AdminUsers {
   readonly open = signal(false);
   readonly editing = signal<GardenUser | null>(null);
   readonly deleting = signal<GardenUser | null>(null);
+  /** Asked over the form, which keeps what was typed. */
+  readonly disconnecting = signal<GardenUser | null>(null);
+  readonly disconnectError = signal('');
   draft: UserDraft = { ...BLANK };
 
   constructor() {
@@ -187,6 +196,23 @@ export class AdminUsers {
       }
     }
     await this.load();
+  }
+  async disconnect(): Promise<void> {
+    const user = this.disconnecting();
+    if (!user || this.busy()) return;
+    this.busy.set(true);
+    this.disconnectError.set('');
+    try {
+      await this.api.request('users/' + user.id + '/oidc', 'DELETE');
+      this.disconnecting.set(null);
+      this.editing.set({ ...user, oidcLinked: false });
+      this.toasts.ok(`Single sign-on was disconnected for ${user.username}.`);
+      await this.load();
+    } catch (e) {
+      this.disconnectError.set((e as Error).message);
+    } finally {
+      this.busy.set(false);
+    }
   }
   askDelete(user: GardenUser): void {
     this.entry()?.markPristine();

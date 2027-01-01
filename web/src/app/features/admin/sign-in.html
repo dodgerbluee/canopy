@@ -283,9 +283,13 @@
         >
           Test
         </button>
-        <span role="status" [class.bad]="tested()?.works === false">{{
-          testing() ? 'Testing…' : (tested()?.text ?? 'Tries these settings without saving')
-        }}</span>
+        <span role="status" [class.bad]="tested()?.works === false">
+          @if (tested()?.works && !testing()) {
+            <span class="badge badge-good">{{ tested()?.text }}</span>
+          } @else {
+            {{ testing() ? 'Testing…' : (tested()?.text ?? 'Tries these settings without saving') }}
+          }
+        </span>
       </div>
       <button type="button" class="btn" [disabled]="busy()" (click)="entry.requestClose()">
         Cancel

@@ -34,7 +34,7 @@ test('login → shell; refresh, deep link and back all hold; logout ends it', as
   await page.goto('/settings');
   await expect(page.getByRole('heading', { level: 1, name: 'Settings' })).toBeVisible();
   // T08 round-trip: generated TS document → real gqlgen server over HTTP
-  await expect(page.getByText('My garden')).toBeVisible();
+  await expect(page.getByLabel('Garden name')).toHaveValue('My garden');
 
   // back returns to overview without re-login
   await page.goBack();

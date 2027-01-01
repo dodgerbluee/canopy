@@ -880,3 +880,24 @@ func TestBackupRestoresUsersAndDisablesSSOUntilReviewed(t *testing.T) {
 		t.Fatal("SSO identity relationship lost", err)
 	}
 }
+
+// An archive has no value for what later migrations added. Those columns start
+// with their default, as they did in the databases that were upgraded.
+func TestRestoresABackupFromBeforeAColumnWasAdded(t *testing.T) {
+	e := newEnv(t)
+	if _, err := e.pool.Exec(e.ctx, "ALTER TABLE auth_users DROP COLUMN browser_epoch"); err != nil {
+		t.Fatal(err)
+	}
+	sum, err := e.svc.Backup(e.ctx, BackupOptions{Dest: t.TempDir()})
+	if err != nil {
+		t.Fatal(err)
+	}
+	b := blankEnv(t)
+	if _, err := b.svc.Restore(b.ctx, RestoreOptions{Archive: sum.Archive, Ledger: sum.Ledger}); err != nil {
+		t.Fatal(err)
+	}
+	var people, epoch int
+	if err := b.pool.QueryRow(b.ctx, "SELECT count(*),coalesce(max(browser_epoch),-1) FROM auth_users").Scan(&people, &epoch); err != nil || people == 0 || epoch != 0 {
+		t.Fatal(people, epoch, err)
+	}
+}

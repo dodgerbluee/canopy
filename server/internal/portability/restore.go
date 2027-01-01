@@ -319,9 +319,17 @@ func insertJSONL(ctx context.Context, tx pgx.Tx, table string, blob []byte) (int
 	if err != nil {
 		return 0, err
 	}
+	// An archive from before a migration has no value for the columns it added.
+	// Left out here, the required ones get their default, as in an upgrade.
+	var columns string
+	if err := tx.QueryRow(ctx, `SELECT string_agg(quote_ident(attname), ',' ORDER BY attnum) FROM pg_attribute
+		 WHERE attrelid=$1::text::regclass AND attnum>0 AND NOT attisdropped AND NOT (attnotnull AND atthasdef
+		 AND NOT EXISTS (SELECT 1 FROM jsonb_array_elements($2::jsonb) AS r WHERE r ? attname::text))`, table, blobJSON).Scan(&columns); err != nil {
+		return 0, err
+	}
 	tag, err := tx.Exec(ctx,
-		`INSERT INTO `+table+` SELECT (jsonb_populate_record(NULL::"`+table+`", r)).*
-		 FROM jsonb_array_elements($1::jsonb) AS r`, blobJSON)
+		`INSERT INTO `+table+` (`+columns+`) SELECT `+columns+`
+		 FROM jsonb_array_elements($1::jsonb) AS archived(archived_row), jsonb_populate_record(NULL::"`+table+`", archived_row)`, blobJSON)
 	if err != nil {
 		return 0, err
 	}

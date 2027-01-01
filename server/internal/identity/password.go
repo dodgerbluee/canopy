@@ -11,6 +11,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"runtime"
 	"strconv"
 	"strings"
 	"sync/atomic"
@@ -71,7 +72,12 @@ func deriveKey(ctx context.Context, password string, salt []byte, p Argon2Params
 	if err := takeTurn(ctx); err != nil {
 		return nil, err
 	}
-	defer func() { <-hashing }()
+	defer func() {
+		// Go would let the next hash start before it frees this one's 64 MiB, and
+		// a burst of sign-ins would need far more memory than three hashes.
+		runtime.GC()
+		<-hashing
+	}()
 	return argon2.IDKey([]byte(password), salt, p.Iterations, p.Memory, p.Parallelism, size), nil
 }
 

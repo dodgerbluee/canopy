@@ -3,6 +3,8 @@ package identity
 import (
 	"context"
 	"errors"
+	"runtime"
+	"runtime/debug"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -212,5 +214,20 @@ func TestDecoyCostsTheSameAndMatchesNothing(t *testing.T) {
 	}
 	if h.Decoy() == h.Decoy() {
 		t.Fatal("the decoy is predictable")
+	}
+}
+
+// Go frees memory in its own time; a burst of sign-ins can't wait for that.
+func TestAHashGivesItsMemoryBackBeforeTheNext(t *testing.T) {
+	defer debug.SetGCPercent(debug.SetGCPercent(-1))
+	var before, after runtime.MemStats
+	runtime.GC()
+	runtime.ReadMemStats(&before)
+	if _, err := NewPasswordHasher(ProductionParams).Hash(context.Background(), "made-up-password"); err != nil {
+		t.Fatal(err)
+	}
+	runtime.ReadMemStats(&after)
+	if after.HeapAlloc > before.HeapAlloc+32<<20 {
+		t.Fatalf("%d MiB still held after one hash", (after.HeapAlloc-before.HeapAlloc)>>20)
 	}
 }

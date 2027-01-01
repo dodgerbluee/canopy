@@ -24,6 +24,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	dbgen "canopy/server/db/generated"
+	"canopy/server/internal/aiconnection"
 	"canopy/server/internal/media/processor"
 	platformmedia "canopy/server/internal/platform/media"
 )
@@ -580,9 +581,25 @@ func TestWorkerIdentificationKeepsNamesAsCandidates(t *testing.T) {
 	ctx, pool := scratch(t)
 	w := seedWorld(t, ctx, pool)
 	st := &fakeStore{objs: map[string][]byte{"ws/p1.jpg": []byte("jpegbytes")}}
-	pn := &PlantNet{BaseURL: srv.URL, APIKey: "k", HTTP: srv.Client(), Q: dbgen.New(pool), Store: st, SB: &fakeSB{}}
-	provider := &Router{Ports: []Port{NoProvider{}, pn}}
+	manager, err := aiconnection.New(pool, filepath.Join(t.TempDir(), "key"), nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	key := "" // an admin adds it while the app runs
+	provider := WithConnections(manager, &Router{Ports: []Port{NoProvider{}}}, pool, st, &fakeSB{}, "eng", 1)
+	provider.PlantNetURL = srv.URL
+	provider.PlantNetKey = func(context.Context, pgtype.UUID) (string, error) { return key, nil }
 	s := newSvc(pool, defaultLimits(), provider)
+	available := func() bool {
+		return provider.Capabilities(aiconnection.WithWorkspace(ctx, w.WorkspaceID))[CapPlantIdentifier].Available
+	}
+	if available() {
+		t.Fatal("identification is offered without a key")
+	}
+	key = "k"
+	if !available() {
+		t.Fatal("identification is not offered with a key")
+	}
 
 	photo := seedAdapterAsset(t, ctx, pool, w.WorkspaceID, "PHOTO", "READY", "image/jpeg", "ws/p1.jpg")
 	seedPlantPhoto(t, ctx, pool, w, photo)

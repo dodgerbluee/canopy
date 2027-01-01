@@ -20,6 +20,11 @@ func TestMemberCredentialFieldsCannotUseAliasesOrFragments(t *testing.T) {
 		`query { exportJob(id: "00000000-0000-0000-0000-000000000000") { state } }`,
 		`query { mine: exportJob(id: "00000000-0000-0000-0000-000000000000") { id } }`,
 		`mutation { restoreSoilChannel(channel: "soilmoisture1") { problems { message } } }`,
+		`query { integrations { email { host } } }`,
+		`mutation { testEmailIntegration(input: {on: true, host: "x", port: 25, username: "", from: "a@example.com", to: "b@example.com", expectedRevision: 0}) { problems { message } } }`,
+		`mutation { savePlantNetIntegration(input: {on: true, apiKey: "x", expectedRevision: 0}) { problems { message } } }`,
+		`mutation { removeIntegration(kind: EMAIL, expectedRevision: 1) { problems { message } } }`,
+		`query { __typename sensorSources { __typename } }`,
 		`mutation { updateWorkspace(input: {expectedRevision: 1, displayName: "Mine"}) { problems { message } } }`,
 	} {
 		data, _ := json.Marshal(map[string]string{"query": query})

@@ -25,6 +25,12 @@ import (
 	"canopy/server/internal/email"
 )
 
+func outbox(host string, port int) func(context.Context, pgtype.UUID) (email.Sender, string, error) {
+	return func(context.Context, pgtype.UUID) (email.Sender, string, error) {
+		return &email.SMTPSender{Host: host, Port: port, From: "canopy@canopy.invalid", Timeout: 5 * time.Second}, "owner@canopy.invalid", nil
+	}
+}
+
 // ---- fake SMTP ------------------------------------------------------------
 
 type capturedMsg struct{ data string }
@@ -269,8 +275,15 @@ func TestEmailDeliveryFakeSMTP(t *testing.T) {
 	d := emailRows(t, pool)[0]
 
 	host, port, got := fakeSMTP(t, false)
-	s.Email = &email.SMTPSender{Host: host, Port: port, From: "canopy@canopy.invalid", Timeout: 5 * time.Second}
-	s.EmailTo = "owner@canopy.invalid"
+	s.Outbox = outbox(host, port)
+
+	// Email that was off for days does not send a backlog when it is turned on.
+	if err := s.RunEmailDelivery(ctx, d.ScheduledAt.Time.Add(25*time.Hour)); err != nil {
+		t.Fatal(err)
+	}
+	if len(*got) != 0 {
+		t.Fatal("an old digest was sent")
+	}
 
 	// Gate closed before the digest time: nothing goes out.
 	if err := s.RunEmailDelivery(ctx, d.ScheduledAt.Time.Add(-time.Minute)); err != nil {
@@ -354,8 +367,7 @@ func TestEmailFailureVisibleBoundedNeverBlocksCare(t *testing.T) {
 	d := emailRows(t, pool)[0]
 
 	host, port, got := fakeSMTP(t, true) // relay denial
-	s.Email = &email.SMTPSender{Host: host, Port: port, From: "canopy@canopy.invalid", Timeout: 5 * time.Second}
-	s.EmailTo = "owner@canopy.invalid"
+	s.Outbox = outbox(host, port)
 
 	now := d.ScheduledAt.Time.Add(time.Hour)
 	for i := 0; i < 6; i++ {

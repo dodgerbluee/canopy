@@ -67,16 +67,15 @@ type RouterConfig struct {
 	// vision endpoint ("" = send nothing, keep provider defaults). Valid
 	// values are validated at config load; the adapter never invents one.
 	VisionReasoningEffort string
-	PlantNetBaseURL       string
-	PlantNetAPIKey        string
 	OCRLangs              string
 	OCRMaxPages           int
 }
 
 // BuildRouter assembles the deployment's capability ports in merge
 // order: honest no-provider base, then the configured text adapter,
-// PlantNet (only when a key is pinned), and the local receipt OCR port
-// (always present: tesseract/poppler live in the pinned media image).
+// and the local receipt OCR port (always present: tesseract/poppler live
+// in the pinned media image). PlantNet is not here: an admin can turn it on
+// or off while the app runs, so ConnectionRouter asks for it each time.
 // When a vision model is configured, image receipts are served by
 // ReceiptVision (which keeps OCR as the PDF path) and that composite is
 // the single receipt port appended last, so it wins the merge; without
@@ -122,12 +121,6 @@ func BuildRouter(pool *pgxpool.Pool, store platformmedia.Store, sb processor.San
 		// the OCR port stays behind it as the PDF path. This composite
 		// replaces ocr as the receipt port appended below.
 		receipt = &ReceiptVision{Vision: v, OCR: ocr}
-	}
-	if cfg.PlantNetAPIKey != "" {
-		ports = append(ports, &PlantNet{
-			BaseURL: cfg.PlantNetBaseURL, APIKey: cfg.PlantNetAPIKey,
-			Q: q, Store: store, SB: sb,
-		})
 	}
 	ports = append(ports, receipt)
 	return &Router{Ports: ports}, nil

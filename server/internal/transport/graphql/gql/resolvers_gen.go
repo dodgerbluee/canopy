@@ -214,6 +214,31 @@ func (r *mutationResolver) TestAIConnection(ctx context.Context, input TestAICon
 	panic("not implemented")
 }
 
+// SaveEmailIntegration is the resolver for the saveEmailIntegration field.
+func (r *mutationResolver) SaveEmailIntegration(ctx context.Context, input EmailIntegrationInput, clientMutationID *string) (*IntegrationsPayload, error) {
+	panic("not implemented")
+}
+
+// TestEmailIntegration is the resolver for the testEmailIntegration field.
+func (r *mutationResolver) TestEmailIntegration(ctx context.Context, input EmailIntegrationInput) (*IntegrationTestPayload, error) {
+	panic("not implemented")
+}
+
+// SavePlantNetIntegration is the resolver for the savePlantNetIntegration field.
+func (r *mutationResolver) SavePlantNetIntegration(ctx context.Context, input PlantNetIntegrationInput, clientMutationID *string) (*IntegrationsPayload, error) {
+	panic("not implemented")
+}
+
+// TestPlantNetIntegration is the resolver for the testPlantNetIntegration field.
+func (r *mutationResolver) TestPlantNetIntegration(ctx context.Context, input PlantNetIntegrationInput) (*IntegrationTestPayload, error) {
+	panic("not implemented")
+}
+
+// RemoveIntegration is the resolver for the removeIntegration field.
+func (r *mutationResolver) RemoveIntegration(ctx context.Context, kind IntegrationKind, expectedRevision int, clientMutationID *string) (*IntegrationsPayload, error) {
+	panic("not implemented")
+}
+
 // RequestAnalysis is the resolver for the requestAnalysis field.
 func (r *mutationResolver) RequestAnalysis(ctx context.Context, input RequestAnalysisInput, clientMutationID *string) (*RequestAnalysisPayload, error) {
 	panic("not implemented")
@@ -551,6 +576,11 @@ func (r *queryResolver) AgentSettings(ctx context.Context) (*AgentSettings, erro
 
 // AiConnections is the resolver for the aiConnections field.
 func (r *queryResolver) AiConnections(ctx context.Context) (*AIConnectionSettings, error) {
+	panic("not implemented")
+}
+
+// Integrations is the resolver for the integrations field.
+func (r *queryResolver) Integrations(ctx context.Context) (*Integrations, error) {
 	panic("not implemented")
 }
 

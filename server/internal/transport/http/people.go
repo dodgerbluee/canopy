@@ -63,6 +63,7 @@ func (a *Auth) handleMeUpdate(w http.ResponseWriter, r *http.Request) {
 		a.userError(w, r, err)
 		return
 	}
+	a.log.Info("auth.profile_changed", "user_id", u.ID)
 	writeJSON(w, 200, u)
 }
 
@@ -108,6 +109,7 @@ func (a *Auth) handleAvatarSave(w http.ResponseWriter, r *http.Request) {
 		a.userError(w, r, err)
 		return
 	}
+	a.log.Info("auth.avatar_changed", "user_id", u.ID, "removed", picture == nil)
 	writeJSON(w, 200, u)
 }
 func (a *Auth) handleAvatar(w http.ResponseWriter, r *http.Request) {
@@ -209,6 +211,7 @@ func (a *Auth) handleInviteRevoke(w http.ResponseWriter, r *http.Request) {
 		a.userError(w, r, err)
 		return
 	}
+	a.log.Info("auth.invite_cancelled", "actor_id", uuidString(p.UserID), "invite_id", uuidString(id))
 	writeJSON(w, 200, map[string]bool{"removed": true})
 }
 

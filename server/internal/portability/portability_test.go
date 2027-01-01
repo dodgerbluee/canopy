@@ -324,6 +324,9 @@ func TestExportBuildAndCleanup(t *testing.T) {
 	asset, data := e.mustReadyAsset(t, dbgen.AssetPurposePHOTO)
 	e.mustPhotoLink(t, plant, asset.ID)
 
+	if _, err := e.pool.Exec(e.ctx, `INSERT INTO integrations(workspace_id,kind,enabled,settings,secret_ciphertext) VALUES($1,'EMAIL',true,'{"host":"mail.example.com"}','sealed')`, e.ws); err != nil {
+		t.Fatal(err)
+	}
 	job, err := e.svc.RequestExport(e.ctx, e.ws)
 	if err != nil {
 		t.Fatalf("requestExport: %v", err)
@@ -366,6 +369,9 @@ func TestExportBuildAndCleanup(t *testing.T) {
 	entries := readTar(t, archivePath)
 	if !bytes.Contains(entries["data/ai_connections.jsonl"], []byte("Portable AI")) || bytes.Contains(entries["data/ai_connections.jsonl"], []byte("credential_ciphertext")) {
 		t.Fatal("AI metadata export incorrect")
+	}
+	if body := entries["data/integrations.jsonl"]; !bytes.Contains(body, []byte("mail.example.com")) || bytes.Contains(body, []byte("secret_ciphertext")) {
+		t.Fatalf("integrations export incorrect: %s", body)
 	}
 	for name, body := range entries {
 		if bytes.Contains(body, []byte(secret)) {
@@ -872,5 +878,26 @@ func TestBackupRestoresUsersAndDisablesSSOUntilReviewed(t *testing.T) {
 	var linked pgtype.UUID
 	if err = b.pool.QueryRow(b.ctx, "SELECT user_id FROM oidc_identities WHERE subject='helper-subject'").Scan(&linked); err != nil || linked != member {
 		t.Fatal("SSO identity relationship lost", err)
+	}
+}
+
+// An archive has no value for what later migrations added. Those columns start
+// with their default, as they did in the databases that were upgraded.
+func TestRestoresABackupFromBeforeAColumnWasAdded(t *testing.T) {
+	e := newEnv(t)
+	if _, err := e.pool.Exec(e.ctx, "ALTER TABLE auth_users DROP COLUMN browser_epoch"); err != nil {
+		t.Fatal(err)
+	}
+	sum, err := e.svc.Backup(e.ctx, BackupOptions{Dest: t.TempDir()})
+	if err != nil {
+		t.Fatal(err)
+	}
+	b := blankEnv(t)
+	if _, err := b.svc.Restore(b.ctx, RestoreOptions{Archive: sum.Archive, Ledger: sum.Ledger}); err != nil {
+		t.Fatal(err)
+	}
+	var people, epoch int
+	if err := b.pool.QueryRow(b.ctx, "SELECT count(*),coalesce(max(browser_epoch),-1) FROM auth_users").Scan(&people, &epoch); err != nil || people == 0 || epoch != 0 {
+		t.Fatal(people, epoch, err)
 	}
 }

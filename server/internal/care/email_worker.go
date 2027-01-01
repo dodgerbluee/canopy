@@ -29,6 +29,9 @@ const emailMaxAttempts int32 = 5
 // continues where this one left off (ordered by the delivery gate).
 const emailSweepBatch int32 = 20
 
+// emailMaxAge drops yesterday's digest: today's lists what is still due.
+const emailMaxAge = 24 * time.Hour
+
 type EmailDeliveryArgs struct{}
 
 func (EmailDeliveryArgs) Kind() string { return "email.deliver" }
@@ -62,12 +65,13 @@ func EmailDeliveryPeriodicJob() *river.PeriodicJob {
 // failures are recorded per intent and skipped; only database failures
 // fail the job (River retries those).
 func (s *Service) RunEmailDelivery(ctx context.Context, now time.Time) error {
-	if s.Email == nil {
-		return nil // deployment opted out: intents stay pending and visible
+	if s.Outbox == nil {
+		return nil // no email here: intents stay pending and visible
 	}
 	q := s.q()
 	rows, err := q.ListPendingEmailNotifications(ctx, dbgen.ListPendingEmailNotificationsParams{
 		NowGate:     pgtype.Timestamptz{Time: now, Valid: true},
+		Oldest:      pgtype.Timestamptz{Time: now.Add(-emailMaxAge), Valid: true},
 		MaxAttempts: emailMaxAttempts,
 		LimitCount:  emailSweepBatch,
 	})
@@ -75,12 +79,19 @@ func (s *Service) RunEmailDelivery(ctx context.Context, now time.Time) error {
 		return err
 	}
 	for _, r := range rows {
+		sender, to, err := s.Outbox(ctx, r.WorkspaceID)
+		if err != nil {
+			return err
+		}
+		if sender == nil {
+			continue // turned off: the intent stays pending
+		}
 		mid := r.MessageID.String
 		if mid == "" {
 			mid = digestMessageID(r.DedupKey) // stable identity even if the row predates it
 		}
-		sendErr := s.Email.Send(ctx, email.Message{
-			To: s.EmailTo, Subject: r.Title, Text: r.Body, MessageID: mid,
+		sendErr := sender.Send(ctx, email.Message{
+			To: to, Subject: r.Title, Text: r.Body, MessageID: mid,
 		})
 		if sendErr == nil {
 			if err := q.InsertDeliveryAttempt(ctx, dbgen.InsertDeliveryAttemptParams{

@@ -133,6 +133,12 @@ func (s *Users) Setup(ctx context.Context, in SetupInput) (User, dbgen.Workspace
 	if !regexp.MustCompile(`^[A-Z]{3}$`).MatchString(in.Currency) {
 		return User{}, dbgen.Workspace{}, ErrInput
 	}
+	// Hashing is expensive, so refuse first. The transaction checks again.
+	if open, err := s.SetupAvailable(ctx); err != nil {
+		return User{}, dbgen.Workspace{}, err
+	} else if !open {
+		return User{}, dbgen.Workspace{}, ErrOwnerExists
+	}
 	hash, err := s.password(ctx, in.Password)
 	if err != nil {
 		return User{}, dbgen.Workspace{}, err
@@ -189,23 +195,18 @@ func (s *Users) ForSession(ctx context.Context, sess dbgen.Session) (User, error
 	return s.ByID(ctx, sess.OwnerID, id)
 }
 func (s *Users) Login(ctx context.Context, username, password string) (User, IssuedSession, error) {
-	var id, owner pgtype.UUID
-	var hash string
-	// Password-only clients retain the original owner's login, even if renamed.
-	err := s.Pool.QueryRow(ctx, `SELECT u.id,u.owner_id,CASE WHEN u.is_primary THEN o.password_hash ELSE u.password_hash END
- FROM auth_users u JOIN owner o ON o.id=u.owner_id WHERE NOT u.disabled AND
- (($1='' AND u.is_primary) OR u.username=$1) ORDER BY o.created_at LIMIT 1`, strings.ToLower(strings.TrimSpace(username))).Scan(&id, &owner, &hash)
-	if errors.Is(err, pgx.ErrNoRows) || (err == nil && hash == "") {
+	a, err := s.account(ctx, username)
+	if errors.Is(err, pgx.ErrNoRows) || (err == nil && a.hash == "") {
 		// Take as long as a wrong password does, so timing names no accounts.
 		return User{}, IssuedSession{}, VerifyPassword(ctx, s.Hasher.Decoy(), password)
 	}
 	if err != nil {
 		return User{}, IssuedSession{}, err
 	}
-	if err := VerifyPassword(ctx, hash, password); err != nil {
+	if err := VerifyPassword(ctx, a.hash, password); err != nil {
 		return User{}, IssuedSession{}, err
 	}
-	return s.SignIn(ctx, owner, id)
+	return s.SignIn(ctx, a.owner, a.id)
 }
 
 // SignIn opens a session and remembers when, for the people list.
@@ -389,18 +390,22 @@ func stillConfirmed(ctx context.Context, tx pgx.Tx, owner, actor pgtype.UUID, pr
 }
 
 // endConnecting drops connections to single sign-on that were started but not
-// finished. Ending someone's sessions does the same, since finishing needs the
+// finished, and known browsers. Ending someone's sessions does the same, since finishing needs the
 // session that started it; this is for people who change their own role.
 func endConnecting(ctx context.Context, tx pgx.Tx, person pgtype.UUID) error {
 	if _, err := tx.Exec(ctx, "DELETE FROM oidc_attempts WHERE user_id=$1", person); err != nil {
 		return err
 	}
-	_, err := tx.Exec(ctx, "DELETE FROM oidc_pending_links WHERE user_id=$1", person)
-	return err
+	if _, err := tx.Exec(ctx, "DELETE FROM oidc_pending_links WHERE user_id=$1", person); err != nil {
+		return err
+	}
+	return forgetBrowsers(ctx, tx, person)
 }
 func endSessions(ctx context.Context, tx pgx.Tx, owner, person pgtype.UUID) error {
-	_, err := tx.Exec(ctx, "UPDATE sessions SET revoked_at=now() WHERE owner_id=$1 AND coalesce(user_id,owner_id)=$2 AND revoked_at IS NULL", owner, person)
-	return err
+	if _, err := tx.Exec(ctx, "UPDATE sessions SET revoked_at=now() WHERE owner_id=$1 AND coalesce(user_id,owner_id)=$2 AND revoked_at IS NULL", owner, person); err != nil {
+		return err
+	}
+	return forgetBrowsers(ctx, tx, person)
 }
 
 // prove returns the stored hash that a signed-in person's current password

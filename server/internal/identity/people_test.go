@@ -169,6 +169,48 @@ func TestInviteEndsWhenExpiredRevokedOrInviterLosesAccess(t *testing.T) {
 	}
 }
 
+// Accepting looks at the maker again, and a handover leaves no invite behind.
+func TestInviteNeedsAMakerWhoMayStillGiveIt(t *testing.T) {
+	s, first := accountFixture(t)
+	ctx := context.Background()
+	owner := parseTestID(first.ID)
+	_, keeper := addUser(t, s, first, "keeper", "ADMIN", false)
+	late := UserInput{Username: "late", Password: "late-passphrase"}
+	for name, change := range map[string]string{"demoted": "role='MEMBER'", "disabled": "disabled=true"} {
+		_, token, err := s.CreateInvite(ctx, owner, keeper, "ADMIN")
+		if err != nil {
+			t.Fatal(err)
+		}
+		if _, err = s.Pool.Exec(ctx, "UPDATE auth_users SET "+change+" WHERE id=$1", keeper); err != nil {
+			t.Fatal(err)
+		}
+		if _, err = s.InviteOffer(ctx, token); !errors.Is(err, ErrInvite) {
+			t.Fatalf("%s maker's invite opens: %v", name, err)
+		}
+		if _, _, err = s.AcceptInvite(ctx, token, late); !errors.Is(err, ErrInvite) {
+			t.Fatalf("%s maker's invite works: %v", name, err)
+		}
+		if _, err = s.Pool.Exec(ctx, "UPDATE auth_users SET role='ADMIN',disabled=false WHERE id=$1", keeper); err != nil {
+			t.Fatal(err)
+		}
+	}
+	_, token, err := s.CreateInvite(ctx, owner, owner, "ADMIN")
+	if err != nil {
+		t.Fatal(err)
+	}
+	link, err := s.PrepareHandover(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	// The first account keeps its id, so its old invites would work again.
+	if _, _, err = s.RegisterExisting(ctx, link, SetupInput{Username: "new-owner", Password: "new-owner-password"}); err != nil {
+		t.Fatal(err)
+	}
+	if _, _, err = s.AcceptInvite(ctx, token, late); !errors.Is(err, ErrInvite) {
+		t.Fatalf("an invite outlived the handover: %v", err)
+	}
+}
+
 func TestUpdateSelfNeedsPasswordForUsername(t *testing.T) {
 	s, first := accountFixture(t)
 	ctx := context.Background()

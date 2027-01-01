@@ -193,9 +193,30 @@
         ></label
       >
       @if (restricted) {
-        <button class="btn" type="button" (click)="search.set(''); picker.set(true)">
-          Choose plants · {{ draft.plantIds.length }} selected
-        </button>
+        <label for="agent-plant-search"
+          >Find a plant<input
+            id="agent-plant-search"
+            name="search"
+            class="input"
+            type="search"
+            [value]="search()"
+            (input)="search.set($any($event.target).value)"
+            (keydown.enter)="$event.preventDefault()"
+        /></label>
+        <div class="plant-choices" role="group" aria-label="Plants this agent may see">
+          @for (p of filteredPlants(); track p.id) {
+            <label class="check"
+              ><input
+                type="checkbox"
+                [checked]="draft.plantIds.includes(p.id)"
+                (change)="choosePlant(p.id)"
+              /><span>{{ p.name }}</span></label
+            >
+          } @empty {
+            <p class="caption">No plants match.</p>
+          }
+        </div>
+        <p class="field-hint" role="status">{{ draft.plantIds.length }} selected</p>
       }
     </fieldset>
     @if (formError()) {
@@ -210,35 +231,6 @@
     </div>
   </form>
 </ui-entry-dialog>
-<ui-entry-dialog
-  [open]="picker()"
-  title="Choose plants for this agent"
-  description="Only these plants and their related records will be available."
-  [dirty]="false"
-  (dismissed)="picker.set(false)"
-  ><div class="form">
-    <label for="agent-plant-search"
-      >Find a plant<input
-        id="agent-plant-search"
-        class="input"
-        [value]="search()"
-        (input)="search.set($any($event.target).value)"
-    /></label>
-    @for (p of filteredPlants(); track p.id) {
-      <button
-        type="button"
-        class="btn plant-choice"
-        [attr.aria-pressed]="draft.plantIds.includes(p.id)"
-        (click)="choosePlant(p.id)"
-      >
-        {{ p.name }}<span>{{ draft.plantIds.includes(p.id) ? 'Selected' : 'Select' }}</span>
-      </button>
-    }
-    <div class="form-actions">
-      <button class="btn btn-primary" (click)="picker.set(false)">Done</button>
-    </div>
-  </div></ui-entry-dialog
->
 <ui-entry-dialog
   [open]="reveal()"
   title="Save your agent token"

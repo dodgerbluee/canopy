@@ -9,6 +9,7 @@ services:
       CANOPY_PUBLIC_URL: ${CANOPY_PUBLIC_URL:-http://localhost:7080}
       CANOPY_INITIAL_PASSWORD: ${CANOPY_INITIAL_PASSWORD:-}
       CANOPY_TRUSTED_PROXY: ${CANOPY_TRUSTED_PROXY:-}
+      CANOPY_UPGRADE_WITHOUT_COPY: ${CANOPY_UPGRADE_WITHOUT_COPY:-}
     volumes:
       - canopy-data:/var/lib/canopy
     depends_on:

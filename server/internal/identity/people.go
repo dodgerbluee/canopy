@@ -21,8 +21,9 @@ import (
 const InviteLifetime = 7 * 24 * time.Hour
 
 const (
-	MaxAvatarBytes  = 1 << 20
-	maxAvatarPixels = 1024
+	MaxAvatarBytes = 1 << 20
+	// What the page sends after cropping. A small file can unpack to far more.
+	maxAvatarPixels = 512
 )
 
 // Member is what everyone in a garden may know about each other.
@@ -329,12 +330,16 @@ func (s *Users) RevokeInvite(ctx context.Context, owner, id pgtype.UUID) error {
 	return err
 }
 
+// makerMayInvite holds while whoever made an invite may still give its role.
+// Losing that deletes their invites too; this is for a way that forgets to.
+const makerMayInvite = " AND EXISTS(SELECT 1 FROM auth_users u WHERE u.id=garden_invites.created_by AND u.role='ADMIN' AND NOT u.disabled)"
+
 // invite resolves a link that still works.
 func (s *Users) invite(ctx context.Context, token string) (id, owner pgtype.UUID, err error) {
 	if len(token) < 32 || len(token) > 128 {
 		return id, owner, ErrInvite
 	}
-	err = s.Pool.QueryRow(ctx, "SELECT id,owner_id FROM garden_invites WHERE token_hash=$1 AND used_at IS NULL AND expires_at>now()", HashToken(token)).Scan(&id, &owner)
+	err = s.Pool.QueryRow(ctx, "SELECT id,owner_id FROM garden_invites WHERE token_hash=$1 AND used_at IS NULL AND expires_at>now()"+makerMayInvite, HashToken(token)).Scan(&id, &owner)
 	if errors.Is(err, pgx.ErrNoRows) {
 		err = ErrInvite
 	}
@@ -354,7 +359,7 @@ func (s *Users) InviteOffer(ctx context.Context, token string) (InviteOffer, err
 // claimInvite uses an invite up. One statement claims and checks, so a link
 // opened twice at once still lets in only one person.
 func claimInvite(ctx context.Context, tx pgx.Tx, id pgtype.UUID) (role string, err error) {
-	err = tx.QueryRow(ctx, "UPDATE garden_invites SET used_at=now() WHERE id=$1 AND used_at IS NULL AND expires_at>now() RETURNING role", id).Scan(&role)
+	err = tx.QueryRow(ctx, "UPDATE garden_invites SET used_at=now() WHERE id=$1 AND used_at IS NULL AND expires_at>now()"+makerMayInvite+" RETURNING role", id).Scan(&role)
 	if errors.Is(err, pgx.ErrNoRows) {
 		err = ErrInvite
 	}

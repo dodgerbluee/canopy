@@ -38,9 +38,9 @@ type unfinished struct {
 }
 
 // backupFirst copies the database aside when an upgrade is about to change it.
-// A copy that cannot be made is reported but does not stop the upgrade: the
-// server may be newer than the bundled pg_dump, and the app has to start.
-func backupFirst(ctx context.Context, log *slog.Logger, provider *goose.Provider, dsn, dir string) {
+// The upgrade must not go on after an error: without a good copy, a migration
+// that goes wrong cannot be undone.
+func backupFirst(ctx context.Context, log *slog.Logger, provider *goose.Provider, dsn, dir string) error {
 	// Nothing else writes here while migrations run, so these are left over from
 	// a copy that was cut short.
 	partials, _ := filepath.Glob(filepath.Join(dir, backupPrefix+"*.partial"))
@@ -51,26 +51,24 @@ func backupFirst(ctx context.Context, log *slog.Logger, provider *goose.Provider
 	}
 	states, err := provider.Status(ctx)
 	if err != nil {
-		log.Warn("no copy of the database was made before upgrading", "err", err)
-		return
+		return err
 	}
 	from, ok := upgradeFrom(states)
 	if !ok {
-		return
+		return nil
 	}
 	now := time.Now().UTC()
 	note, retrying := readUnfinished(dir)
 	if retrying && now.Sub(note.Latest) < retryCopyAge {
 		log.Warn("an earlier upgrade did not finish; keeping the copy made before it", "file", filepath.Join(dir, note.First))
-		return
+		return nil
 	}
 	path := freeName(dir, from, now)
 	log.Info("copying the database before upgrading; this can take a while", "file", path)
 	if err := dump(ctx, dsn, path); err != nil {
-		log.Warn("no copy of the database was made before upgrading", "err", err)
-		return
+		return err
 	}
-	log.Info("database copied before upgrading", "file", path)
+	log.Info("database copied and checked before upgrading", "file", path)
 	if !retrying {
 		note.First = filepath.Base(path)
 	}
@@ -78,6 +76,7 @@ func backupFirst(ctx context.Context, log *slog.Logger, provider *goose.Provider
 	if err := writeUnfinished(dir, note); err != nil {
 		log.Warn("could not note which copy belongs to this upgrade", "err", err)
 	}
+	return nil
 }
 
 // upgradeFrom is the newest migration in a database that is in use and has
@@ -168,7 +167,22 @@ func dump(ctx context.Context, dsn, path string) error {
 		}
 		return err
 	}
+	if err := checkCopy(ctx, partial); err != nil {
+		return fmt.Errorf("the copy cannot be read back: %w", err)
+	}
 	return os.Rename(partial, path)
+}
+
+// checkCopy reads all of a copy, as restoring it would, and throws the result away.
+func checkCopy(ctx context.Context, path string) error {
+	var problem strings.Builder
+	cmd := exec.CommandContext(ctx, "pg_restore", "--file=/dev/null", path)
+	cmd.Stderr = &problem
+	err := cmd.Run()
+	if text := strings.TrimSpace(problem.String()); err != nil && text != "" {
+		return errors.New(text)
+	}
+	return err
 }
 
 // dumpTarget takes the password out of the address, which other processes can

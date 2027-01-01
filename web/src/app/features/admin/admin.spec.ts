@@ -375,7 +375,7 @@ describe('admin', () => {
     });
     const fixture = TestBed.createComponent(AdminLogs);
     fixture.detectChanges();
-    await vi.advanceTimersByTimeAsync(4100);
+    await vi.advanceTimersByTimeAsync(2100);
     fixture.detectChanges();
     expect((fixture.nativeElement as HTMLElement).textContent).toContain('boom');
     expect(request).toHaveBeenCalledTimes(2);
@@ -384,6 +384,11 @@ describe('admin', () => {
     expect(request).toHaveBeenCalledTimes(2);
     fixture.componentInstance.show('ERROR');
     expect(request).toHaveBeenLastCalledWith('logs?level=ERROR');
+    fixture.componentInstance.entries.set([]);
+    fixture.detectChanges();
+    expect((fixture.nativeElement as HTMLElement).textContent).toContain(
+      'No errors since the app started.',
+    );
     fixture.destroy();
   });
 });

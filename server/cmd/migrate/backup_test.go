@@ -78,6 +78,11 @@ func fakeDump(t *testing.T) (calls string) {
 	if err := os.WriteFile(filepath.Join(bin, "pg_dump"), []byte(script), 0o700); err != nil {
 		t.Fatal(err)
 	}
+	// And a stand-in pg_restore that cannot read a copy holding "broken".
+	check := "#!/bin/sh\nfor file; do :; done\nif grep -q broken \"$file\"; then echo 'unexpected end of file' >&2; exit 1; fi\n"
+	if err := os.WriteFile(filepath.Join(bin, "pg_restore"), []byte(check), 0o700); err != nil {
+		t.Fatal(err)
+	}
 	t.Setenv("PATH", bin+":"+os.Getenv("PATH"))
 	return calls
 }
@@ -121,7 +126,9 @@ func TestAFailingUpgradeKeepsItsFirstCopy(t *testing.T) {
 		if err := os.WriteFile(holds, fmt.Appendf(nil, "v%d", at), 0o600); err != nil {
 			t.Fatal(err)
 		}
-		backupFirst(ctx, log, p, dsn, dir)
+		if err := backupFirst(ctx, log, p, dsn, dir); err != nil {
+			t.Fatal(err)
+		}
 		if _, err = p.Up(ctx); err == nil {
 			upgraded(log, dir)
 		}
@@ -187,6 +194,33 @@ func TestAFailingUpgradeKeepsItsFirstCopy(t *testing.T) {
 	}
 	if _, ok := readUnfinished(dir); ok {
 		t.Fatal("the upgrade still counts as unfinished")
+	}
+}
+
+// Without a good copy the caller must hear of it, and no bad one may stay behind
+// that looks like a good one.
+func TestNoUpgradeWithoutAGoodCopy(t *testing.T) {
+	ctx, dir := context.Background(), t.TempDir()
+	calls := fakeDump(t)
+	path := filepath.Join(dir, backupPrefix+"from-v1-20260101T000000Z.dump")
+	holds := filepath.Join(filepath.Dir(calls), "holds")
+	if err := dump(ctx, "postgres://db/canopy", path); err == nil { // the stand-in has nothing to copy
+		t.Fatal("a failed dump counted as a copy")
+	}
+	if err := os.WriteFile(holds, []byte("broken"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if err := dump(ctx, "postgres://db/canopy", path); err == nil || !strings.Contains(err.Error(), "unexpected end of file") {
+		t.Fatalf("an unreadable copy was kept: %v", err)
+	}
+	if left, _ := os.ReadDir(dir); len(left) != 0 {
+		t.Fatalf("left behind: %v", left)
+	}
+	if err := os.WriteFile(holds, []byte("v1"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if err := dump(ctx, "postgres://db/canopy", path); err != nil || len(copies(t, dir)) != 1 {
+		t.Fatalf("%v %v", err, copies(t, dir))
 	}
 }
 

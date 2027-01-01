@@ -7,6 +7,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"time"
 )
 
@@ -45,11 +46,11 @@ func (q queryResolver) AgentSettings(ctx context.Context) (*gql.AgentSettings, e
 	}
 	grants, err := q.r.AgentAccess.List(ctx, p.WorkspaceID)
 	if err != nil {
-		return nil, internalError(ctx, errors.New("Agent settings could not be read"))
+		return nil, internalError(ctx, fmt.Errorf("agent settings could not be read: %w", err))
 	}
 	actions, err := q.r.AgentAccess.Actions(ctx, p.WorkspaceID, "")
 	if err != nil {
-		return nil, internalError(ctx, errors.New("Agent proposals could not be read"))
+		return nil, internalError(ctx, fmt.Errorf("agent proposals could not be read: %w", err))
 	}
 	out := &gql.AgentSettings{Enabled: q.r.AgentEnabled, Endpoint: q.r.AgentEndpoint, ScopeOptions: agentaccess.Scopes, Grants: []*gql.AgentGrant{}, Actions: []*gql.AgentAction{}}
 	for _, g := range grants {

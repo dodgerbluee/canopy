@@ -50,7 +50,6 @@ export class AgentConnections {
   readonly credentialAction = signal<{ grant: Grant; revoke: boolean } | null>(null);
   readonly review = signal<Action | null>(null);
   readonly plants = signal<{ id: string; name: string }[]>([]);
-  readonly picker = signal(false);
   readonly search = signal('');
   readonly notice = signal('');
   draft: SaveAgentGrantInput = {
@@ -100,6 +99,7 @@ export class AgentConnections {
           expectedRevision: 0,
         };
     this.restricted = this.draft.plantIds.length > 0;
+    this.search.set('');
     const d = new Date(this.draft.expiresAt);
     this.expires = new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
     this.open.set(true);

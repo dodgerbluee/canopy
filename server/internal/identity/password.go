@@ -11,8 +11,10 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"runtime"
 	"strconv"
 	"strings"
+	"sync/atomic"
 	"time"
 
 	"golang.org/x/crypto/argon2"
@@ -47,12 +49,17 @@ var ProductionParams = Argon2Params{Memory: 65536, Iterations: 3, Parallelism: 2
 // larger is rejected before argon2 runs.
 var cheapParams = Argon2Params{Memory: 1 << 22, Iterations: 1 << 16, Parallelism: 64}
 
-// Each hash holds 64 MiB while it runs, so only a few run at once and the rest
-// wait their turn. The limit is for the whole process, whoever is asking.
-const maxHashing = 3
+// Each hash holds 64 MiB while it runs, so only a few run at once, a short queue
+// waits its turn and the rest are refused. The limits are for the whole process,
+// whoever is asking.
+const (
+	maxHashing = 3
+	maxWaiting = 20
+)
 
 var (
 	hashing     = make(chan struct{}, maxHashing)
+	waiting     atomic.Int32
 	hashingWait = 10 * time.Second
 )
 
@@ -62,15 +69,38 @@ var ErrBusy = errors.New("too many people are signing in; try again in a moment"
 
 // deriveKey is the only caller of argon2.
 func deriveKey(ctx context.Context, password string, salt []byte, p Argon2Params, size uint32) ([]byte, error) {
+	if err := takeTurn(ctx); err != nil {
+		return nil, err
+	}
+	defer func() {
+		// Go would let the next hash start before it frees this one's 64 MiB, and
+		// a burst of sign-ins would need far more memory than three hashes.
+		runtime.GC()
+		<-hashing
+	}()
+	return argon2.IDKey([]byte(password), salt, p.Iterations, p.Memory, p.Parallelism, size), nil
+}
+
+// takeTurn returns once this caller may hash. The caller gives the turn back.
+func takeTurn(ctx context.Context) error {
+	select {
+	case hashing <- struct{}{}:
+		return nil
+	default:
+	}
+	// Counted before it is compared, so a burst cannot slip past together.
+	defer waiting.Add(-1)
+	if waiting.Add(1) > maxWaiting {
+		return ErrBusy
+	}
 	ctx, cancel := context.WithTimeout(ctx, hashingWait)
 	defer cancel()
 	select {
 	case hashing <- struct{}{}:
+		return nil
 	case <-ctx.Done():
-		return nil, ErrBusy
+		return ErrBusy
 	}
-	defer func() { <-hashing }()
-	return argon2.IDKey([]byte(password), salt, p.Iterations, p.Memory, p.Parallelism, size), nil
 }
 
 type PasswordHasher struct {

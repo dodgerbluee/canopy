@@ -49,6 +49,9 @@ func (s *Users) PrepareHandover(ctx context.Context) (string, error) {
 	if _, err = tx.Exec(ctx, "UPDATE sessions SET revoked_at=now() WHERE owner_id=$1", owner); err != nil {
 		return "", err
 	}
+	if _, err = tx.Exec(ctx, "DELETE FROM garden_invites WHERE owner_id=$1 AND used_at IS NULL", owner); err != nil {
+		return "", err
+	}
 	if _, err = tx.Exec(ctx, "UPDATE oidc_connections SET enabled=false,revision=revision+1 WHERE owner_id=$1", owner); err != nil {
 		return "", err
 	}
@@ -80,7 +83,10 @@ func (s *Users) RegisterExisting(ctx context.Context, token string, in SetupInpu
 	if !validUser(UserInput{Username: in.Username, DisplayName: in.DisplayName, Role: "ADMIN"}) {
 		return User{}, dbgen.Workspace{}, ErrInput
 	}
-	if len(token) < 32 || len(token) > 128 {
+	// Hashing is expensive, so refuse first. The transaction checks again.
+	if open, err := s.HandoverAvailable(ctx, token); err != nil {
+		return User{}, dbgen.Workspace{}, err
+	} else if !open {
 		return User{}, dbgen.Workspace{}, ErrHandover
 	}
 	hash, err := s.password(ctx, in.Password)

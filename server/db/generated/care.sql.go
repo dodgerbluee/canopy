@@ -1965,16 +1965,18 @@ SELECT n.id, n.workspace_id, n.dedup_key, n.title, n.body, n.message_id,
 FROM notifications n
 WHERE n.channel = 'EMAIL' AND n.delivered_at IS NULL
   AND n.scheduled_at <= $1
+  AND n.scheduled_at > $2
   AND NOT EXISTS (SELECT 1 FROM delivery_attempts a
                   WHERE a.notification_id = n.id AND a.state = 'SENT')
   AND (SELECT count(*) FROM delivery_attempts a
-       WHERE a.notification_id = n.id)::bigint < $2::int
+       WHERE a.notification_id = n.id)::bigint < $3::int
 ORDER BY n.scheduled_at, n.id
-LIMIT $3
+LIMIT $4
 `
 
 type ListPendingEmailNotificationsParams struct {
 	NowGate     pgtype.Timestamptz
+	Oldest      pgtype.Timestamptz
 	MaxAttempts int32
 	LimitCount  int32
 }
@@ -1992,8 +1994,14 @@ type ListPendingEmailNotificationsRow struct {
 // Delivery sweep: undelivered email intents whose local-time gate has
 // opened, with fewer attempts than the bounded-retry cap. A SENT
 // attempt excludes an intent forever (at-least-once, never at-most).
+// Older ones are left out, so turning email on does not send a backlog.
 func (q *Queries) ListPendingEmailNotifications(ctx context.Context, arg ListPendingEmailNotificationsParams) ([]ListPendingEmailNotificationsRow, error) {
-	rows, err := q.db.Query(ctx, listPendingEmailNotifications, arg.NowGate, arg.MaxAttempts, arg.LimitCount)
+	rows, err := q.db.Query(ctx, listPendingEmailNotifications,
+		arg.NowGate,
+		arg.Oldest,
+		arg.MaxAttempts,
+		arg.LimitCount,
+	)
 	if err != nil {
 		return nil, err
 	}

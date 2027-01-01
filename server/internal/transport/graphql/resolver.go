@@ -30,6 +30,7 @@ import (
 	"canopy/server/internal/collection"
 	"canopy/server/internal/garden"
 	"canopy/server/internal/insights"
+	"canopy/server/internal/integration"
 	"canopy/server/internal/journal"
 	"canopy/server/internal/knowledge"
 	"canopy/server/internal/media"
@@ -60,6 +61,7 @@ type Resolver struct {
 	AgentEnabled  bool
 	AgentEndpoint string
 	AIConnections *aiconnection.Manager
+	Integrations  *integration.Service
 	Knowledge     *knowledge.Service
 	Garden        *garden.Service
 	Insights      *insights.Service
@@ -122,12 +124,14 @@ func capabilityUnavailable(field string) error {
 	}
 }
 
+// internalError hides err from the client. logErrors logs it with the field.
 func internalError(ctx context.Context, err error) error {
 	var path ast.Path
 	if fc := graphql.GetFieldContext(ctx); fc != nil {
 		path = fc.Path()
 	}
 	return &gqlerror.Error{
+		Err:        err,
 		Message:    "Internal error.",
 		Path:       path,
 		Extensions: map[string]any{"code": "INTERNAL"},

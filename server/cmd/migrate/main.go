@@ -74,8 +74,15 @@ func main() {
 
 	switch cmd {
 	case "up":
-		if len(os.Args) > 2 {
-			backupFirst(ctx, log, provider, cfg.DatabaseURL, os.Args[2])
+		if len(os.Args) > 2 && cfg.UpgradeWithoutCopy {
+			log.Warn("CANOPY_UPGRADE_WITHOUT_COPY is set, so the database is not copied before an upgrade")
+		} else if len(os.Args) > 2 {
+			if err := backupFirst(ctx, log, provider, cfg.DatabaseURL, os.Args[2]); err != nil {
+				log.Error("the database could not be copied, so it was not upgraded and nothing in it changed", "err", err)
+				log.Error("What to do: free some disk space or solve the error above, then start Canopy again. " +
+					"If you have a backup of your own, set CANOPY_UPGRADE_WITHOUT_COPY=1 for this one start")
+				os.Exit(1)
+			}
 		}
 		results, err := provider.Up(ctx)
 		if err != nil {

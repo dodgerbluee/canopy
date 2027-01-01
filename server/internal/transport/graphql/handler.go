@@ -44,6 +44,8 @@ func NewHandler(root gql.ResolverRoot, lim Limits, log *slog.Logger) *Handler {
 	// handler.New ships without transports in this gqlgen version; the only
 	// transport we accept is JSON-over-POST (GET is not routed by the mux).
 	srv.AddTransport(transport.POST{})
+	srv.SetErrorPresenter(logErrors(log))
+	srv.AroundFields(logChanges(log))
 	return &Handler{srv: srv, schema: es.Schema(), limits: lim, log: log}
 }
 
@@ -105,7 +107,7 @@ func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	if p, ok := httpx.PrincipalFrom(r.Context()); ok && p.Role == "MEMBER" {
 		for _, op := range doc.Operations {
 			if req.OperationName == "" || op.Name == req.OperationName {
-				if containsAdminField(op.SelectionSet) {
+				if needsAdmin(op.SelectionSet) {
 					e := gqlerror.Errorf("Administrator access required.")
 					setCode(e, "FORBIDDEN")
 					h.writeErrors(w, http.StatusForbidden, e)
@@ -194,30 +196,8 @@ func setCode(e *gqlerror.Error, code string) {
 }
 
 func (h *Handler) writeErrors(w http.ResponseWriter, status int, errs ...*gqlerror.Error) {
+	code := errs[0].Extensions["code"]
+	h.log.Warn("request refused", "code", code, "method", http.MethodPost, "path", "/api/graphql", "status", status)
 	w.WriteHeader(status)
 	_ = json.NewEncoder(w).Encode(map[string]any{"errors": errs})
-}
-
-func containsAdminField(set ast.SelectionSet) bool {
-	for _, selection := range set {
-		switch n := selection.(type) {
-		case *ast.Field:
-			switch n.Name {
-			case "updateWorkspace", "aiConnections", "saveAIConnection", "saveAIFeatureBindings", "deleteAIConnection", "testAIConnection", "discoverAIModels", "sensorSources", "saveHomeAssistant", "discoverSoilSensors", "addSoilSensors", "saveSoilSensor", "removeSoilSensor", "restoreSoilChannel", "removeSensorSource", "rotateSensorToken", "saveWatchSettings", "agentSettings", "saveAgentGrant", "rotateAgentCredential", "revokeAgentGrant", "decideAgentAction", "requestExport", "exportJob":
-				return true
-			}
-			if containsAdminField(n.SelectionSet) {
-				return true
-			}
-		case *ast.InlineFragment:
-			if containsAdminField(n.SelectionSet) {
-				return true
-			}
-		case *ast.FragmentSpread:
-			if n.Definition != nil && containsAdminField(n.Definition.SelectionSet) {
-				return true
-			}
-		}
-	}
-	return false
 }

@@ -92,12 +92,11 @@ type Service struct {
 	// advice proceeds on calendar cadence alone.
 	Weather *weather.Client
 
-	// Email is the outbound SMTP adapter (T27); nil means the deployment
-	// opted out — EMAIL digest intents stay pending (visible, undelivered)
-	// and in-app notification is unaffected. EmailTo is the single owner
-	// recipient, from config, never user input.
-	Email   email.Sender
-	EmailTo string
+	// Outbox says what to send a garden's email with and to whom (T27),
+	// asked before each send because an admin can change it at any time. No
+	// sender means email is off: EMAIL digest intents stay pending (visible,
+	// undelivered) and in-app notification is unaffected.
+	Outbox func(ctx context.Context, workspace pgtype.UUID) (email.Sender, string, error)
 
 	uuid  platform.UUIDv4
 	clock platform.SystemClock

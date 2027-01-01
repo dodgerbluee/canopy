@@ -146,6 +146,7 @@ func (w *ExportBuildWorker) Work(ctx context.Context, job *river.Job[ExportBuild
 		{"agent_actions", func() ([][]byte, error) { return q.ExportAgentActions(ctx, ws) }},
 		{"ai_connections", func() ([][]byte, error) { return q.ExportAIConnectionMetadata(ctx, ws) }},
 		{"ai_feature_bindings", func() ([][]byte, error) { return q.ExportAIFeatureBindings(ctx, ws) }},
+		{"integrations", func() ([][]byte, error) { return q.ExportIntegrations(ctx, ws) }},
 		{"sensor_sources", func() ([][]byte, error) { return q.ExportSensorSources(ctx, ws) }},
 		{"soil_sensors", func() ([][]byte, error) { return q.ExportSoilSensors(ctx, ws) }},
 		{"soil_readings", func() ([][]byte, error) { return q.ExportSoilReadings(ctx, ws) }},

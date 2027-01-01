@@ -1,0 +1,56 @@
+# Email and Pl@ntNet, set up by an admin. Secrets are write-only.
+"SERVER means the server's environment variables, APP what an admin saved here."
+enum IntegrationSource { NONE SERVER APP }
+enum IntegrationKind { EMAIL PLANTNET }
+type IntegrationStatus {
+ source: IntegrationSource!
+ on: Boolean!
+ hasSecret: Boolean!
+ revision: Int!
+ "Why it does not work, when it is on and failing."
+ error: String
+}
+type EmailIntegration {
+ status: IntegrationStatus!
+ host: String!
+ port: Int!
+ username: String!
+ from: String!
+ to: String!
+}
+type PlantNetIntegration { status: IntegrationStatus! }
+type Integrations {
+ email: EmailIntegration!
+ plantNet: PlantNetIntegration!
+}
+input EmailIntegrationInput {
+ on: Boolean!
+ host: String!
+ port: Int!
+ username: String!
+ "Null or empty keeps the saved one, unless host or port changed. Never returned."
+ password: String
+ from: String!
+ to: String!
+ expectedRevision: Int!
+}
+input PlantNetIntegrationInput {
+ on: Boolean!
+ "Null or empty keeps the saved one. Never returned."
+ apiKey: String
+ expectedRevision: Int!
+}
+type IntegrationsPayload { integrations: Integrations, problems: [MutationProblem!]!, clientMutationId: String }
+type IntegrationTest { succeeded: Boolean!, message: String! }
+type IntegrationTestPayload { result: IntegrationTest, problems: [MutationProblem!]! }
+extend type Query { integrations: Integrations! }
+extend type Mutation {
+ saveEmailIntegration(input: EmailIntegrationInput!, clientMutationId: String): IntegrationsPayload!
+ "Sends one test email with these values and saves nothing."
+ testEmailIntegration(input: EmailIntegrationInput!): IntegrationTestPayload!
+ savePlantNetIntegration(input: PlantNetIntegrationInput!, clientMutationId: String): IntegrationsPayload!
+ "Checks the key with Pl@ntNet, sends no photo and saves nothing."
+ testPlantNetIntegration(input: PlantNetIntegrationInput!): IntegrationTestPayload!
+ "Forgets what was saved here. Values set on the server are used again."
+ removeIntegration(kind: IntegrationKind!, expectedRevision: Int!, clientMutationId: String): IntegrationsPayload!
+}

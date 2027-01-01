@@ -1937,6 +1937,7 @@ type AuthUser struct {
 	Avatar          []byte
 	AvatarUpdatedAt pgtype.Timestamptz
 	Email           pgtype.Text
+	BrowserEpoch    int32
 }
 
 type CareOccurrence struct {
@@ -2150,6 +2151,16 @@ type GardenWeatherDay struct {
 	HourlyC     []byte
 	CloudPct    pgtype.Int2
 	WmoCode     pgtype.Int2
+}
+
+type Integration struct {
+	WorkspaceID      pgtype.UUID
+	Kind             string
+	Enabled          bool
+	Settings         []byte
+	SecretCiphertext []byte
+	Revision         int32
+	UpdatedAt        pgtype.Timestamptz
 }
 
 type JournalEntry struct {

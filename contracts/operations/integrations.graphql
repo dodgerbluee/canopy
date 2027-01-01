@@ -1,0 +1,20 @@
+fragment IntegrationsFields on Integrations {
+ email { host port username from to status { source on hasSecret revision error } }
+ plantNet { status { source on hasSecret revision error } }
+}
+query Integrations { integrations { ...IntegrationsFields } }
+mutation SaveEmailIntegration($input:EmailIntegrationInput!) {
+ saveEmailIntegration(input:$input) { integrations { ...IntegrationsFields } problems { code field message } }
+}
+mutation TestEmailIntegration($input:EmailIntegrationInput!) {
+ testEmailIntegration(input:$input) { result { succeeded message } problems { code field message } }
+}
+mutation SavePlantNetIntegration($input:PlantNetIntegrationInput!) {
+ savePlantNetIntegration(input:$input) { integrations { ...IntegrationsFields } problems { code field message } }
+}
+mutation TestPlantNetIntegration($input:PlantNetIntegrationInput!) {
+ testPlantNetIntegration(input:$input) { result { succeeded message } problems { code field message } }
+}
+mutation RemoveIntegration($kind:IntegrationKind!,$expectedRevision:Int!) {
+ removeIntegration(kind:$kind,expectedRevision:$expectedRevision) { integrations { ...IntegrationsFields } problems { code field message } }
+}

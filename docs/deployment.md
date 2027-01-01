@@ -29,11 +29,19 @@ List only the proxy: whatever is listed may say who a request comes from.
 
 | | Not set | Set |
 | --- | --- | --- |
-| Wrong passwords for one account | 10 in 15 minutes | 10 in 15 minutes |
+| Wrong passwords for one account | 10 in 15 minutes | 100 in 15 minutes, from all devices together |
 | After 10 sign-in attempts from one address | Everyone may share it, so nobody is shut out; each account gets 3 wrong passwords instead of 10 | That device waits; others are not affected |
+| From a browser that signed in to the account before | 10 wrong passwords in 15 minutes, counted apart | The same |
 | Invite links and starting single sign-on | Not limited by address | 10 in 15 minutes for each device |
 
-Signing in clears the account's count. `CANOPY_LOGIN_LIMIT` changes the 10. The existing production configuration remains available for
+Signing in clears the account's count. `CANOPY_LOGIN_LIMIT` changes the 10, and the 100 with it.
+A browser is remembered for 90 days in a signed cookie that only changes which count applies, so
+somebody guessing at an account cannot keep its owner out. Without a trusted proxy they can still
+keep out a browser the account has never used, which is one more reason to set it. A new password,
+another role or disabling the account forgets its browsers. An IPv6 network (/64) counts as one address.
+Requests without a username count against the first account, which they sign in to.
+
+The existing production configuration remains available for
 operators supplying their own TLS database and HTTPS setup.
 
 The published Canopy image is public; registry credentials are not required.
@@ -59,7 +67,7 @@ A source build calls itself “Version dev” in the account menu. To give it a 
 
 ## Settings
 
-Everything here is optional; the Compose file sets what a normal install needs. AI connections, sensors and garden location are set in the app.
+Everything here is optional; the Compose file sets what a normal install needs. AI connections, sensors, email, Pl@ntNet and garden location are set in the app.
 
 | Variable | Default | Purpose |
 | --- | --- | --- |
@@ -67,9 +75,9 @@ Everything here is optional; the Compose file sets what a normal install needs. 
 | `CANOPY_PUBLIC_URL` | `http://localhost:7080` | Address people and agents use; `https` turns on secure cookies |
 | `CANOPY_INITIAL_PASSWORD` | empty | Creates the first owner; empty shows the setup screen |
 | `CANOPY_TRUSTED_PROXY` | empty: trust none | Address or range of your reverse proxy, so sign-in limits can tell devices apart |
-| `CANOPY_LOGIN_LIMIT` | `10` | Wrong passwords in 15 minutes for one account, and attempts from one device |
+| `CANOPY_LOGIN_LIMIT` | `10` | Wrong passwords in 15 minutes for one account, and attempts from one device. See the table above |
 | `CANOPY_STORAGE_ROOT` | the data volume | Photos, receipts and private keys |
-| `CANOPY_AI_CREDENTIALS_KEY_FILE` | `.private/ai-credentials.key` in storage | Encrypts saved model keys and the Home Assistant token |
+| `CANOPY_AI_CREDENTIALS_KEY_FILE` | `.private/ai-credentials.key` in storage | Encrypts saved model keys, the Home Assistant token, the email password and the Pl@ntNet key |
 | `CANOPY_QUOTA_BYTES` | 10 GiB | Media storage per garden |
 | `CANOPY_AI_LOCAL_TIMEOUT` | `5m` | Longest one request to a model on your own network may take |
 | `CANOPY_AI_LOCAL_CONTEXT_TOKENS` | `32768` | Context your local model server is set to; evidence is trimmed to fit |
@@ -79,7 +87,9 @@ Everything here is optional; the Compose file sets what a normal install needs. 
 | `CANOPY_WEATHER_BASE_URL` | Open-Meteo | Forecast service |
 | `CANOPY_MCP_ENABLED` | see [MCP](#mcp-and-operator-tools) | Tools for outside assistants |
 | `CANOPY_MCP_ALLOWED_HOSTS` | local hosts | Host names the MCP address accepts |
-| `CANOPY_SMTP_HOST`, `_PORT`, `_USERNAME`, `_PASSWORD`, `_FROM`, `_TO` | off | Email for reminders |
+| `CANOPY_SMTP_HOST`, `_PORT`, `_USERNAME`, `_PASSWORD`, `_FROM`, `_TO` | off | Email for reminders, until an admin saves it in Settings → Integrations |
+| `CANOPY_PLANTNET_API_KEY` | off | Plant names from photos, until an admin saves a key in Settings → Integrations |
+| `CANOPY_UPGRADE_WITHOUT_COPY` | off | `1` upgrades without [copying the database first](#updates-and-releases) |
 | `CANOPY_LOG_LEVEL` | `info` | `debug`, `info`, `warn` or `error` |
 
 A default model can also come from the environment; see [AI connections](ai-and-knowledge.md). To reach Home Assistant or a model on another machine, the Canopy container needs a network route to it. `localhost` inside the container is the container itself, so use the machine's LAN address.
@@ -132,11 +142,17 @@ the application volume. The number is the version the copy holds. If the upgrade
 fails, restarting does not replace that copy: while it keeps failing, Canopy adds
 at most one more a day and removes none. Once an upgrade succeeds, it keeps the
 newest three and the one that upgrade started from. The container shows as
-`starting` while a large database is copied. If the copy cannot be made (for
-instance, PostgreSQL is newer than the bundled client, or another program locks a
-table for more than 30 seconds), the log says so and the
-upgrade continues, so keep your own backups as well. The copy holds the database
-only, not photos or keys. Migrations only go forward: to go back, stop Canopy,
+`starting` while a large database is copied. Canopy reads the copy back to check it. The copy holds the database
+only, not photos or keys.
+
+If no good copy can be made, Canopy does not upgrade or start, and the log says why: the
+disk is full, PostgreSQL is newer than the bundled client (17), or another program locks a
+table for more than 30 seconds. Solve that and start it again. With a backup of your own you can
+skip the copy instead: set `CANOPY_UPGRADE_WITHOUT_COPY=1`, start Canopy, and remove
+it again afterwards. In a Compose file of your own, add it under `environment`. Pinning
+`CANOPY_VERSION` to the release you had also gets you running again.
+
+Migrations only go forward: to go back, stop Canopy,
 restore the copy into an empty database and start the older version.
 
 ```sh
@@ -290,8 +306,8 @@ valid for 24 hours. Open it locally for the owner; never place it in a public
 log or shared source repository. The link uses a URL fragment and exchanges for
 an HttpOnly SameSite cookie, then clears the fragment before registration.
 
-Preparing handover disables existing browser accounts, revokes sessions and
-turns off previous OIDC sign-in. The registration keeps the existing primary
+Preparing handover disables existing browser accounts, revokes sessions, deletes
+unused invites and turns off previous OIDC sign-in. The registration keeps the existing primary
 account, garden owner/workspace IDs and all related items; it changes the login
 credentials to the username/password the owner chooses. Existing garden name,
 timezone and currency remain unchanged. The old primary SSO link is removed;

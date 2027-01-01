@@ -6,6 +6,7 @@ import (
 	"canopy/server/internal/transport/graphql/scalars"
 	"context"
 	"errors"
+	"fmt"
 )
 
 func aiInput(in gql.SaveAIConnectionInput) aiconnection.SaveInput {
@@ -59,7 +60,7 @@ func aiProblems(ctx context.Context, err error) ([]*gql.MutationProblem, error) 
 		return []*gql.MutationProblem{v}, nil
 	}
 	// Never surface transport/credential/internal errors or provider bodies.
-	return nil, internalError(ctx, errors.New("AI connection operation failed"))
+	return nil, internalError(ctx, fmt.Errorf("AI connection operation failed: %w", err))
 }
 func (q queryResolver) AiConnections(ctx context.Context) (*gql.AIConnectionSettings, error) {
 	p, err := principal(ctx)
@@ -71,7 +72,7 @@ func (q queryResolver) AiConnections(ctx context.Context) (*gql.AIConnectionSett
 	}
 	s, err := q.r.AIConnections.Settings(ctx, p.WorkspaceID)
 	if err != nil {
-		return nil, internalError(ctx, errors.New("AI settings could not be loaded"))
+		return nil, internalError(ctx, fmt.Errorf("AI settings could not be loaded: %w", err))
 	}
 	return aiSettingsOut(s), nil
 }
@@ -113,7 +114,7 @@ func (m mutationResolver) SaveAIFeatureBindings(ctx context.Context, in []*gql.A
 	if err == nil {
 		s, e := m.r.AIConnections.Settings(ctx, p.WorkspaceID)
 		if e != nil {
-			return nil, internalError(ctx, errors.New("AI settings could not be loaded"))
+			return nil, internalError(ctx, fmt.Errorf("AI settings could not be loaded: %w", e))
 		}
 		out.Settings = aiSettingsOut(s)
 	}
@@ -133,7 +134,7 @@ func (m mutationResolver) DeleteAIConnection(ctx context.Context, in gql.DeleteA
 	if err == nil {
 		s, e := m.r.AIConnections.Settings(ctx, p.WorkspaceID)
 		if e != nil {
-			return nil, internalError(ctx, errors.New("AI settings could not be loaded"))
+			return nil, internalError(ctx, fmt.Errorf("AI settings could not be loaded: %w", e))
 		}
 		out.Settings = aiSettingsOut(s)
 	}

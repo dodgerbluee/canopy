@@ -546,12 +546,14 @@ ON CONFLICT (workspace_id, dedup_key) DO UPDATE SET
 -- Delivery sweep: undelivered email intents whose local-time gate has
 -- opened, with fewer attempts than the bounded-retry cap. A SENT
 -- attempt excludes an intent forever (at-least-once, never at-most).
+-- Older ones are left out, so turning email on does not send a backlog.
 SELECT n.id, n.workspace_id, n.dedup_key, n.title, n.body, n.message_id,
        (SELECT count(*) FROM delivery_attempts a
         WHERE a.notification_id = n.id) AS attempts
 FROM notifications n
 WHERE n.channel = 'EMAIL' AND n.delivered_at IS NULL
   AND n.scheduled_at <= sqlc.arg('now_gate')
+  AND n.scheduled_at > sqlc.arg('oldest')
   AND NOT EXISTS (SELECT 1 FROM delivery_attempts a
                   WHERE a.notification_id = n.id AND a.state = 'SENT')
   AND (SELECT count(*) FROM delivery_attempts a

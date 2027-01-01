@@ -110,12 +110,6 @@ func (s *OwnerService) Login(ctx context.Context, password string) (dbgen.Owner,
 	return owner, sess, nil
 }
 
-// LogLoginFailure records a failed attempt with source only — never the
-// attempted password (05-verification: logs use ids and bounded codes).
-func (s *OwnerService) LogLoginFailure(source string) {
-	s.log.Warn("auth.login_failure", "source", source)
-}
-
 // Workspace resolves the owner's workspace for the request principal.
 func (s *OwnerService) Workspace(ctx context.Context, ownerID pgtype.UUID) (dbgen.Workspace, error) {
 	return s.store.GetWorkspace(ctx, ownerID)

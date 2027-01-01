@@ -8,6 +8,8 @@ package email
 
 import (
 	"context"
+	"crypto/tls"
+	"crypto/x509"
 	"fmt"
 	"net"
 	"net/smtp"
@@ -39,8 +41,8 @@ type DeliveryError struct {
 func (e *DeliveryError) Error() string { return "email " + e.Code + ": " + e.Err.Error() }
 func (e *DeliveryError) Unwrap() error { return e.Err }
 
-// SMTPSender talks SMTP directly (stdlib): STARTTLS on a submission
-// port, optional PLAIN auth. Empty Username means unauthenticated
+// SMTPSender talks SMTP directly (stdlib): TLS on port 465, STARTTLS where
+// the server offers it, optional PLAIN auth. Empty Username means unauthenticated
 // (local relay) — self-hosted single-owner deployments often run one.
 type SMTPSender struct {
 	Host     string
@@ -50,20 +52,36 @@ type SMTPSender struct {
 	From     string // envelope + header sender
 	Hello    string // EHLO name; defaults to the dial host
 	Timeout  time.Duration
+
+	roots    *x509.CertPool // tests only
+	tlsFirst bool           // tests only; port 465 speaks TLS from the start
 }
 
 func (s *SMTPSender) Send(ctx context.Context, m Message) error {
 	if m.To == "" {
 		return &DeliveryError{Code: "rcpt", Err: fmt.Errorf("no owner recipient configured")}
 	}
+	if s.Timeout > 0 { // for the whole conversation, not only to connect
+		var cancel context.CancelFunc
+		ctx, cancel = context.WithTimeout(ctx, s.Timeout)
+		defer cancel()
+	}
 	addr := net.JoinHostPort(s.Host, fmt.Sprint(s.Port))
-	d := net.Dialer{Timeout: s.Timeout}
-	nc, err := d.DialContext(ctx, "tcp", addr)
+	nc, err := (&net.Dialer{}).DialContext(ctx, "tcp", addr)
 	if err != nil {
 		return &DeliveryError{Code: "dial", Err: err}
 	}
+	if end, ok := ctx.Deadline(); ok {
+		_ = nc.SetDeadline(end)
+	}
+	// The name is what the server's certificate is checked against.
+	secure := &tls.Config{ServerName: s.Host, RootCAs: s.roots}
+	if s.Port == 465 || s.tlsFirst {
+		nc = tls.Client(nc, secure)
+	}
 	c, err := smtp.NewClient(nc, s.Host)
 	if err != nil {
+		_ = nc.Close()
 		return &DeliveryError{Code: "dial", Err: err}
 	}
 	defer c.Close()
@@ -73,7 +91,7 @@ func (s *SMTPSender) Send(ctx context.Context, m Message) error {
 		}
 	}
 	if ok, _ := c.Extension("STARTTLS"); ok {
-		if err := c.StartTLS(nil); err != nil {
+		if err := c.StartTLS(secure); err != nil {
 			return &DeliveryError{Code: "dial", Err: err}
 		}
 	}
@@ -100,7 +118,8 @@ func (s *SMTPSender) Send(ctx context.Context, m Message) error {
 	if err := w.Close(); err != nil {
 		return &DeliveryError{Code: "data", Err: err}
 	}
-	return c.Quit()
+	_ = c.Quit() // the message is already taken; sending it again would be worse
+	return nil
 }
 
 // wireMessage renders a minimal RFC 5322 plain-text message. Subject is

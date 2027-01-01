@@ -81,7 +81,7 @@ func TestBrowserSetupAndUserHTTPBoundaries(t *testing.T) {
 	}
 	memberCookie := sessionCookie(t, res)
 	res.Body.Close()
-	for _, path := range []string{"/api/auth/users", "/api/auth/oidc/settings"} {
+	for _, path := range []string{"/api/auth/users", "/api/auth/oidc/providers"} {
 		res = e.call("GET", path, reqOpts{cookie: memberCookie})
 		if res.StatusCode != 403 {
 			t.Fatalf("member accessed %s (%d)", path, res.StatusCode)

@@ -16,15 +16,17 @@
         : 'Nobody can sign themselves up. People join with an invite, or an instance admin adds them.'
     "
   >
-    <span class="badge">{{ openTo() ? 'Open to ' + openTo() : 'Invite only' }}</span>
+    <span class="badge">{{ openTo() ? openBadge() : 'Invite only' }}</span>
   </ui-setting>
 </section>
 
 <section class="settings-section" aria-labelledby="sso-h">
   <div class="section-head">
     <h2 id="sso-h">Single sign-on</h2>
-    @if (settings() && !provider()) {
-      <button type="button" class="btn btn-primary" (click)="edit()">Add provider</button>
+    @if (settings()) {
+      <button type="button" class="btn btn-primary" [disabled]="busy()" (click)="edit(null)">
+        Add provider
+      </button>
     }
   </div>
   @if (error()) {
@@ -35,7 +37,7 @@
       }
     </p>
   }
-  @if (provider(); as p) {
+  @for (p of settings()?.providers; track p.id) {
     <ui-setting [title]="p.displayName">
       @if (p.hasSecret) {
         <span badge class="badge" [class.badge-good]="p.enabled">{{
@@ -62,14 +64,14 @@
           [disabled]="busy()"
           (click)="test(p)"
         >
-          {{ testing() ? 'Testing…' : 'Test' }}
+          {{ testing() === p.id ? 'Testing…' : 'Test' }}
         </button>
         <button
           type="button"
           class="btn"
           [attr.aria-label]="'Edit ' + p.displayName"
           [disabled]="busy()"
-          (click)="edit()"
+          (click)="edit(p)"
         >
           Edit
         </button>
@@ -78,19 +80,21 @@
           class="btn"
           [attr.aria-label]="'Remove ' + p.displayName"
           [disabled]="busy()"
-          (click)="formError.set(''); deleting.set(true)"
+          (click)="askRemove(p)"
         >
           Remove
         </button>
       </div>
     </ui-setting>
-  } @else if (settings()) {
-    <p class="caption empty">
-      Add an OpenID Connect provider, such as Authentik, Keycloak or Okta, so people can sign in
-      with it.
-    </p>
-  } @else if (!error()) {
-    <p class="caption" role="status">Loading sign-in settings…</p>
+  } @empty {
+    @if (settings()) {
+      <p class="caption empty">
+        Add an OpenID Connect provider, such as Authentik, Keycloak or Okta, so people can sign in
+        with it.
+      </p>
+    } @else if (!error()) {
+      <p class="caption" role="status">Loading sign-in settings…</p>
+    }
   }
   @if (settings()?.callbackUrl; as address) {
     <ui-setting title="Callback address">
@@ -308,12 +312,12 @@
 </ui-entry-dialog>
 
 <ui-confirm
-  [open]="deleting()"
-  [title]="'Remove ' + (provider()?.displayName ?? 'this provider') + '?'"
-  description="People who sign in with it need a password instead, which you can set in Users. Their accounts stay. To pause it, turn it off in Edit."
+  [open]="!!deleting()"
+  [title]="'Remove ' + deleting()?.displayName + '?'"
+  [description]="deleting() ? removalText(deleting()!) : ''"
   action="Remove provider"
   [busy]="busy()"
   [error]="formError()"
   (confirmed)="remove()"
-  (dismissed)="deleting.set(false)"
+  (dismissed)="deleting.set(null)"
 />

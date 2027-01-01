@@ -29,7 +29,7 @@ func (a *Auth) enablePeople(mux *http.ServeMux) {
 	mux.HandleFunc("POST /api/auth/invite/oidc", a.handleInviteOIDC)
 
 	mux.HandleFunc("DELETE /api/auth/users/{id}", a.instanceAdmin(a.handleRemove))
-	mux.HandleFunc("DELETE /api/auth/oidc/settings", a.instanceAdmin(a.handleOIDCDelete))
+	mux.HandleFunc("DELETE /api/auth/oidc/providers/{id}", a.instanceAdmin(a.handleOIDCDelete))
 	mux.HandleFunc("GET /api/auth/logs", a.instanceAdmin(a.handleLogs))
 }
 
@@ -220,6 +220,7 @@ type inviteBody struct {
 	Username    string `json:"username"`
 	DisplayName string `json:"displayName"`
 	Password    string `json:"password"`
+	ProviderID  string `json:"providerId"`
 }
 
 // inviteRequest guards the public invite calls. The token comes in the body,
@@ -271,7 +272,7 @@ func (a *Auth) handleInviteOIDC(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	target, _, browser, err := a.oidc.StartInvite(r.Context(), in.Token)
+	target, _, browser, err := a.oidc.StartInvite(r.Context(), in.Token, asUUID(in.ProviderID))
 	if err != nil {
 		a.userError(w, r, err)
 		return
@@ -282,12 +283,13 @@ func (a *Auth) handleInviteOIDC(w http.ResponseWriter, r *http.Request) {
 
 func (a *Auth) handleOIDCDelete(w http.ResponseWriter, r *http.Request) {
 	p, _ := PrincipalFrom(r.Context())
-	if err := a.oidc.Delete(r.Context(), p.OwnerID, p.UserID); err != nil {
+	name, disconnected, err := a.oidc.Delete(r.Context(), p.OwnerID, p.UserID, asUUID(r.PathValue("id")))
+	if err != nil {
 		a.userError(w, r, err)
 		return
 	}
-	a.log.Info("auth.oidc_removed", "actor_id", uuidString(p.UserID))
-	writeJSON(w, 200, map[string]bool{"removed": true})
+	a.log.Info("auth.oidc_removed", "actor_id", uuidString(p.UserID), "provider", name, "connections_deleted", disconnected)
+	writeJSON(w, 200, map[string]any{"removed": true, "disconnected": disconnected})
 }
 func (a *Auth) handleLogs(w http.ResponseWriter, r *http.Request) {
 	level := slog.LevelDebug

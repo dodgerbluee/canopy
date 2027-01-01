@@ -126,15 +126,32 @@ func oidcFixture(t *testing.T, auto bool) (*OIDC, *testIssuer, User) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	_, err = s.Save(context.Background(), parseTestID(admin.ID), parseTestID(admin.ID), OIDCInput{DisplayName: "Test SSO", Issuer: p.issuer(), ClientID: "canopy-client", ClientSecret: "private-client-secret", Enabled: true, AutoJoin: auto, CurrentPassword: "garden-passphrase"})
+	_, err = s.Save(context.Background(), parseTestID(admin.ID), parseTestID(admin.ID), pgtype.UUID{}, OIDCInput{DisplayName: "Test SSO", Issuer: p.issuer(), ClientID: "canopy-client", ClientSecret: "private-client-secret", Enabled: true, AutoJoin: auto, CurrentPassword: "garden-passphrase"})
 	if err != nil {
 		t.Fatal(err)
 	}
 	return s, p, admin
 }
+
+// firstProvider is the zero value when there is none.
+func firstProvider(ctx context.Context, s *OIDC, owner pgtype.UUID) (p OIDCSettings, err error) {
+	all, err := s.Providers(ctx, owner)
+	if len(all) > 0 {
+		p = all[0]
+	}
+	return p, err
+}
+func onlyProvider(t *testing.T, s *OIDC, owner pgtype.UUID) pgtype.UUID {
+	t.Helper()
+	p, err := firstProvider(context.Background(), s, owner)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return parseTestID(p.ID)
+}
 func beginOIDCTest(t *testing.T, s *OIDC, p *testIssuer, owner, user, session pgtype.UUID) (state, browser, code string) {
 	t.Helper()
-	target, state, browser, err := s.Start(context.Background(), owner, user, session)
+	target, state, browser, err := s.Start(context.Background(), owner, onlyProvider(t, s, owner), user, session)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -145,7 +162,7 @@ func TestOIDCExplicitLinkThenLogin(t *testing.T) {
 	ctx := context.Background()
 	owner := parseTestID(admin.ID)
 	state, browser, code := beginOIDCTest(t, s, p, owner, pgtype.UUID{}, pgtype.UUID{})
-	if _, _, _, err := s.Finish(ctx, state, browser, code); !errors.Is(err, ErrNotLinked) {
+	if _, _, _, err := s.Finish(ctx, state, browser, code, ""); !errors.Is(err, ErrNotLinked) {
 		t.Fatalf("unknown identity granted access: %v", err)
 	}
 	_, local, err := s.Users.Login(ctx, "gardener", "garden-passphrase")
@@ -153,19 +170,19 @@ func TestOIDCExplicitLinkThenLogin(t *testing.T) {
 		t.Fatal(err)
 	}
 	state, browser, code = beginOIDCTest(t, s, p, owner, owner, local.Session.ID)
-	u, _, linked, err := s.Finish(ctx, state, browser, code)
+	u, _, linked, err := s.Finish(ctx, state, browser, code, "")
 	if err != nil || !linked || u.ID != admin.ID {
 		t.Fatalf("link: %+v %v %v", u, linked, err)
 	}
 	state, browser, code = beginOIDCTest(t, s, p, owner, pgtype.UUID{}, pgtype.UUID{})
-	u, sess, linked, err := s.Finish(ctx, state, browser, code)
+	u, sess, linked, err := s.Finish(ctx, state, browser, code, "")
 	if err != nil || linked || u.ID != admin.ID || sess.Token == "" {
 		t.Fatalf("SSO login: %+v %v", u, err)
 	}
-	if _, _, _, err = s.Finish(ctx, state, browser, code); !errors.Is(err, ErrOIDC) {
+	if _, _, _, err = s.Finish(ctx, state, browser, code, ""); !errors.Is(err, ErrOIDC) {
 		t.Fatalf("callback replay accepted: %v", err)
 	}
-	if err = s.Unlink(ctx, owner, owner, "garden-passphrase"); err != nil {
+	if err = s.Unlink(ctx, owner, onlyProvider(t, s, owner), owner, "garden-passphrase"); err != nil {
 		t.Fatal(err)
 	}
 }
@@ -177,7 +194,7 @@ func TestOIDCInviteLetsOneNewPersonInWithoutAutoJoin(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	target, state, browser, err := s.StartInvite(ctx, token)
+	target, state, browser, err := s.StartInvite(ctx, token, onlyProvider(t, s, owner))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -185,15 +202,15 @@ func TestOIDCInviteLetsOneNewPersonInWithoutAutoJoin(t *testing.T) {
 	if _, err = s.Users.InviteOffer(ctx, token); err != nil {
 		t.Fatalf("invite spent before sign-in finished: %v", err)
 	}
-	u, sess, linked, err := s.Finish(ctx, state, browser, p.issue(target))
+	u, sess, linked, err := s.Finish(ctx, state, browser, p.issue(target), "")
 	if err != nil || linked || u.Role != "ADMIN" || u.InstanceAdmin || u.HasPassword || sess.Token == "" {
 		t.Fatalf("join by invite: %+v %v", u, err)
 	}
-	if _, _, _, err = s.StartInvite(ctx, token); !errors.Is(err, ErrInvite) {
+	if _, _, _, err = s.StartInvite(ctx, token, onlyProvider(t, s, owner)); !errors.Is(err, ErrInvite) {
 		t.Fatalf("used invite started again: %v", err)
 	}
 	state, browser, code := beginOIDCTest(t, s, p, owner, pgtype.UUID{}, pgtype.UUID{})
-	if again, _, _, err := s.Finish(ctx, state, browser, code); err != nil || again.ID != u.ID {
+	if again, _, _, err := s.Finish(ctx, state, browser, code, ""); err != nil || again.ID != u.ID {
 		t.Fatalf("invited person could not sign in again: %+v %v", again, err)
 	}
 }
@@ -202,23 +219,23 @@ func TestOIDCSaveKeepsAnInstanceAdminWithoutAPasswordSignedIn(t *testing.T) {
 	ctx := context.Background()
 	owner := parseTestID(admin.ID)
 	state, browser, code := beginOIDCTest(t, s, p, owner, pgtype.UUID{}, pgtype.UUID{})
-	u, _, _, err := s.Finish(ctx, state, browser, code)
+	u, _, _, err := s.Finish(ctx, state, browser, code, "")
 	if err != nil {
 		t.Fatal(err)
 	}
 	if _, err = s.Users.Pool.Exec(ctx, "UPDATE auth_users SET instance_admin=true WHERE id=$1", u.ID); err != nil {
 		t.Fatal(err)
 	}
-	cfg, err := s.Settings(ctx, owner)
+	cfg, err := firstProvider(ctx, s, owner)
 	if err != nil {
 		t.Fatal(err)
 	}
 	in := OIDCInput{DisplayName: cfg.DisplayName, Issuer: cfg.Issuer, ClientID: cfg.ClientID, Enabled: false, Revision: cfg.Revision}
-	if _, err = s.Save(ctx, owner, parseTestID(u.ID), in); !errors.Is(err, ErrInput) {
+	if _, err = s.Save(ctx, owner, parseTestID(u.ID), parseTestID(cfg.ID), in); !errors.Is(err, ErrInput) {
 		t.Fatalf("locked themselves out: %v", err)
 	}
 	in.Enabled = true
-	if _, err = s.Save(ctx, owner, parseTestID(u.ID), in); err != nil {
+	if _, err = s.Save(ctx, owner, parseTestID(u.ID), parseTestID(cfg.ID), in); err != nil {
 		t.Fatalf("harmless change refused: %v", err)
 	}
 }
@@ -229,10 +246,10 @@ func TestOIDCAutoJoinMemberAndDisabledCannotRejoin(t *testing.T) {
 	owner := parseTestID(admin.ID)
 	state, browser, code := beginOIDCTest(t, s, p, owner, pgtype.UUID{}, pgtype.UUID{})
 	// A different browser cannot redeem the callback or consume the real attempt.
-	if _, _, _, err := s.Finish(ctx, state, "other-browser", code); !errors.Is(err, ErrOIDC) {
+	if _, _, _, err := s.Finish(ctx, state, "other-browser", code, ""); !errors.Is(err, ErrOIDC) {
 		t.Fatal("browser binding bypassed")
 	}
-	u, sess, _, err := s.Finish(ctx, state, browser, code)
+	u, sess, _, err := s.Finish(ctx, state, browser, code, "")
 	if err != nil || u.Role != "MEMBER" || u.HasPassword {
 		t.Fatalf("auto join: %+v %v", u, err)
 	}
@@ -243,7 +260,7 @@ func TestOIDCAutoJoinMemberAndDisabledCannotRejoin(t *testing.T) {
 		t.Fatal("disabled SSO session survived")
 	}
 	state, browser, code = beginOIDCTest(t, s, p, owner, pgtype.UUID{}, pgtype.UUID{})
-	if _, _, _, err = s.Finish(ctx, state, browser, code); !errors.Is(err, ErrLinkDisabled) {
+	if _, _, _, err = s.Finish(ctx, state, browser, code, ""); !errors.Is(err, ErrLinkDisabled) {
 		t.Fatalf("disabled identity rejoined: %v", err)
 	}
 }
@@ -253,7 +270,7 @@ func TestOIDCRejectsInvalidVerifiedClaims(t *testing.T) {
 			s, p, admin := oidcFixture(t, true)
 			p.mode = mode
 			state, browser, code := beginOIDCTest(t, s, p, parseTestID(admin.ID), pgtype.UUID{}, pgtype.UUID{})
-			if _, _, _, err := s.Finish(context.Background(), state, browser, code); !errors.Is(err, ErrOIDC) {
+			if _, _, _, err := s.Finish(context.Background(), state, browser, code, ""); !errors.Is(err, ErrOIDC) {
 				t.Fatalf("invalid %s accepted: %v", mode, err)
 			}
 			users, err := s.Users.List(context.Background(), parseTestID(admin.ID))
@@ -271,14 +288,14 @@ func TestOIDCRejectsExpiredOrChangedAttemptsAndRevokedLink(t *testing.T) {
 	if _, err := s.Users.Pool.Exec(ctx, "UPDATE oidc_attempts SET expires_at=now()-interval '1 second'"); err != nil {
 		t.Fatal(err)
 	}
-	if _, _, _, err := s.Finish(ctx, state, browser, code); !errors.Is(err, ErrOIDC) {
+	if _, _, _, err := s.Finish(ctx, state, browser, code, ""); !errors.Is(err, ErrOIDC) {
 		t.Fatal("expired attempt accepted")
 	}
 	state, browser, code = beginOIDCTest(t, s, p, owner, pgtype.UUID{}, pgtype.UUID{})
 	if _, err := s.Users.Pool.Exec(ctx, "UPDATE oidc_connections SET revision=revision+1"); err != nil {
 		t.Fatal(err)
 	}
-	if _, _, _, err := s.Finish(ctx, state, browser, code); !errors.Is(err, ErrOIDC) {
+	if _, _, _, err := s.Finish(ctx, state, browser, code, ""); !errors.Is(err, ErrOIDC) {
 		t.Fatal("stale configuration accepted")
 	}
 	_, local, err := s.Users.Login(ctx, "gardener", "garden-passphrase")
@@ -289,7 +306,7 @@ func TestOIDCRejectsExpiredOrChangedAttemptsAndRevokedLink(t *testing.T) {
 	if err = s.Users.Sessions.Revoke(ctx, local.Session.ID, owner); err != nil {
 		t.Fatal(err)
 	}
-	if _, _, _, err = s.Finish(ctx, state, browser, code); !errors.Is(err, ErrOIDC) {
+	if _, _, _, err = s.Finish(ctx, state, browser, code, ""); !errors.Is(err, ErrOIDC) {
 		t.Fatal("revoked link session accepted")
 	}
 }
@@ -304,7 +321,7 @@ func TestOIDCSecretEncryptedAndNeverReturned(t *testing.T) {
 	if string(ciphertext) == "private-client-secret" {
 		t.Fatal("plaintext client secret in DB")
 	}
-	cfg, err := s.Settings(ctx, owner)
+	cfg, err := firstProvider(ctx, s, owner)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -312,7 +329,7 @@ func TestOIDCSecretEncryptedAndNeverReturned(t *testing.T) {
 	if !cfg.HasSecret || strings.Contains(string(data), "private-client-secret") {
 		t.Fatal("bad public connection")
 	}
-	if check, err := s.Test(ctx, owner, nil); err != nil || check.Works == nil || !*check.Works {
+	if check, err := s.Test(ctx, owner, onlyProvider(t, s, owner), nil); err != nil || check.Works == nil || !*check.Works {
 		t.Fatalf("%+v %v", check, err)
 	}
 }
@@ -325,14 +342,14 @@ func TestOIDCRejectsBrokenPKCEAndDeniedFlowIsConsumed(t *testing.T) {
 	if _, err := s.Users.Pool.Exec(ctx, "UPDATE oidc_attempts SET verifier='tampered-verifier' WHERE state_hash=$1", HashToken(state)); err != nil {
 		t.Fatal(err)
 	}
-	if _, _, _, err := s.Finish(ctx, state, browser, code); !errors.Is(err, ErrOIDC) {
+	if _, _, _, err := s.Finish(ctx, state, browser, code, ""); !errors.Is(err, ErrOIDC) {
 		t.Fatal("invalid PKCE exchange accepted")
 	}
 	state, browser, code = beginOIDCTest(t, s, p, owner, pgtype.UUID{}, pgtype.UUID{})
-	if _, _, _, err := s.Finish(ctx, state, browser, ""); !errors.Is(err, ErrOIDC) {
+	if _, _, _, err := s.Finish(ctx, state, browser, "", ""); !errors.Is(err, ErrOIDC) {
 		t.Fatal("provider cancellation accepted")
 	}
-	if _, _, _, err := s.Finish(ctx, state, browser, code); !errors.Is(err, ErrOIDC) {
+	if _, _, _, err := s.Finish(ctx, state, browser, code, ""); !errors.Is(err, ErrOIDC) {
 		t.Fatal("cancelled attempt could be replayed")
 	}
 }
@@ -363,12 +380,12 @@ func TestOIDCTestNamesTheProblemWithoutSaving(t *testing.T) {
 		secure.URL:                          "certificate",
 		"http://auth.example.com":           "starting with https://",
 	} {
-		check, err := o.Test(ctx, owner, &OIDCInput{Issuer: issuer, ClientID: "canopy"})
+		check, err := o.Test(ctx, owner, pgtype.UUID{}, &OIDCInput{Issuer: issuer, ClientID: "canopy"})
 		if err != nil || (check.Works == nil) != (issuer == p.issuer()) || check.Works != nil && *check.Works || !strings.Contains(check.Reason, want) || strings.Contains(check.Reason, "private page") {
 			t.Errorf("%s: %+v %v, want %q", issuer, check, err, want)
 		}
 	}
-	if cfg, err := o.Settings(ctx, owner); err != nil || cfg.Revision != 0 {
+	if cfg, err := firstProvider(ctx, o, owner); err != nil || cfg.Revision != 0 {
 		t.Fatalf("a test saved the draft: %+v %v", cfg, err)
 	}
 }
@@ -382,7 +399,7 @@ func TestConnectingAndDisconnectingNeedThePassword(t *testing.T) {
 		t.Fatal(err)
 	}
 	for _, wrong := range []string{"", "wrong-passphrase"} {
-		if _, _, err = s.Link(ctx, owner, owner, local.Session.ID, wrong); !errors.Is(err, ErrInvalidCredential) {
+		if _, _, err = s.Link(ctx, owner, onlyProvider(t, s, owner), owner, local.Session.ID, wrong); !errors.Is(err, ErrInvalidCredential) {
 			t.Fatalf("started with %q: %v", wrong, err)
 		}
 	}
@@ -390,25 +407,25 @@ func TestConnectingAndDisconnectingNeedThePassword(t *testing.T) {
 	if err = s.Users.Pool.QueryRow(ctx, "SELECT count(*) FROM oidc_attempts").Scan(&started); err != nil || started != 0 {
 		t.Fatalf("%d connections started without the password: %v", started, err)
 	}
-	target, browser, err := s.Link(ctx, owner, owner, local.Session.ID, "garden-passphrase")
+	target, browser, err := s.Link(ctx, owner, onlyProvider(t, s, owner), owner, local.Session.ID, "garden-passphrase")
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, _, linked, err := s.Finish(ctx, stateOf(t, target), browser, p.issue(target)); err != nil || !linked {
+	if _, _, linked, err := s.Finish(ctx, stateOf(t, target), browser, p.issue(target), ""); err != nil || !linked {
 		t.Fatalf("connect: %v %v", linked, err)
 	}
 	for _, wrong := range []string{"", "wrong-passphrase"} {
-		if err = s.Unlink(ctx, owner, owner, wrong); !errors.Is(err, ErrInvalidCredential) {
+		if err = s.Unlink(ctx, owner, onlyProvider(t, s, owner), owner, wrong); !errors.Is(err, ErrInvalidCredential) {
 			t.Fatalf("disconnected with %q: %v", wrong, err)
 		}
 	}
-	if u, err := s.Users.ByID(ctx, owner, owner); err != nil || !u.OIDCLinked {
+	if u, err := s.Users.ByID(ctx, owner, owner); err != nil || len(u.Connections) != 1 {
 		t.Fatalf("a refused disconnect removed the link: %v", err)
 	}
-	if err = s.Unlink(ctx, owner, owner, "garden-passphrase"); err != nil {
+	if err = s.Unlink(ctx, owner, onlyProvider(t, s, owner), owner, "garden-passphrase"); err != nil {
 		t.Fatal(err)
 	}
-	if u, err := s.Users.ByID(ctx, owner, owner); err != nil || u.OIDCLinked {
+	if u, err := s.Users.ByID(ctx, owner, owner); err != nil || len(u.Connections) != 0 {
 		t.Fatalf("still connected: %v", err)
 	}
 }
@@ -472,19 +489,19 @@ func TestPendingConnectionEndsWhenTheAccountChanges(t *testing.T) {
 		if err != nil {
 			t.Fatalf("%s: %v", c.change, err)
 		}
-		target, browser, err := s.Link(ctx, owner, c.who, local.Session.ID, password[c.who])
+		target, browser, err := s.Link(ctx, owner, onlyProvider(t, s, owner), c.who, local.Session.ID, password[c.who])
 		if err != nil {
 			t.Fatalf("%s: %v", c.change, err)
 		}
 		if err = c.do(); err != nil {
 			t.Fatalf("%s: %v", c.change, err)
 		}
-		_, _, linked, err := s.Finish(ctx, stateOf(t, target), browser, p.issue(target))
+		_, _, linked, err := s.Finish(ctx, stateOf(t, target), browser, p.issue(target), "")
 		if c.change == "nothing" {
 			if err != nil || !linked {
 				t.Fatalf("connecting does not work at all: %v", err)
 			}
-			if err = s.Unlink(ctx, owner, c.who, password[c.who]); err != nil {
+			if err = s.Unlink(ctx, owner, onlyProvider(t, s, owner), c.who, password[c.who]); err != nil {
 				t.Fatal(err)
 			}
 			continue
@@ -500,7 +517,7 @@ func TestAccountWithoutAPasswordAsksAnAdmin(t *testing.T) {
 	ctx := context.Background()
 	owner := parseTestID(admin.ID)
 	state, browser, code := beginOIDCTest(t, s, p, owner, pgtype.UUID{}, pgtype.UUID{})
-	u, sess, _, err := s.Finish(ctx, state, browser, code)
+	u, sess, _, err := s.Finish(ctx, state, browser, code, "")
 	if err != nil || u.HasPassword {
 		t.Fatalf("join: %+v %v", u, err)
 	}
@@ -515,16 +532,19 @@ func TestAccountWithoutAPasswordAsksAnAdmin(t *testing.T) {
 			_, err := s.Users.UpdateSelf(ctx, owner, id, SelfInput{Username: u.Username, DisplayName: u.DisplayName, Email: &email, CurrentPassword: "guess"})
 			return err
 		},
-		"delete":     func() error { return s.Users.RemoveSelf(ctx, owner, id, "") },
-		"connect":    func() error { _, _, err := s.Link(ctx, owner, id, sess.Session.ID, ""); return err },
-		"disconnect": func() error { return s.Unlink(ctx, owner, id, "") },
+		"delete": func() error { return s.Users.RemoveSelf(ctx, owner, id, "") },
+		"connect": func() error {
+			_, _, err := s.Link(ctx, owner, onlyProvider(t, s, owner), id, sess.Session.ID, "")
+			return err
+		},
+		"disconnect": func() error { return s.Unlink(ctx, owner, onlyProvider(t, s, owner), id, "") },
 	} {
 		if err := try(); !errors.Is(err, ErrNoPassword) || !strings.Contains(err.Error(), "ask an instance admin") {
 			t.Errorf("%s: %v", name, err)
 		}
 	}
 	after, err := s.Users.UpdateSelf(ctx, owner, id, SelfInput{Username: u.Username, DisplayName: "New Name"})
-	if err != nil || after.DisplayName != "New Name" || after.Username != u.Username || after.Email != "" || !after.OIDCLinked {
+	if err != nil || after.DisplayName != "New Name" || after.Username != u.Username || after.Email != "" || len(after.Connections) != 1 {
 		t.Fatalf("name: %+v %v", after, err)
 	}
 
@@ -541,7 +561,7 @@ func TestAccountWithoutAPasswordAsksAnAdmin(t *testing.T) {
 	if err = s.Users.ResetPassword(ctx, "newcomer", "operator-passphrase"); err != nil {
 		t.Fatal(err)
 	}
-	if err = s.Unlink(ctx, owner, id, "operator-passphrase"); err != nil {
+	if err = s.Unlink(ctx, owner, onlyProvider(t, s, owner), id, "operator-passphrase"); err != nil {
 		t.Fatalf("with a password from the operator: %v", err)
 	}
 	if _, _, err = s.Users.Login(ctx, "newcomer", "operator-passphrase"); err != nil {

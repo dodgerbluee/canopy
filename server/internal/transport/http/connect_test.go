@@ -60,9 +60,10 @@ func newFakeProvider(t *testing.T) *fakeProvider {
 
 type connectEnv struct {
 	*testEnv
-	t        *testing.T
-	admin    client
-	provider *fakeProvider
+	t          *testing.T
+	admin      client
+	provider   *fakeProvider
+	providerID string
 }
 
 const connectOwn = "garden-passphrase"
@@ -89,8 +90,18 @@ func newConnectEnv(t *testing.T, autoJoin bool, limit int) *connectEnv {
 	if autoJoin {
 		join = "true"
 	}
-	c.admin.do(t, "PUT", "/api/auth/oidc/settings", `{"displayName":"Garden ID","issuer":"`+c.provider.URL+`","clientId":"canopy","clientSecret":"s","enabled":true,"autoJoin":`+join+`,"revision":0,"currentPassword":"`+connectOwn+`"}`, 200)
+	c.providerID = c.addProvider("Garden ID", c.provider, join)
 	return c
+}
+
+// addProvider saves one that is on and returns its ID.
+func (c *connectEnv) addProvider(name string, p *fakeProvider, join string) string {
+	c.t.Helper()
+	var saved struct{ ID string }
+	if err := json.Unmarshal([]byte(c.admin.do(c.t, "POST", "/api/auth/oidc/providers", `{"displayName":"`+name+`","issuer":"`+p.URL+`","clientId":"canopy","clientSecret":"s","enabled":true,"autoJoin":`+join+`,"revision":0,"currentPassword":"`+connectOwn+`"}`, 200)), &saved); err != nil {
+		c.t.Fatal(err)
+	}
+	return saved.ID
 }
 func (c *connectEnv) exec(sql string, args ...any) {
 	c.t.Helper()
@@ -120,14 +131,20 @@ func (c *connectEnv) browser() browser {
 // sso goes through the provider as that person and returns where it ends.
 func (b browser) sso(subject, username string) string {
 	b.c.t.Helper()
-	b.c.provider.subject, b.c.provider.username = subject, username
+	return b.ssoWith(b.c.provider, "", subject, username)
+}
+
+// ssoWith is sso through the provider behind another button.
+func (b browser) ssoWith(p *fakeProvider, identifier, subject, username string) string {
+	b.c.t.Helper()
+	p.subject, p.username = subject, username
 	hc := http.Client{Jar: b.jar, CheckRedirect: func(r *http.Request, _ []*http.Request) error {
 		if strings.HasPrefix(r.URL.Path, "/api/") || r.URL.Path == "/authorize" {
 			return nil
 		}
 		return http.ErrUseLastResponse
 	}}
-	res, err := hc.Get(b.c.srv.URL + "/api/auth/oidc/start")
+	res, err := hc.Get(b.c.srv.URL + strings.TrimSuffix("/api/auth/oidc/start/"+identifier, "/"))
 	if err != nil {
 		b.c.t.Fatal(err)
 	}
@@ -411,7 +428,7 @@ func TestConnectThroughAnInviteKeepsIt(t *testing.T) {
 	var start struct {
 		URL string `json:"url"`
 	}
-	_ = json.Unmarshal([]byte(b.do("POST", "/api/auth/invite/oidc", `{"token":"`+invite.Token+`"}`, 200)), &start)
+	_ = json.Unmarshal([]byte(b.do("POST", "/api/auth/invite/oidc", `{"token":"`+invite.Token+`","providerId":"`+c.providerID+`"}`, 200)), &start)
 	c.provider.subject, c.provider.username = "person-1", "sam"
 	hc := http.Client{Jar: b.jar, CheckRedirect: func(r *http.Request, _ []*http.Request) error {
 		if r.URL.Path == "/connect-account" {
@@ -446,7 +463,7 @@ func TestAdminDisconnectsOverHTTP(t *testing.T) {
 		}
 		return
 	}
-	path := func(name string) string { return "/api/auth/users/" + id(name) + "/oidc" }
+	path := func(name string) string { return "/api/auth/users/" + id(name) + "/oidc/" + e.providerID }
 	refused := func(c client, name string, status int, want string) {
 		t.Helper()
 		if msg := c.do(t, "DELETE", path(name), "", status); !strings.Contains(msg, want) {
@@ -460,7 +477,7 @@ func TestAdminDisconnectsOverHTTP(t *testing.T) {
 	refused(helper, own, 403, "admin")
 	refused(e.admin, own, 403, "under Settings")
 	refused(e.admin, "helper", 404, "not connected")
-	if _, err := e.pool.Exec(ctx, "INSERT INTO oidc_identities(issuer,subject,user_id) SELECT 'https://id.example.com','h',id FROM auth_users WHERE username='helper'"); err != nil {
+	if _, err := e.pool.Exec(ctx, "INSERT INTO oidc_identities(provider_id,issuer,subject,user_id) SELECT p.id,p.issuer,'h',u.id FROM auth_users u,oidc_connections p WHERE username='helper'"); err != nil {
 		t.Fatal(err)
 	}
 	var hash string
@@ -476,6 +493,59 @@ func TestAdminDisconnectsOverHTTP(t *testing.T) {
 	refused(e.admin, "helper", 409, "Set a password first, or they can’t get in.")
 	set(hash)
 	helper.do(t, "GET", "/api/auth/me", "", 200)
+	epoch := "SELECT browser_epoch FROM auth_users WHERE username='helper'"
+	var before, after int
+	if err := e.pool.QueryRow(ctx, epoch).Scan(&before); err != nil {
+		t.Fatal(err)
+	}
 	e.admin.do(t, "DELETE", path("helper"), "", 200)
 	helper.do(t, "GET", "/api/auth/me", "", 401)
+	if err := e.pool.QueryRow(ctx, epoch).Scan(&after); err != nil || after <= before {
+		t.Fatalf("their browsers are still known: %d then %d, %v", before, after, err)
+	}
+}
+
+// An account that is connected to one provider can still be connected to
+// another, and each button leads to its own.
+func TestConnectASecondProvider(t *testing.T) {
+	c := newConnectEnv(t, true, 100)
+	second := newFakeProvider(t)
+	c.addProvider("Work login", second, "true")
+	options := c.browser().do("GET", "/api/auth/options", "", 200)
+	if !strings.Contains(options, `"identifier":"garden-id","name":"Garden ID"`) || strings.Index(options, `"identifier":"work-login"`) < strings.Index(options, "garden-id") {
+		t.Fatalf("buttons: %s", options)
+	}
+	b := c.browser()
+	b.ssoWith(c.provider, "garden-id", "person-1", "sam")
+	b.connect("sam-passphrase", 200)
+	b = c.browser()
+	if to := b.ssoWith(second, "work-login", "person-1", "sam"); to != "/connect-account" {
+		t.Fatalf("sent to %q", to)
+	}
+	if got := b.do("GET", "/api/auth/oidc/connect", "", 200); !strings.Contains(got, "Work login") {
+		t.Fatalf("offer: %s", got)
+	}
+	b.connect("sam-passphrase", 200)
+	b.signedInAs("sam")
+	for p, identifier := range map[*fakeProvider]string{c.provider: "garden-id", second: "work-login"} {
+		next := c.browser()
+		if to := next.ssoWith(p, identifier, "person-1", "sam"); to != "/" {
+			t.Fatalf("%s went to %q", identifier, to)
+		}
+		next.signedInAs("sam")
+	}
+	if c.count(accounts) != 2 || c.count(identities) != 2 {
+		t.Fatal("not one account with two connections")
+	}
+	if to := c.browser().ssoWith(second, "nothing", "person-1", "sam"); to != "/login?oidc=failed" {
+		t.Fatalf("an unknown button went to %q", to)
+	}
+	if got := c.admin.do(t, "DELETE", "/api/auth/oidc/providers/"+c.providerID, "", 200); !strings.Contains(got, `"disconnected":1`) {
+		t.Fatalf("removed: %s", got)
+	}
+	if to := c.browser().ssoWith(second, "work-login", "person-1", "sam"); to != "/" {
+		t.Fatalf("the other one went to %q", to)
+	}
+	c.admin.do(t, "DELETE", "/api/auth/oidc/providers/"+c.providerID, "", 404)
+	c.admin.do(t, "DELETE", "/api/auth/oidc/providers/x", "", 404)
 }

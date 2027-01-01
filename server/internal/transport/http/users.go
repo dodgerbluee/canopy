@@ -24,11 +24,14 @@ func (a *Auth) EnableUsers(mux *http.ServeMux, users *identity.Users, oidc *iden
 	mux.HandleFunc("GET /api/auth/users", a.instanceAdmin(a.handleUsers))
 	mux.HandleFunc("POST /api/auth/users", a.instanceAdmin(a.handleUserEdit))
 	mux.HandleFunc("PUT /api/auth/users/{id}", a.instanceAdmin(a.handleUserEdit))
-	mux.HandleFunc("DELETE /api/auth/users/{id}/oidc", a.instanceAdmin(a.handleOIDCDisconnect))
-	mux.HandleFunc("GET /api/auth/oidc/settings", a.instanceAdmin(a.handleOIDCSettings))
-	mux.HandleFunc("PUT /api/auth/oidc/settings", a.instanceAdmin(a.handleOIDCSave))
+	mux.HandleFunc("DELETE /api/auth/users/{id}/oidc/{provider}", a.instanceAdmin(a.handleOIDCDisconnect))
+	mux.HandleFunc("GET /api/auth/oidc/providers", a.instanceAdmin(a.handleOIDCProviders))
+	mux.HandleFunc("POST /api/auth/oidc/providers", a.instanceAdmin(a.handleOIDCSave))
+	mux.HandleFunc("PUT /api/auth/oidc/providers/{id}", a.instanceAdmin(a.handleOIDCSave))
+	mux.HandleFunc("POST /api/auth/oidc/providers/{id}/test", a.instanceAdmin(a.handleOIDCTest))
 	mux.HandleFunc("POST /api/auth/oidc/test", a.instanceAdmin(a.handleOIDCTest))
 	mux.HandleFunc("GET /api/auth/oidc/start", a.handleOIDCStart)
+	mux.HandleFunc("GET /api/auth/oidc/start/{identifier}", a.handleOIDCStart)
 	mux.HandleFunc("POST /api/auth/oidc/link", a.RequirePrincipal(a.handleOIDCLink))
 	mux.HandleFunc("POST /api/auth/oidc/unlink", a.RequirePrincipal(a.handleOIDCUnlink))
 	mux.HandleFunc("GET /api/auth/oidc/callback", a.handleOIDCCallback)
@@ -73,11 +76,13 @@ func (a *Auth) userError(w http.ResponseWriter, r *http.Request, err error) {
 		status, code, message = 409, "SETUP_COMPLETE", "Setup is already complete. Sign in instead."
 	case errors.Is(err, identity.ErrLastAdmin):
 		status, code, message = 409, "LAST_ADMIN", err.Error()
+	case errors.Is(err, identity.ErrProviderGone):
+		status, code, message = 404, "PROVIDER_REMOVED", err.Error()
 	case errors.Is(err, identity.ErrDisconnectNotLinked):
 		status, code, message = 404, "NOT_CONNECTED", err.Error()
 	case errors.Is(err, identity.ErrDisconnectNoPassword):
 		status, code, message = 409, "NO_PASSWORD", err.Error()
-	case errors.Is(err, identity.ErrConflict), errors.Is(err, identity.ErrUsername):
+	case errors.Is(err, identity.ErrConflict), errors.Is(err, identity.ErrUsername), errors.Is(err, identity.ErrProviderName):
 		status, code, message = 409, "CONFLICT", err.Error()
 	case errors.Is(err, identity.ErrInput):
 		status, code, message = 400, "INVALID_REQUEST", err.Error()
@@ -101,6 +106,14 @@ func sentence(message string) string {
 	}
 	return message
 }
+
+// offeredProvider is what anyone may know about a provider that is on.
+type offeredProvider struct {
+	ID         string `json:"id"`
+	Identifier string `json:"identifier"`
+	Name       string `json:"name"`
+}
+
 func (a *Auth) handleOptions(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Cache-Control", "no-store")
 	if cookie, err := r.Cookie("canopy_registration"); err == nil {
@@ -110,7 +123,7 @@ func (a *Auth) handleOptions(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		if available {
-			writeJSON(w, 200, map[string]any{"setupRequired": true, "claimExisting": true, "oidcName": ""})
+			writeJSON(w, 200, map[string]any{"setupRequired": true, "claimExisting": true, "providers": []offeredProvider{}})
 			return
 		}
 		a.registrationCookie(w, "", true)
@@ -120,7 +133,7 @@ func (a *Auth) handleOptions(w http.ResponseWriter, r *http.Request) {
 		a.userError(w, r, err)
 		return
 	}
-	name := ""
+	offered := []offeredProvider{}
 	if !setup {
 		var owner pgtype.UUID
 		err = a.users.Pool.QueryRow(r.Context(), "SELECT id FROM owner ORDER BY created_at LIMIT 1").Scan(&owner)
@@ -128,16 +141,18 @@ func (a *Auth) handleOptions(w http.ResponseWriter, r *http.Request) {
 			a.userError(w, r, err)
 			return
 		}
-		cfg, err := a.oidc.Settings(r.Context(), owner)
+		providers, err := a.oidc.Providers(r.Context(), owner)
 		if err != nil {
 			a.userError(w, r, err)
 			return
 		}
-		if cfg.Enabled {
-			name = cfg.DisplayName
+		for _, p := range providers {
+			if p.Enabled {
+				offered = append(offered, offeredProvider{p.ID, p.Identifier, p.DisplayName})
+			}
 		}
 	}
-	writeJSON(w, 200, map[string]any{"setupRequired": setup, "oidcName": name})
+	writeJSON(w, 200, map[string]any{"setupRequired": setup, "providers": offered})
 }
 func (a *Auth) handleSetup(w http.ResponseWriter, r *http.Request) {
 	if !a.originOK(r) {

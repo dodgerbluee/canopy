@@ -99,6 +99,13 @@ form:not(.form) {
   justify-content: center;
   gap: var(--sp-2);
 }
+.providers {
+  display: grid;
+  gap: var(--sp-3);
+}
+.providers .btn {
+  overflow-wrap: anywhere;
+}
 .field-error {
   margin: 0;
 }

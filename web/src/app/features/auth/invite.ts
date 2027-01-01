@@ -1,7 +1,12 @@
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { AccountsClient, type InviteOffer, type SignInOptions } from '../../core/auth/accounts';
+import {
+  AccountsClient,
+  type InviteOffer,
+  type OfferedProvider,
+  type SignInOptions,
+} from '../../core/auth/accounts';
 import { hasMinimumPassword } from '../../core/auth/password';
 import { SessionService } from '../../core/auth/session';
 import { UiIcon } from '../../ui/icon';
@@ -37,10 +42,14 @@ import { UiReveal } from '../../ui/reveal';
         </div>
       } @else if (offer()) {
         <form class="form" (ngSubmit)="join()">
-          @if (ssoName()) {
-            <button type="button" class="btn" [disabled]="busy()" (click)="useSSO()">
-              Continue with {{ ssoName() }}
-            </button>
+          @if (providers().length) {
+            <div class="providers">
+              @for (p of providers(); track p.id) {
+                <button type="button" class="btn" [disabled]="busy()" (click)="useSSO(p)">
+                  Continue with {{ p.name }}
+                </button>
+              }
+            </div>
             <p class="field-hint">Or choose a username and password:</p>
           }
           <label for="invite-username"
@@ -96,7 +105,7 @@ export class InvitePage {
   private readonly router = inject(Router);
   private readonly token = inject(ActivatedRoute).snapshot.fragment ?? '';
   readonly offer = signal<InviteOffer | null>(null);
-  readonly ssoName = signal('');
+  readonly providers = signal<OfferedProvider[]>([]);
   readonly signedInAs = signal('');
   readonly error = signal('');
   readonly busy = signal(false);
@@ -116,7 +125,7 @@ export class InvitePage {
         this.api.request<SignInOptions>('options'),
       ]);
       this.offer.set(offer);
-      this.ssoName.set(options.oidcName);
+      this.providers.set(options.providers);
     } catch (e) {
       this.error.set((e as Error).message);
     }
@@ -138,10 +147,11 @@ export class InvitePage {
       this.busy.set(false);
     }
   }
-  useSSO(): Promise<void> {
+  useSSO(provider: OfferedProvider): Promise<void> {
     return this.run(async () => {
       const { url } = await this.api.request<{ url: string }>('invite/oidc', 'POST', {
         token: this.token,
+        providerId: provider.id,
       });
       window.location.assign(url);
     });

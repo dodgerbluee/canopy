@@ -839,10 +839,10 @@ func TestBackupRestoresUsersAndDisablesSSOUntilReviewed(t *testing.T) {
 	if _, err := e.pool.Exec(e.ctx, "INSERT INTO auth_users(id,owner_id,username,display_name,role,disabled,password_hash) VALUES($1,$2,'helper','Helper','MEMBER',true,'fixture-hash')", member, owner); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := e.pool.Exec(e.ctx, "INSERT INTO oidc_connections(owner_id,display_name,issuer,client_id,secret,enabled) VALUES($1,'Garden SSO','https://auth.example.com','canopy',$2,true)", owner, []byte{1, 2, 3}); err != nil {
+	if _, err := e.pool.Exec(e.ctx, "INSERT INTO oidc_connections(owner_id,identifier,display_name,issuer,client_id,secret,enabled) VALUES($1,'garden-sso','Garden SSO','https://auth.example.com','canopy',$2,true)", owner, []byte{1, 2, 3}); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := e.pool.Exec(e.ctx, "INSERT INTO oidc_identities(issuer,subject,user_id) VALUES('https://auth.example.com','helper-subject',$1)", member); err != nil {
+	if _, err := e.pool.Exec(e.ctx, "INSERT INTO oidc_identities(provider_id,issuer,subject,user_id) SELECT id,issuer,'helper-subject',$1 FROM oidc_connections", member); err != nil {
 		t.Fatal(err)
 	}
 	// An archive from before instance admins existed carries no value for them.
@@ -899,5 +899,39 @@ func TestRestoresABackupFromBeforeAColumnWasAdded(t *testing.T) {
 	var people, epoch int
 	if err := b.pool.QueryRow(b.ctx, "SELECT count(*),coalesce(max(browser_epoch),-1) FROM auth_users").Scan(&people, &epoch); err != nil || people == 0 || epoch != 0 {
 		t.Fatal(people, epoch, err)
+	}
+}
+
+// A backup from when there was one sign-in provider: the people it can sign in
+// stay connected, and what removed providers left behind is not restored.
+func TestRestoresABackupWithOneProvider(t *testing.T) {
+	e := newEnv(t)
+	exec := func(sql string, args ...any) {
+		t.Helper()
+		if _, err := e.pool.Exec(e.ctx, sql, args...); err != nil {
+			t.Fatal(err)
+		}
+	}
+	migration, err := candb.Migrations.ReadFile("migrations/00034_oidc_providers.sql")
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, down, _ := strings.Cut(string(migration), "-- +goose Down")
+	exec(down)
+	exec("ALTER TABLE auth_users DROP COLUMN browser_epoch") // from the migration before it
+	exec("INSERT INTO oidc_connections(owner_id,display_name,issuer,client_id,secret,enabled) SELECT id,'Garden SSO','https://auth.example.com','canopy','x',true FROM owner")
+	exec("INSERT INTO oidc_identities(issuer,subject,user_id) SELECT v.issuer,'them',id FROM auth_users,(VALUES('https://auth.example.com'),('https://gone.example.com')) v(issuer)")
+	sum, err := e.svc.Backup(e.ctx, BackupOptions{Dest: t.TempDir()})
+	if err != nil {
+		t.Fatal(err)
+	}
+	b := blankEnv(t)
+	if _, err = b.svc.Restore(b.ctx, RestoreOptions{Archive: sum.Archive, Ledger: sum.Ledger}); err != nil {
+		t.Fatal(err)
+	}
+	var got string
+	if err = b.pool.QueryRow(b.ctx, `SELECT string_agg(concat_ws(' ',p.display_name,p.identifier,p.scopes,p.enabled,i.issuer,i.subject,i.connected_at),'|')
+ FROM oidc_identities i JOIN oidc_connections p ON p.id=i.provider_id`).Scan(&got); err != nil || got != "Garden SSO sso openid,profile,email f https://auth.example.com them" {
+		t.Fatalf("%q %v", got, err)
 	}
 }

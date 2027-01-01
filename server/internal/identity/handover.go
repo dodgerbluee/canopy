@@ -55,6 +55,9 @@ func (s *Users) PrepareHandover(ctx context.Context) (string, error) {
 	if _, err = tx.Exec(ctx, "UPDATE oidc_connections SET enabled=false,revision=revision+1 WHERE owner_id=$1", owner); err != nil {
 		return "", err
 	}
+	if _, err = tx.Exec(ctx, "DELETE FROM oidc_pending_links WHERE owner_id=$1", owner); err != nil {
+		return "", err
+	}
 	if _, err = tx.Exec(ctx, "DELETE FROM oidc_attempts WHERE owner_id=$1", owner); err != nil {
 		return "", err
 	}

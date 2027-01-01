@@ -33,48 +33,48 @@
         [detail]="
           user.hasPassword
             ? 'Changing it signs out your other devices.'
-            : 'You sign in through ' + (ssoName() || 'single sign-on') + '. ' + askForPassword(user)
+            : 'You sign in through ' + signsInWith() + '. ' + askForPassword(user)
         "
       >
         @if (user.hasPassword) {
           <button type="button" class="btn" (click)="editPassword()">Change password</button>
         }
       </ui-setting>
-      @if (user.oidcLinked) {
-        <ui-setting
-          [title]="ssoName() || 'Single sign-on'"
-          [detail]="
-            !ssoName()
-              ? 'Turned off for this Canopy, so it cannot be used to sign in.'
-              : user.hasPassword
-                ? 'You can sign in with this instead of your password.'
-                : 'This is the only way you can sign in, so it cannot be disconnected.'
-          "
-        >
-          <span badge class="badge" [class.badge-good]="ssoName()">{{
-            ssoName() ? 'Connected' : 'Not available'
-          }}</span>
-          @if (user.hasPassword) {
-            <button type="button" class="btn" [disabled]="busy()" (click)="askLink('disconnect')">
-              Disconnect
-            </button>
+      @if (user.connections.length || providers().length) {
+        <section class="sso" aria-labelledby="sso-h">
+          <h3 id="sso-h">Single sign-on</h3>
+          <p class="caption">Sign in with these instead of your password.</p>
+          @if (user.connections.length) {
+            <connections-table
+              [connections]="user.connections"
+              [action]="user.hasPassword"
+              [disabled]="busy()"
+              (disconnect)="askLink('disconnect', $event.providerId, $event.provider)"
+            />
+          } @else {
+            <p class="none">You have not connected any yet.</p>
           }
-        </ui-setting>
-      } @else if (ssoName()) {
-        <ui-setting
-          [title]="ssoName()"
-          [detail]="
-            user.hasPassword
-              ? 'Connect it to sign in without a Canopy password.'
-              : 'Connecting it takes a password. ' + askForPassword(user)
-          "
-        >
-          @if (user.hasPassword) {
-            <button type="button" class="btn" [disabled]="busy()" (click)="askLink('connect')">
-              Connect {{ ssoName() }}
-            </button>
+          @for (p of connectable(); track p.id) {
+            <ui-setting
+              [title]="p.name"
+              [detail]="
+                user.hasPassword ? '' : 'Connecting it takes a password. ' + askForPassword(user)
+              "
+            >
+              @if (user.hasPassword) {
+                <button
+                  type="button"
+                  class="btn"
+                  [attr.aria-label]="'Connect ' + p.name"
+                  [disabled]="busy()"
+                  (click)="askLink('connect', p.id, p.name)"
+                >
+                  Connect
+                </button>
+              }
+            </ui-setting>
           }
-        </ui-setting>
+        </section>
       }
     }
     <ui-setting
@@ -218,13 +218,13 @@
   #linkEntry
   [open]="!!linking()"
   [title]="
-    linking() === 'disconnect'
-      ? 'Disconnect ' + (ssoName() || 'single sign-on') + '?'
-      : 'Connect ' + ssoName()
+    linking()?.what === 'disconnect'
+      ? 'Disconnect ' + linking()!.name + '?'
+      : 'Connect ' + linking()?.name
   "
   [description]="
-    linking() === 'disconnect'
-      ? 'You will sign in with your username and password.'
+    linking()?.what === 'disconnect'
+      ? 'You will sign in with your password or another provider.'
       : 'Confirm it is you. Then sign in there to finish.'
   "
   size="compact"
@@ -251,7 +251,7 @@
         Cancel
       </button>
       <button type="submit" class="btn btn-primary" [disabled]="busy()">
-        {{ busy() ? 'Checking…' : linking() === 'disconnect' ? 'Disconnect' : 'Continue' }}
+        {{ busy() ? 'Checking…' : linking()?.what === 'disconnect' ? 'Disconnect' : 'Continue' }}
       </button>
     </div>
   </form>

@@ -45,21 +45,22 @@ func fails(reason string) ProviderCheck {
 	return ProviderCheck{&no, reason}
 }
 
-// Test tries the saved provider, or with draft what is typed in the form, and
-// says what is wrong in words. Nobody signs in and nothing is saved.
-func (s *OIDC) Test(ctx context.Context, owner pgtype.UUID, draft *OIDCInput) (ProviderCheck, error) {
+// Test tries a saved provider, or with draft what is typed in its form, and says
+// what is wrong in words. Without an id the form is for a new provider. Nobody
+// signs in and nothing is saved.
+func (s *OIDC) Test(ctx context.Context, owner, id pgtype.UUID, draft *OIDCInput) (ProviderCheck, error) {
 	ctx, cancel := context.WithTimeout(ctx, 20*time.Second)
 	defer cancel()
-	cfg, err := s.Settings(ctx, owner)
-	if err != nil {
-		return ProviderCheck{}, err
-	}
-	secret := ""
-	if cfg.HasSecret {
-		if cfg, secret, err = s.config(ctx, owner); err != nil {
+	cfg, secret := OIDCSettings{Scopes: newProviderScopes}, ""
+	if id.Valid {
+		var sealed []byte
+		var err error
+		if cfg, sealed, err = s.saved(ctx, owner, id); err != nil {
 			return ProviderCheck{}, err
 		}
-	} else if draft == nil && cfg.Revision > 0 {
+		secret, _ = s.box.open(sealed, uuidString(owner))
+	}
+	if draft == nil && !cfg.HasSecret {
 		return fails("Its client secret can’t be read any more. Press Edit and enter it again."), nil
 	}
 	if draft != nil {

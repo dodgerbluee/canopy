@@ -47,13 +47,24 @@ type User struct {
 	Disabled    bool   `json:"disabled"`
 	Primary     bool   `json:"primary"`
 	HasPassword bool   `json:"hasPassword"`
-	OIDCLinked  bool   `json:"oidcLinked"`
+	// Connections are the providers this person can sign in with.
+	Connections []ProviderConnection `json:"connections"`
 	// InstanceAdmin manages every account, sign-in and server messages. It is
 	// separate from Role, which is what this person may do in the garden.
 	InstanceAdmin bool       `json:"instanceAdmin"`
 	Avatar        string     `json:"avatar"`
 	CreatedAt     time.Time  `json:"createdAt"`
 	LastLoginAt   *time.Time `json:"lastLoginAt"`
+}
+
+// ProviderConnection is someone's connection to a sign-in provider. The dates
+// are nil when it was made before they were recorded, or has not been used.
+type ProviderConnection struct {
+	ProviderID  string     `json:"providerId"`
+	Provider    string     `json:"provider"`
+	Enabled     bool       `json:"enabled"`
+	ConnectedAt *time.Time `json:"connectedAt"`
+	LastUsedAt  *time.Time `json:"lastUsedAt"`
 }
 type UserInput struct {
 	Username    string `json:"username"`
@@ -178,10 +189,12 @@ func (s *Users) Setup(ctx context.Context, in SetupInput) (User, dbgen.Workspace
 	return u, ws, err
 }
 
-const userColumns = `u.id::text,u.username,u.display_name,coalesce(u.email,''),u.role,u.disabled,u.is_primary,(u.is_primary OR u.password_hash<>''),EXISTS(SELECT 1 FROM oidc_identities i WHERE i.user_id=u.id),coalesce(u.instance_admin,false),CASE WHEN u.avatar IS NULL THEN '' ELSE '/api/auth/avatars/'||u.id||'?v='||extract(epoch FROM u.avatar_updated_at)::bigint END,u.created_at,u.last_login_at`
+// A provider vouches only for connections made at its current address.
+const userColumns = `u.id::text,u.username,u.display_name,coalesce(u.email,''),u.role,u.disabled,u.is_primary,(u.is_primary OR u.password_hash<>''),coalesce((SELECT jsonb_agg(jsonb_build_object('providerId',p.id,'provider',p.display_name,'enabled',p.enabled,'connectedAt',i.connected_at,'lastUsedAt',i.last_used_at) ORDER BY p.created_at,p.id)
+ FROM oidc_identities i JOIN oidc_connections p ON p.id=i.provider_id AND p.issuer=i.issuer WHERE i.user_id=u.id),'[]'),coalesce(u.instance_admin,false),CASE WHEN u.avatar IS NULL THEN '' ELSE '/api/auth/avatars/'||u.id||'?v='||extract(epoch FROM u.avatar_updated_at)::bigint END,u.created_at,u.last_login_at`
 
 func readUser(row pgx.Row) (u User, err error) {
-	err = row.Scan(&u.ID, &u.Username, &u.DisplayName, &u.Email, &u.Role, &u.Disabled, &u.Primary, &u.HasPassword, &u.OIDCLinked, &u.InstanceAdmin, &u.Avatar, &u.CreatedAt, &u.LastLoginAt)
+	err = row.Scan(&u.ID, &u.Username, &u.DisplayName, &u.Email, &u.Role, &u.Disabled, &u.Primary, &u.HasPassword, &u.Connections, &u.InstanceAdmin, &u.Avatar, &u.CreatedAt, &u.LastLoginAt)
 	return
 }
 func (s *Users) ByID(ctx context.Context, owner, id pgtype.UUID) (User, error) {

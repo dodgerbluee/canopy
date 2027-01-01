@@ -175,13 +175,23 @@ func TestUpgradeExistingGardenAndSessionFromVersion16(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	providers, err := candb.Migrations.ReadFile("migrations/00034_oidc_providers.sql")
+	if err != nil {
+		t.Fatal(err)
+	}
+	provide := strings.Split(string(providers), "-- +goose Down")
+	scopes, err := candb.Migrations.ReadFile("migrations/00032_oidc_scopes.sql")
+	if err != nil {
+		t.Fatal(err)
+	}
+	scope := strings.Split(string(scopes), "-- +goose Down")
 	connect := strings.Split(string(connecting), "-- +goose Down")
 	known, err := candb.Migrations.ReadFile("migrations/00033_known_browsers.sql")
 	if err != nil {
 		t.Fatal(err)
 	}
 	browsers := strings.Split(string(known), "-- +goose Down")
-	if _, err = pool.Exec(ctx, browsers[1]); err != nil {
+	if _, err = pool.Exec(ctx, provide[1]+browsers[1]+scope[1]); err != nil {
 		t.Fatal(err)
 	}
 	if _, err = pool.Exec(ctx, connect[1]); err != nil {
@@ -208,7 +218,7 @@ func TestUpgradeExistingGardenAndSessionFromVersion16(t *testing.T) {
 	if _, err = pool.Exec(ctx, "INSERT INTO sessions(id,owner_id,token_hash,csrf_token,expires_at) VALUES($1,$2,$3,'old-csrf',now()+interval '1 day')", uid(), owner.ID, HashToken("old-cookie")); err != nil {
 		t.Fatal(err)
 	}
-	if _, err = pool.Exec(ctx, parts[0]+people[0]+strings.Split(string(email), "-- +goose Down")[0]+browsers[0]); err != nil {
+	if _, err = pool.Exec(ctx, parts[0]+people[0]+strings.Split(string(email), "-- +goose Down")[0]+connect[0]+scope[0]+browsers[0]+provide[0]); err != nil {
 		t.Fatal(err)
 	}
 	_, sm := newOwnerService(q, newFakeClock())

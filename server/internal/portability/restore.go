@@ -205,6 +205,9 @@ func (s *Service) Restore(ctx context.Context, opt RestoreOptions) (RestoreSumma
 		if err != nil {
 			return RestoreSummary{}, fmt.Errorf("restore %s: %w", name, err)
 		}
+		if name == "oidc_identities" {
+			inner.TableCounts[name] = n // without those an old archive kept of removed providers
+		}
 		rowsLoaded += n
 		tablesLoaded++
 	}
@@ -319,6 +322,11 @@ func insertJSONL(ctx context.Context, tx pgx.Tx, table string, blob []byte) (int
 	if err != nil {
 		return 0, err
 	}
+	if complete, ok := olderRows[table]; ok {
+		if err := tx.QueryRow(ctx, "SELECT coalesce(jsonb_agg(r),'[]') FROM ("+complete+") AS rows", blobJSON).Scan(&blobJSON); err != nil {
+			return 0, err
+		}
+	}
 	// An archive from before a migration has no value for the columns it added.
 	// Left out here, the required ones get their default, as in an upgrade.
 	var columns string
@@ -334,6 +342,16 @@ func insertJSONL(ctx context.Context, tx pgx.Tx, table string, blob []byte) (int
 		return 0, err
 	}
 	return tag.RowsAffected(), nil
+}
+
+// olderRows completes rows from archives made before people could have several
+// sign-in providers, the way that migration did, with what has no default. Newer
+// rows have it already. Connections of a provider that is gone are left out.
+var olderRows = map[string]string{
+	"oidc_connections": `SELECT jsonb_build_object('identifier','sso')||r AS r FROM jsonb_array_elements($1::jsonb) AS r`,
+	"oidc_identities": `SELECT r FROM (SELECT jsonb_build_object('provider_id',(SELECT p.id FROM oidc_connections p JOIN auth_users u ON u.owner_id=p.owner_id
+		   WHERE u.id=(r->>'user_id')::uuid AND p.issuer=r->>'issuer' LIMIT 1))||r AS r
+		 FROM jsonb_array_elements($1::jsonb) AS r) AS matched WHERE r->>'provider_id' IS NOT NULL`,
 }
 
 func splitLines(b []byte) [][]byte {

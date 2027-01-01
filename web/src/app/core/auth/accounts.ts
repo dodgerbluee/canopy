@@ -16,11 +16,20 @@ export interface GardenPerson {
   primary: boolean;
   disabled: boolean;
 }
+/** Someone's connection to a sign-in provider. */
+export interface ProviderConnection {
+  providerId: string;
+  provider: string;
+  enabled: boolean;
+  /** Null when it is from before this was recorded. */
+  connectedAt: string | null;
+  lastUsedAt: string | null;
+}
 export interface GardenUser extends GardenPerson {
   /** Optional, for people to read. Nobody signs in with it. */
   email: string;
   hasPassword: boolean;
-  oidcLinked: boolean;
+  connections: ProviderConnection[];
   createdAt: string;
   lastLoginAt: string | null;
 }
@@ -55,9 +64,22 @@ export interface LogEntry {
 export interface SignInOptions {
   setupRequired: boolean;
   claimExisting?: boolean;
-  oidcName: string;
+  /** One button each, in this order. */
+  providers: OfferedProvider[];
 }
-export interface OIDCSettings {
+export interface OfferedProvider {
+  id: string;
+  /** Its name in the link that starts signing in. */
+  identifier: string;
+  name: string;
+}
+export interface OIDCProviders {
+  /** The same for every provider. */
+  callbackUrl: string;
+  providers: OIDCProvider[];
+}
+export interface OIDCProvider {
+  id: string;
   displayName: string;
   issuer: string;
   clientId: string;
@@ -68,7 +90,9 @@ export interface OIDCSettings {
   enabled: boolean;
   autoJoin: boolean;
   revision: number;
-  callbackUrl: string;
+  /** How many people are connected, and how many of them have no other way in. */
+  connected: number;
+  stranded: number;
 }
 /** Works is null when only the address could be checked. */
 export interface ProviderCheck {

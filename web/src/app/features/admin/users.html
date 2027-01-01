@@ -66,9 +66,9 @@
         <dt>Signs in with</dt>
         <dd>
           {{
-            u.hasPassword && u.oidcLinked
+            u.hasPassword && u.connections.length
               ? 'Password or single sign-on'
-              : u.oidcLinked
+              : u.connections.length
                 ? 'Single sign-on'
                 : u.hasPassword
                   ? 'Password'
@@ -158,26 +158,22 @@
         /></label>
       }
       @if (editing(); as u) {
-        @if (u.oidcLinked && u.id !== me()?.id) {
-          <ui-setting
-            class="sso"
-            title="Single sign-on"
-            [detail]="
-              u.hasPassword
-                ? 'They can also sign in with their password'
-                : 'Set a password first, or they can’t get in'
-            "
-          >
-            <span badge class="badge badge-good">Connected</span>
-            <button
-              type="button"
-              class="btn"
+        @if (u.connections.length && u.id !== me()?.id) {
+          <section class="sso" aria-labelledby="user-sso-h">
+            <h3 id="user-sso-h">Single sign-on</h3>
+            <p>
+              {{
+                u.hasPassword
+                  ? 'They can also sign in with their password'
+                  : 'Set a password first, or they can’t get in'
+              }}
+            </p>
+            <connections-table
+              [connections]="u.connections"
               [disabled]="busy() || !u.hasPassword"
-              (click)="disconnectError.set(''); disconnecting.set(u)"
-            >
-              Disconnect
-            </button>
-          </ui-setting>
+              (disconnect)="disconnectError.set(''); disconnecting.set({ user: u, from: $event })"
+            />
+          </section>
         }
       }
     </div>
@@ -231,7 +227,13 @@
 
 <ui-confirm
   [open]="!!disconnecting()"
-  [title]="'Disconnect single sign-on for ' + (disconnecting()?.username ?? '') + '?'"
+  [title]="
+    'Disconnect ' +
+    disconnecting()?.from?.provider +
+    ' for ' +
+    disconnecting()?.user?.username +
+    '?'
+  "
   description="They are signed out and sign in with their password. They can connect again with that password. To keep someone out, disable the account instead."
   action="Disconnect"
   [busy]="busy()"

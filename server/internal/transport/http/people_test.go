@@ -11,6 +11,7 @@ import (
 	"testing"
 
 	"canopy/server/internal/identity"
+	"github.com/google/uuid"
 )
 
 type client struct {
@@ -81,8 +82,8 @@ func TestInviteAndRoleHTTPBoundaries(t *testing.T) {
 	for _, c := range []client{keeper, member} {
 		c.do(t, "GET", "/api/auth/users", "", 403)
 		c.do(t, "GET", "/api/auth/logs", "", 403)
-		c.do(t, "GET", "/api/auth/oidc/settings", "", 403)
-		c.do(t, "DELETE", "/api/auth/oidc/settings", "", 403)
+		c.do(t, "GET", "/api/auth/oidc/providers", "", 403)
+		c.do(t, "DELETE", "/api/auth/oidc/providers/"+uuid.NewString(), "", 403)
 	}
 	member.do(t, "POST", "/api/auth/garden/invites", `{"role":"MEMBER"}`, 403)
 	if list := member.do(t, "GET", "/api/auth/garden", "", 200); !strings.Contains(list, `"invites":[]`) || strings.Contains(list, "lastLoginAt") {

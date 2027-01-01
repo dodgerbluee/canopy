@@ -38,7 +38,7 @@ Signing in clears the account's count. `CANOPY_LOGIN_LIMIT` changes the 10, and 
 A browser is remembered for 90 days in a signed cookie that only changes which count applies, so
 somebody guessing at an account cannot keep its owner out. Without a trusted proxy they can still
 keep out a browser the account has never used, which is one more reason to set it. A new password,
-another role or disabling the account forgets its browsers. An IPv6 network (/64) counts as one address.
+another role, disabling the account or an admin disconnecting it from a provider forgets its browsers. An IPv6 network (/64) counts as one address.
 Requests without a username count against the first account, which they sign in to.
 
 The existing production configuration remains available for
@@ -240,8 +240,9 @@ started. The background worker's messages are only in its container log.
 
 Set `CANOPY_PUBLIC_URL` to the HTTPS address users visit. The provider needs HTTPS
 too (localhost HTTP works for development). In Admin → Sign-in → Add provider, register
-the shown callback address with your provider, then enter its exact issuer URL (without
-`/.well-known/openid-configuration`), client ID and client secret. Use a confidential
+the shown callback address with your provider (it is the same for all of them), then
+enter its exact issuer URL (without `/.well-known/openid-configuration`), client ID and
+client secret. Use a confidential
 authorization-code web client with PKCE S256. Canopy asks for the `openid profile email`
 scopes unless you change them. No extra container is required.
 Authentik, Authelia, Keycloak and other standards-compatible providers can use
@@ -251,6 +252,17 @@ this generic connection; provider-specific live credentials are not included.
 wrong. It does not check the callback address: use “Connect” on your own account for
 that. Enabling the connection shows its button
 on the login page. Password login remains available.
+
+You can add any number of providers, each with its own name, and a person can connect
+several. Connections belong to one provider at its current address: the same person at two
+providers is connected twice, and after a new address everyone connects again with their
+password. **Remove** deletes everyone's connection to that provider, and adding it again
+connects nobody; accounts, passwords and open sessions stay. To pause a provider, turn it
+off in Edit instead. An admin without a password cannot remove or turn off the only
+provider they can sign in with.
+
+Upgrading from a version with one provider keeps it, its secret and everyone connected to
+it. Connections left behind by a provider that was removed earlier are deleted.
 
 Nobody is linked by a matching name or email alone. When someone signs in with SSO
 for the first time and their username already exists here, Canopy shows **Connect your
@@ -270,7 +282,8 @@ or email and deleting your own account. A connection someone started ends if the
 password or role changes, or their account is disabled, before they finish it.
 
 An instance admin can disconnect someone else under Admin → Users, if that person has a
-password. It signs them out everywhere, and they can connect again with their password.
+password, from one provider at a time. It signs them out everywhere, and they can
+connect again with their password.
 
 An account that only signs in with SSO has no password to confirm these with, so it
 cannot make them. Its owner can still change their name and picture. An instance

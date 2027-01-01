@@ -16,8 +16,14 @@
       <p class="field-error" role="alert">{{ optionsError() }}</p>
       <button class="btn" type="button" (click)="loadOptions()">Retry</button>
     }
-    @if (options()?.oidcName; as name) {
-      <a class="btn create-account" href="/api/auth/oidc/start">Continue with {{ name }}</a>
+    @if (options()?.providers?.length) {
+      <div class="providers">
+        @for (p of options()!.providers; track p.id) {
+          <a class="btn create-account" [href]="'/api/auth/oidc/start/' + p.identifier"
+            >Continue with {{ p.name }}</a
+          >
+        }
+      </div>
       <p class="caption divider">Or use your Canopy account</p>
     }
     <form class="form" [formGroup]="form" (ngSubmit)="submit()">

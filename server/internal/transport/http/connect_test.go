@@ -433,3 +433,49 @@ func TestConnectThroughAnInviteKeepsIt(t *testing.T) {
 	}
 	b.do("POST", "/api/auth/invite", `{"token":"`+invite.Token+`"}`, 200)
 }
+
+// Who may disconnect someone, and what each refusal says.
+func TestAdminDisconnectsOverHTTP(t *testing.T) {
+	e := newConnectEnv(t, true, 100)
+	ctx := context.Background()
+	e.admin.do(t, "POST", "/api/auth/users", `{"username":"helper","displayName":"Helper","role":"ADMIN","password":"helper-passphrase"}`, 200)
+	helper := signIn(t, e.testEnv, "/api/auth/login", `{"username":"helper","password":"helper-passphrase"}`)
+	id := func(name string) (id string) {
+		if err := e.pool.QueryRow(ctx, "SELECT id::text FROM auth_users WHERE username=$1", name).Scan(&id); err != nil {
+			t.Fatal(err)
+		}
+		return
+	}
+	path := func(name string) string { return "/api/auth/users/" + id(name) + "/oidc" }
+	refused := func(c client, name string, status int, want string) {
+		t.Helper()
+		if msg := c.do(t, "DELETE", path(name), "", status); !strings.Contains(msg, want) {
+			t.Errorf("%s: %s", name, msg)
+		}
+	}
+	var own string
+	if err := e.pool.QueryRow(ctx, "SELECT username FROM auth_users WHERE instance_admin").Scan(&own); err != nil {
+		t.Fatal(err)
+	}
+	refused(helper, own, 403, "admin")
+	refused(e.admin, own, 403, "under Settings")
+	refused(e.admin, "helper", 404, "not connected")
+	if _, err := e.pool.Exec(ctx, "INSERT INTO oidc_identities(issuer,subject,user_id) SELECT 'https://id.example.com','h',id FROM auth_users WHERE username='helper'"); err != nil {
+		t.Fatal(err)
+	}
+	var hash string
+	if err := e.pool.QueryRow(ctx, "SELECT password_hash FROM auth_users WHERE username='helper'").Scan(&hash); err != nil {
+		t.Fatal(err)
+	}
+	set := func(hash string) {
+		if _, err := e.pool.Exec(ctx, "UPDATE auth_users SET password_hash=$1 WHERE username='helper'", hash); err != nil {
+			t.Fatal(err)
+		}
+	}
+	set("")
+	refused(e.admin, "helper", 409, "Set a password first, or they can’t get in.")
+	set(hash)
+	helper.do(t, "GET", "/api/auth/me", "", 200)
+	e.admin.do(t, "DELETE", path("helper"), "", 200)
+	helper.do(t, "GET", "/api/auth/me", "", 401)
+}

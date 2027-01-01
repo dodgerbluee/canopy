@@ -25,13 +25,16 @@ var ErrOIDC = errors.New("sign-in could not be verified; try again or use your p
 
 // ErrNeedsPassword stops an instance admin from closing their only way in.
 var ErrNeedsPassword = fmt.Errorf("%w: set yourself a password first, or you could not sign in again", ErrInput)
+var ErrScopes = fmt.Errorf("%w: enter the scopes as plain words separated by commas", ErrInput)
 var ErrNotLinked = errors.New("this SSO identity is not linked; sign in with your password and connect it in Settings")
 
 type OIDCSettings struct {
 	DisplayName string `json:"displayName"`
 	Issuer      string `json:"issuer"`
 	ClientID    string `json:"clientId"`
+	// HasSecret is false when the saved one cannot be read any more.
 	HasSecret   bool   `json:"hasSecret"`
+	Scopes      string `json:"scopes"`
 	Enabled     bool   `json:"enabled"`
 	AutoJoin    bool   `json:"autoJoin"`
 	Revision    int    `json:"revision"`
@@ -42,9 +45,11 @@ type OIDCInput struct {
 	Issuer       string `json:"issuer"`
 	ClientID     string `json:"clientId"`
 	ClientSecret string `json:"clientSecret"`
-	Enabled      bool   `json:"enabled"`
-	AutoJoin     bool   `json:"autoJoin"`
-	Revision     int    `json:"revision"`
+	// Omitted keeps what a saved provider has.
+	Scopes   *string `json:"scopes"`
+	Enabled  bool    `json:"enabled"`
+	AutoJoin bool    `json:"autoJoin"`
+	Revision int     `json:"revision"`
 	// CurrentPassword is the acting admin's own. See trustsAnew.
 	CurrentPassword string `json:"currentPassword"`
 }
@@ -99,11 +104,19 @@ func validOIDCURL(raw string) bool {
 func (s *OIDC) callback() string { return s.PublicURL + "/api/auth/oidc/callback" }
 func (s *OIDC) Settings(ctx context.Context, owner pgtype.UUID) (out OIDCSettings, err error) {
 	out.CallbackURL = s.callback()
-	err = s.Users.Pool.QueryRow(ctx, `SELECT display_name,issuer,client_id,octet_length(secret)>0,enabled,auto_join,revision FROM oidc_connections WHERE owner_id=$1`, owner).Scan(&out.DisplayName, &out.Issuer, &out.ClientID, &out.HasSecret, &out.Enabled, &out.AutoJoin, &out.Revision)
+	out.Scopes = newProviderScopes
+	var secret []byte
+	err = s.Users.Pool.QueryRow(ctx, `SELECT display_name,issuer,client_id,secret,scopes,enabled,auto_join,revision FROM oidc_connections WHERE owner_id=$1`, owner).Scan(&out.DisplayName, &out.Issuer, &out.ClientID, &secret, &out.Scopes, &out.Enabled, &out.AutoJoin, &out.Revision)
 	if errors.Is(err, pgx.ErrNoRows) {
-		err = nil
+		return out, nil
 	}
+	out.HasSecret = s.readable(secret, owner)
 	return
+}
+
+func (s *OIDC) readable(secret []byte, owner pgtype.UUID) bool {
+	_, err := s.box.open(secret, uuidString(owner))
+	return err == nil
 }
 
 // trustsAnew says whether saving in over old lets a provider, or a different
@@ -121,6 +134,13 @@ func (s *OIDC) Save(ctx context.Context, owner, actor pgtype.UUID, in OIDCInput)
 	in.ClientID = strings.TrimSpace(in.ClientID)
 	if !validOIDCURL(in.Issuer) || len(in.Issuer) > 2048 || len(in.DisplayName) == 0 || len(in.DisplayName) > 80 || len(in.ClientID) == 0 || len(in.ClientID) > 1024 || len(in.ClientSecret) > 8192 {
 		return OIDCSettings{}, ErrInput
+	}
+	if in.Scopes != nil {
+		scopes, ok := cleanScopes(*in.Scopes)
+		if !ok || len(*in.Scopes) > maxScopes {
+			return OIDCSettings{}, ErrScopes
+		}
+		in.Scopes = &scopes
 	}
 	if in.Enabled && !validOIDCURL(s.PublicURL) {
 		return OIDCSettings{}, errors.New("configure CANOPY_PUBLIC_URL with HTTPS before enabling SSO")
@@ -182,11 +202,11 @@ func (s *OIDC) Save(ctx context.Context, owner, actor pgtype.UUID, in OIDCInput)
 			return OIDCSettings{}, err
 		}
 	}
-	if len(secret) == 0 || (in.ClientSecret == "" && revision > 0 && (oldIssuer != in.Issuer || oldClient != in.ClientID)) {
+	if len(secret) == 0 || (in.ClientSecret == "" && revision > 0 && (oldIssuer != in.Issuer || oldClient != in.ClientID || in.Enabled && !s.readable(secret, owner))) {
 		return OIDCSettings{}, errors.New("enter the client secret for this connection")
 	}
-	_, err = tx.Exec(ctx, `INSERT INTO oidc_connections(owner_id,display_name,issuer,client_id,secret,enabled,auto_join) VALUES($1,$2,$3,$4,$5,$6,$7)
- ON CONFLICT(owner_id) DO UPDATE SET display_name=$2,issuer=$3,client_id=$4,secret=$5,enabled=$6,auto_join=$7,revision=oidc_connections.revision+1`, owner, in.DisplayName, in.Issuer, in.ClientID, secret, in.Enabled, in.AutoJoin)
+	_, err = tx.Exec(ctx, `INSERT INTO oidc_connections(owner_id,display_name,issuer,client_id,secret,enabled,auto_join,scopes) VALUES($1,$2,$3,$4,$5,$6,$7,coalesce($8,$9))
+ ON CONFLICT(owner_id) DO UPDATE SET display_name=$2,issuer=$3,client_id=$4,secret=$5,enabled=$6,auto_join=$7,scopes=coalesce($8,oidc_connections.scopes),revision=oidc_connections.revision+1`, owner, in.DisplayName, in.Issuer, in.ClientID, secret, in.Enabled, in.AutoJoin, in.Scopes, newProviderScopes)
 	if err != nil {
 		return OIDCSettings{}, err
 	}
@@ -222,34 +242,10 @@ func (s *OIDC) provider(ctx context.Context, cfg OIDCSettings, secret string) (*
 	if !usableProvider(p) {
 		return nil, oauth2.Config{}, ErrOIDC
 	}
-	return p, oauth2.Config{ClientID: cfg.ClientID, ClientSecret: secret, RedirectURL: s.callback(), Endpoint: p.Endpoint(), Scopes: []string{oidc.ScopeOpenID, "profile", "email"}}, nil
+	return p, s.client(p, cfg, secret), nil
 }
-
-// Test looks the provider up and says what is wrong in words. With draft it
-// checks values that are not saved yet. No secret is sent either way.
-func (s *OIDC) Test(ctx context.Context, owner pgtype.UUID, draft *OIDCInput) (problem string, err error) {
-	ctx, cancel := context.WithTimeout(ctx, 20*time.Second)
-	defer cancel()
-	var cfg OIDCSettings
-	if draft != nil {
-		cfg.Issuer, cfg.ClientID = strings.TrimSpace(draft.Issuer), strings.TrimSpace(draft.ClientID)
-	} else if cfg, _, err = s.config(ctx, owner); err != nil {
-		return "", err
-	}
-	if !validOIDCURL(cfg.Issuer) || len(cfg.Issuer) > 2048 {
-		return "Enter the issuer address, starting with https://. Only localhost may use http://.", nil
-	}
-	if !validOIDCURL(s.PublicURL) {
-		return "Single sign-on needs Canopy itself on HTTPS. Set CANOPY_PUBLIC_URL to its https:// address.", nil
-	}
-	p, err := oidc.NewProvider(oidc.ClientContext(ctx, s.Client), cfg.Issuer)
-	if err != nil {
-		return discoveryProblem(err), nil
-	}
-	if !usableProvider(p) {
-		return "The provider answered, but its sign-in addresses do not use HTTPS.", nil
-	}
-	return "", nil
+func (s *OIDC) client(p *oidc.Provider, cfg OIDCSettings, secret string) oauth2.Config {
+	return oauth2.Config{ClientID: cfg.ClientID, ClientSecret: secret, RedirectURL: s.callback(), Endpoint: p.Endpoint(), Scopes: strings.Split(cfg.Scopes, ",")}
 }
 
 // discoveryProblem names the cause without repeating what the other server said.
@@ -515,4 +511,42 @@ func (s *OIDC) Unlink(ctx context.Context, owner, user pgtype.UUID, current stri
 	}
 	_, err := s.Users.Pool.Exec(ctx, "DELETE FROM oidc_identities WHERE user_id=$1", user)
 	return err
+}
+
+// Reasons an admin cannot disconnect someone's single sign-on.
+var (
+	ErrDisconnectSelf       = errors.New("disconnect your own single sign-on under Settings > Account")
+	ErrDisconnectNotLinked  = errors.New("this account is not connected to single sign-on")
+	ErrDisconnectNoPassword = errors.New("set a password first, or they can’t get in")
+)
+
+// Disconnect removes someone else's single sign-on and signs them out. Their
+// invites and everything else stay, since what they may do has not changed.
+func (s *OIDC) Disconnect(ctx context.Context, owner, actor, person pgtype.UUID) error {
+	if actor == person {
+		return ErrDisconnectSelf
+	}
+	return s.Users.changePerson(ctx, owner, actor, person, func(tx pgx.Tx) error {
+		var instanceAdmin, linked bool
+		var hash string
+		if err := tx.QueryRow(ctx, `SELECT EXISTS(SELECT 1 FROM auth_users a WHERE a.id=$2 AND a.instance_admin),EXISTS(SELECT 1 FROM oidc_identities i WHERE i.user_id=u.id),`+accountPassword+`
+ FROM auth_users u JOIN owner o ON o.id=u.owner_id WHERE u.id=$1`, person, actor).Scan(&instanceAdmin, &linked, &hash); err != nil {
+			return err
+		}
+		switch {
+		case !instanceAdmin:
+			return ErrAccess
+		case !linked:
+			return ErrDisconnectNotLinked
+		case hash == "":
+			return ErrDisconnectNoPassword
+		}
+		if _, err := tx.Exec(ctx, "DELETE FROM oidc_identities WHERE user_id=$1", person); err != nil {
+			return err
+		}
+		if err := endConnecting(ctx, tx, person); err != nil {
+			return err
+		}
+		return endSessions(ctx, tx, owner, person)
+	})
 }

@@ -2274,6 +2274,7 @@ type OidcConnection struct {
 	Enabled     bool
 	AutoJoin    bool
 	Revision    int32
+	Scopes      string
 }
 
 type OidcIdentity struct {

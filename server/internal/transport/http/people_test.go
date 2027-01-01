@@ -230,7 +230,7 @@ func TestSessionShowsVersionAndSelfRemovalSignsOut(t *testing.T) {
 	helper.do(t, "DELETE", "/api/auth/me", `{"currentPassword":"wrong-passphrase"}`, 401)
 	helper.do(t, "DELETE", "/api/auth/me", `{"currentPassword":"helper-passphrase"}`, 200)
 	helper.do(t, "GET", "/api/auth/me", "", 401)
-	if msg := first.do(t, "POST", "/api/auth/oidc/test", `{"issuer":"http://auth.example.com"}`, 400); !strings.Contains(msg, "https://") {
+	if msg := first.do(t, "POST", "/api/auth/oidc/test", `{"issuer":"http://auth.example.com"}`, 200); !strings.Contains(msg, "https://") {
 		t.Fatalf("message: %s", msg)
 	}
 }

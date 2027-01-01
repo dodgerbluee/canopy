@@ -24,6 +24,7 @@ func (a *Auth) EnableUsers(mux *http.ServeMux, users *identity.Users, oidc *iden
 	mux.HandleFunc("GET /api/auth/users", a.instanceAdmin(a.handleUsers))
 	mux.HandleFunc("POST /api/auth/users", a.instanceAdmin(a.handleUserEdit))
 	mux.HandleFunc("PUT /api/auth/users/{id}", a.instanceAdmin(a.handleUserEdit))
+	mux.HandleFunc("DELETE /api/auth/users/{id}/oidc", a.instanceAdmin(a.handleOIDCDisconnect))
 	mux.HandleFunc("GET /api/auth/oidc/settings", a.instanceAdmin(a.handleOIDCSettings))
 	mux.HandleFunc("PUT /api/auth/oidc/settings", a.instanceAdmin(a.handleOIDCSave))
 	mux.HandleFunc("POST /api/auth/oidc/test", a.instanceAdmin(a.handleOIDCTest))
@@ -66,12 +67,16 @@ func (a *Auth) userError(w http.ResponseWriter, r *http.Request, err error) {
 		status, code, message = 400, "CONNECTION_FAILED", "Could not start single sign-on. Create a password instead, or try again later."
 	case errors.Is(err, identity.ErrProtected):
 		status, code, message = 403, "FORBIDDEN", err.Error()
-	case errors.Is(err, identity.ErrAccess):
+	case errors.Is(err, identity.ErrAccess), errors.Is(err, identity.ErrDisconnectSelf):
 		status, code, message = 403, "FORBIDDEN", err.Error()
 	case errors.Is(err, identity.ErrOwnerExists):
 		status, code, message = 409, "SETUP_COMPLETE", "Setup is already complete. Sign in instead."
 	case errors.Is(err, identity.ErrLastAdmin):
 		status, code, message = 409, "LAST_ADMIN", err.Error()
+	case errors.Is(err, identity.ErrDisconnectNotLinked):
+		status, code, message = 404, "NOT_CONNECTED", err.Error()
+	case errors.Is(err, identity.ErrDisconnectNoPassword):
+		status, code, message = 409, "NO_PASSWORD", err.Error()
 	case errors.Is(err, identity.ErrConflict), errors.Is(err, identity.ErrUsername):
 		status, code, message = 409, "CONFLICT", err.Error()
 	case errors.Is(err, identity.ErrInput):

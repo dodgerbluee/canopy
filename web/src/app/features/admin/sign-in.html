@@ -22,13 +22,7 @@
 
 <section class="settings-section" aria-labelledby="sso-h">
   <div class="section-head">
-    <div>
-      <h2 id="sso-h">Single sign-on</h2>
-      <p class="caption">
-        Let people use an account from an OpenID Connect provider, such as Authentik, Authelia or
-        Keycloak.
-      </p>
-    </div>
+    <h2 id="sso-h">Single sign-on</h2>
     @if (settings() && !provider()) {
       <button type="button" class="btn btn-primary" (click)="edit()">Add provider</button>
     }
@@ -41,29 +35,48 @@
       }
     </p>
   }
-  @if (testResult()) {
-    <p class="note" role="status">
-      {{ testResult() }} <a routerLink="/settings/account">Your account</a>
-    </p>
-  }
   @if (provider(); as p) {
-    <ui-setting
-      [title]="p.displayName"
-      [detail]="
-        p.enabled
-          ? 'People can sign in with it.'
-          : 'Nobody can sign in with it. Edit it to turn it on.'
-      "
-    >
-      <span badge class="badge" [class.badge-good]="p.enabled">{{ p.enabled ? 'On' : 'Off' }}</span>
+    <ui-setting [title]="p.displayName">
+      @if (p.hasSecret) {
+        <span badge class="badge" [class.badge-good]="p.enabled">{{
+          p.enabled ? 'On' : 'Off'
+        }}</span>
+      } @else {
+        <span badge class="badge badge-bad">Error</span>
+      }
+      <p detail>{{ p.issuer }}</p>
+      <p detail>
+        {{
+          !p.hasSecret
+            ? 'Its client secret can’t be read any more. Press Edit and enter it again.'
+            : p.autoJoin
+              ? 'New people get an account the first time they sign in'
+              : 'New people need an account first'
+        }}
+      </p>
       <div class="actions">
-        <button type="button" class="btn" [disabled]="busy()" (click)="test()">
-          {{ testing() ? 'Testing…' : 'Test' }}
-        </button>
-        <button type="button" class="btn" [disabled]="busy()" (click)="edit()">Edit</button>
         <button
           type="button"
           class="btn"
+          [attr.aria-label]="'Test ' + p.displayName"
+          [disabled]="busy()"
+          (click)="test(p)"
+        >
+          {{ testing() ? 'Testing…' : 'Test' }}
+        </button>
+        <button
+          type="button"
+          class="btn"
+          [attr.aria-label]="'Edit ' + p.displayName"
+          [disabled]="busy()"
+          (click)="edit()"
+        >
+          Edit
+        </button>
+        <button
+          type="button"
+          class="btn"
+          [attr.aria-label]="'Remove ' + p.displayName"
           [disabled]="busy()"
           (click)="formError.set(''); deleting.set(true)"
         >
@@ -71,151 +84,233 @@
         </button>
       </div>
     </ui-setting>
-    <dl class="facts">
-      <dt>Issuer address</dt>
-      <dd>{{ p.issuer }}</dd>
-      <dt>Client ID</dt>
-      <dd>{{ p.clientId }}</dd>
-      <dt>Client secret</dt>
-      <dd>{{ p.hasSecret ? 'Saved, encrypted' : 'None' }}</dd>
-      <dt>Callback address</dt>
-      <dd>{{ p.callbackUrl }}</dd>
-      <dt>New people</dt>
-      <dd>{{ p.autoJoin ? 'Join the garden as a user' : 'Need an invite' }}</dd>
-    </dl>
-  } @else if (!settings() && !error()) {
+  } @else if (settings()) {
+    <p class="caption empty">
+      Add an OpenID Connect provider, such as Authentik, Keycloak or Okta, so people can sign in
+      with it.
+    </p>
+  } @else if (!error()) {
     <p class="caption" role="status">Loading sign-in settings…</p>
+  }
+  @if (settings()?.callbackUrl; as address) {
+    <ui-setting title="Callback address">
+      <p detail>
+        Enter it at your provider: <code class="address">{{ address }}</code>
+      </p>
+      <button
+        type="button"
+        class="btn"
+        aria-label="Copy callback address"
+        (click)="copyCallback(address)"
+      >
+        <ui-icon name="copy" [size]="16" />Copy
+      </button>
+    </ui-setting>
   }
 </section>
 
 <ui-entry-dialog
   #entry
   [open]="open()"
-  [title]="provider() ? 'Edit provider' : 'Add a provider'"
-  description="In your identity provider, register Canopy as a confidential web client first."
+  size="wide"
+  [title]="provider() ? 'Edit ' + provider()!.displayName : 'Add provider'"
+  description="A sign-in service that speaks OpenID Connect."
   [busy]="busy()"
   (dismissed)="close()"
 >
-  <form class="form" (ngSubmit)="save()" (input)="draftResult.set('')">
-    <label for="oidc-callback">Callback address to register</label>
-    <div class="copy-row">
-      <input
-        #callback
-        id="oidc-callback"
-        class="input"
-        readonly
-        [value]="settings()?.callbackUrl ?? ''"
-        (click)="callback.select()"
-      />
-      <button type="button" class="btn" (click)="copy(callback)">
-        <ui-icon name="copy" [size]="16" />Copy address
-      </button>
+  <form class="form" (ngSubmit)="save()" (input)="tested.set(null)">
+    <div class="steps">
+      <section class="step filled" aria-labelledby="step-1">
+        <div class="step-head">
+          <span class="number" aria-hidden="true">1</span>
+          <div>
+            <h3 id="step-1">Set up at your provider</h3>
+            <p>
+              {{
+                provider()
+                  ? 'The app there needs this address'
+                  : 'Create an app there with this address'
+              }}
+            </p>
+          </div>
+        </div>
+        <admin-callback-address [address]="settings()?.callbackUrl ?? ''" />
+        <div class="field">
+          <label for="oidc-scopes"
+            >Scopes<input
+              id="oidc-scopes"
+              class="input"
+              name="scopes"
+              maxlength="1000"
+              autocomplete="off"
+              autocapitalize="none"
+              spellcheck="false"
+              aria-describedby="oidc-scopes-hint"
+              [(ngModel)]="draft.scopes"
+              [disabled]="busy()"
+          /></label>
+          <p class="field-hint" id="oidc-scopes-hint">Separated by commas</p>
+        </div>
+      </section>
+      <section class="step" aria-labelledby="step-2">
+        <div class="step-head">
+          <span class="number" aria-hidden="true">2</span>
+          <div>
+            <h3 id="step-2">Bring back from your provider</h3>
+            <p>It shows these once the app exists</p>
+          </div>
+        </div>
+        <div class="field">
+          <label for="oidc-issuer"
+            >Address<input
+              id="oidc-issuer"
+              class="input"
+              type="url"
+              name="issuer"
+              required
+              placeholder="https://auth.example.com/application/o/canopy/"
+              autocomplete="off"
+              autocapitalize="none"
+              spellcheck="false"
+              aria-describedby="oidc-issuer-hint"
+              [(ngModel)]="draft.issuer"
+              [disabled]="busy()"
+          /></label>
+          <p class="field-hint" id="oidc-issuer-hint">
+            {{
+              provider()
+                ? 'The issuer URL. A new one needs the client secret again, and everyone connects again with their password.'
+                : 'The issuer URL from your provider'
+            }}
+          </p>
+        </div>
+        <label for="oidc-client"
+          >Client ID<input
+            id="oidc-client"
+            class="input"
+            name="clientId"
+            autocomplete="off"
+            autocapitalize="none"
+            spellcheck="false"
+            required
+            [(ngModel)]="draft.clientId"
+            [disabled]="busy()"
+        /></label>
+        <div class="field">
+          <label for="oidc-secret"
+            >Client secret<input
+              id="oidc-secret"
+              class="input"
+              type="password"
+              name="clientSecret"
+              autocomplete="new-password"
+              [attr.aria-describedby]="provider() ? 'oidc-secret-hint' : null"
+              [(ngModel)]="draft.clientSecret"
+              [disabled]="busy()"
+          /></label>
+          @if (provider(); as p) {
+            <p class="field-hint" id="oidc-secret-hint">
+              {{
+                p.hasSecret
+                  ? 'Saved. Leave blank to keep it.'
+                  : 'The saved one can’t be read any more. Enter it again.'
+              }}
+            </p>
+          }
+        </div>
+      </section>
     </div>
-    <label for="oidc-name"
-      >Name on the sign-in button<input
-        id="oidc-name"
-        class="input"
-        name="name"
-        maxlength="80"
-        required
-        [(ngModel)]="draft.displayName"
-        [disabled]="busy()"
-    /></label>
-    <label for="oidc-issuer"
-      >Issuer address<input
-        id="oidc-issuer"
-        class="input"
-        type="url"
-        name="issuer"
-        required
-        placeholder="https://auth.example.com/application/o/canopy/"
-        autocapitalize="none"
-        spellcheck="false"
-        [(ngModel)]="draft.issuer"
-        [disabled]="busy()"
-    /></label>
-    <p class="field-hint">
-      As your provider shows it, without /.well-known/openid-configuration. Both Canopy and the
-      provider need HTTPS, except on localhost.
-    </p>
-    <div class="form-row">
-      <label for="oidc-client"
-        >Client ID<input
-          id="oidc-client"
-          class="input"
-          name="clientId"
-          autocomplete="off"
-          autocapitalize="none"
-          spellcheck="false"
-          required
-          [(ngModel)]="draft.clientId"
-          [disabled]="busy()"
-      /></label>
-      <label for="oidc-secret"
-        >Client secret<input
-          id="oidc-secret"
-          class="input"
-          type="password"
-          name="clientSecret"
-          autocomplete="new-password"
-          [placeholder]="provider()?.hasSecret ? 'Saved. Leave blank to keep it' : ''"
-          [(ngModel)]="draft.clientSecret"
-          [disabled]="busy()"
-      /></label>
-    </div>
-    <p class="field-hint">
-      The secret is encrypted and never shown again. A new issuer or client ID needs it again.
-    </p>
-    <label class="check"
-      ><input type="checkbox" name="enabled" [(ngModel)]="draft.enabled" [disabled]="busy()" /><span
-        >Let people sign in with this provider</span
-      ></label
-    >
-    <label class="check"
-      ><input
-        type="checkbox"
-        name="autoJoin"
-        [(ngModel)]="draft.autoJoin"
-        [disabled]="busy()"
-      /><span
-        >Let anyone from this provider join<small
-          >They join the garden as a user, without an invite. Limit who can use Canopy in your
-          provider first.</small
-        ></span
-      ></label
-    >
-    @if (needsConfirming()) {
-      <admin-own-password
-        why="Adding a provider, changing where it leads or turning it on"
-        [me]="mine()"
-        [busy]="busy()"
-        [(password)]="draft.currentPassword"
-      />
-    }
-    @if (draftResult()) {
-      <p class="note" role="status">{{ draftResult() }}</p>
-    }
+    <section class="step last" aria-labelledby="step-3">
+      <div class="step-head">
+        <span class="number" aria-hidden="true">3</span>
+        <h3 id="step-3">Finish here</h3>
+      </div>
+      <div class="columns">
+        <label for="oidc-name"
+          >Name on the button<input
+            id="oidc-name"
+            class="input"
+            name="name"
+            maxlength="80"
+            autocomplete="off"
+            required
+            placeholder="Home login"
+            [(ngModel)]="draft.displayName"
+            [disabled]="busy()"
+        /></label>
+        @if (changesClient()) {
+          <ng-container [ngTemplateOutlet]="confirmation" />
+        }
+      </div>
+      <div class="columns switches">
+        <label class="switch-row"
+          ><span>Create accounts<small>Anyone your provider lets in gets an account</small></span
+          ><input
+            type="checkbox"
+            role="switch"
+            name="autoJoin"
+            [(ngModel)]="draft.autoJoin"
+            [disabled]="busy()"
+        /></label>
+        <label class="switch-row"
+          ><span>On<small>Show it on the sign-in page</small></span
+          ><input
+            type="checkbox"
+            role="switch"
+            name="enabled"
+            [(ngModel)]="draft.enabled"
+            [disabled]="busy()"
+        /></label>
+      </div>
+      @if (!changesClient() && turnsOn()) {
+        <ng-container [ngTemplateOutlet]="confirmation" />
+      }
+    </section>
     @if (formError()) {
       <p class="field-error" role="alert">{{ formError() }}</p>
     }
     <div class="form-actions">
-      <button type="button" class="btn test" [disabled]="busy()" (click)="testDraft()">
-        {{ testing() ? 'Testing…' : 'Test connection' }}
-      </button>
+      <div class="test">
+        <button
+          type="button"
+          class="btn"
+          [disabled]="busy() || !draft.issuer.trim()"
+          (click)="testDraft()"
+        >
+          Test
+        </button>
+        <span role="status" [class.bad]="tested()?.works === false">{{
+          testing() ? 'Testing…' : (tested()?.text ?? 'Tries these settings without saving')
+        }}</span>
+      </div>
       <button type="button" class="btn" [disabled]="busy()" (click)="entry.requestClose()">
         Cancel
       </button>
       <button type="submit" class="btn btn-primary" [disabled]="busy()">
-        {{ busy() && !testing() ? 'Saving…' : 'Save provider' }}
+        {{ busy() && !testing() ? 'Saving…' : provider() ? 'Save provider' : 'Add provider' }}
       </button>
     </div>
   </form>
+  <ng-template #confirmation>
+    <admin-own-password
+      [purpose]="
+        !provider()
+          ? 'add a provider'
+          : changesClient()
+            ? 'change where people sign in'
+            : 'turn a provider on'
+      "
+      [me]="mine()"
+      [busy]="busy()"
+      [(password)]="draft.currentPassword"
+    />
+  </ng-template>
 </ui-entry-dialog>
 
 <ui-confirm
   [open]="deleting()"
   [title]="'Remove ' + (provider()?.displayName ?? 'this provider') + '?'"
-  description="Nobody can sign in with it any more. People keep their accounts, but anyone without a password needs one from you. Adding the same provider again lets them back in."
+  description="People who sign in with it need a password instead, which you can set in Users. Their accounts stay. To pause it, turn it off in Edit."
   action="Remove provider"
   [busy]="busy()"
   [error]="formError()"

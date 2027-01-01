@@ -27,7 +27,7 @@ func (a *Auth) handleOIDCSave(w http.ResponseWriter, r *http.Request) {
 	cfg, err := a.oidc.Save(r.Context(), p.OwnerID, p.UserID, in)
 	if err != nil {
 		known := false
-		for _, e := range []error{identity.ErrAccess, identity.ErrConflict, identity.ErrNeedsPassword, identity.ErrInvalidCredential, identity.ErrAdminNoPassword, identity.ErrBusy} {
+		for _, e := range []error{identity.ErrAccess, identity.ErrConflict, identity.ErrNeedsPassword, identity.ErrInvalidCredential, identity.ErrAdminNoPassword, identity.ErrBusy, identity.ErrScopes} {
 			known = known || errors.Is(err, e)
 		}
 		if !known {
@@ -54,15 +54,29 @@ func (a *Auth) handleOIDCTest(w http.ResponseWriter, r *http.Request) {
 		platform.WriteProblem(w, r, a.log, http.StatusTooManyRequests, "RATE_LIMITED", "Too many tests. Wait a few minutes and try again.")
 		return
 	}
-	problem, err := a.oidc.Test(r.Context(), p.OwnerID, draft)
+	check, err := a.oidc.Test(r.Context(), p.OwnerID, draft)
 	if err != nil {
-		problem = "The saved connection could not be read. Edit it and enter the client secret again."
-	}
-	if problem != "" {
-		platform.WriteProblem(w, r, a.log, 400, "CONNECTION_FAILED", problem)
+		a.userError(w, r, err)
 		return
 	}
-	writeJSON(w, 200, map[string]string{"message": "Canopy can reach this provider. To check the whole sign-in, connect your own account."})
+	if check.Works == nil || !*check.Works {
+		a.log.Warn("auth.oidc_test_did_not_succeed", "reason", check.Reason)
+	}
+	writeJSON(w, 200, check)
+}
+func (a *Auth) handleOIDCDisconnect(w http.ResponseWriter, r *http.Request) {
+	p, _ := PrincipalFrom(r.Context())
+	id := asUUID(r.PathValue("id"))
+	if !id.Valid {
+		a.userError(w, r, identity.ErrInput)
+		return
+	}
+	if err := a.oidc.Disconnect(r.Context(), p.OwnerID, p.UserID, id); err != nil {
+		a.userError(w, r, err)
+		return
+	}
+	a.log.Info("auth.oidc_disconnected", "actor_id", uuidString(p.UserID), "user_id", uuidString(id))
+	writeJSON(w, 200, map[string]bool{"disconnected": true})
 }
 func (a *Auth) oidcCookie(w http.ResponseWriter, value string, remove bool) {
 	age := 300

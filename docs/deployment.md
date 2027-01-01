@@ -222,17 +222,18 @@ started. The background worker's messages are only in its container log.
 
 ### OIDC sign-in
 
-Set `CANOPY_PUBLIC_URL` to the HTTPS address users visit (localhost HTTP works
-for development). In Admin → Sign-in → Add provider, register the
-shown callback URL with your provider, then enter its exact issuer URL, client
-ID and client secret. Use a confidential authorization-code web client with
-PKCE S256 and `openid profile email` scopes. No extra container is required.
+Set `CANOPY_PUBLIC_URL` to the HTTPS address users visit. The provider needs HTTPS
+too (localhost HTTP works for development). In Admin → Sign-in → Add provider, register
+the shown callback address with your provider, then enter its exact issuer URL (without
+`/.well-known/openid-configuration`), client ID and client secret. Use a confidential
+authorization-code web client with PKCE S256. Canopy asks for the `openid profile email`
+scopes unless you change them. No extra container is required.
 Authentik, Authelia, Keycloak and other standards-compatible providers can use
 this generic connection; provider-specific live credentials are not included.
 
-**Test connection** checks the provider, saved or not, and says what is wrong. Then use “Connect” on your own
-account to verify the client credentials and complete callback. Discovery alone
-does not prove client authentication. Enabling the connection shows its button
+**Test** checks the address, client ID and client secret, saved or not, and says what is
+wrong. It does not check the callback address: use “Connect” on your own account for
+that. Enabling the connection shows its button
 on the login page. Password login remains available.
 
 Nobody is linked by a matching name or email alone. When someone signs in with SSO
@@ -244,13 +245,16 @@ connected to another SSO account, Canopy says so and to ask an admin. It never m
 second account for a username that is taken. People can also connect SSO under
 Settings → Account.
 
-Optional auto-join gives new SSO identities User access only. Enabling it admits
+**Create accounts** gives new SSO identities User access only. Enabling it admits
 everyone authorized for this client by your provider, so restrict the application's
 audience there.
 
 Connecting and disconnecting take the current password, and so do changing a username
 or email and deleting your own account. A connection someone started ends if their
 password or role changes, or their account is disabled, before they finish it.
+
+An instance admin can disconnect someone else under Admin → Users, if that person has a
+password. It signs them out everywhere, and they can connect again with their password.
 
 An account that only signs in with SSO has no password to confirm these with, so it
 cannot make them. Its owner can still change their name and picture. An instance

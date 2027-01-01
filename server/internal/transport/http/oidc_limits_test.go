@@ -24,14 +24,14 @@ func TestSingleSignOnTestIsLimited(t *testing.T) {
 	}))
 	defer huge.Close()
 	draft := `{"issuer":"` + huge.URL + `"}`
-	if msg := first.do(t, "POST", "/api/auth/oidc/test", draft, 400); !strings.Contains(msg, "far more than provider details") {
+	if msg := first.do(t, "POST", "/api/auth/oidc/test", draft, 200); !strings.Contains(msg, "far more than provider details") {
 		t.Fatalf("message: %s", msg)
 	}
 	if n := sent.Load(); n > 16<<20 {
 		t.Fatalf("read on for %d bytes", n)
 	}
 	for range 99 { // this server allows 100
-		first.do(t, "POST", "/api/auth/oidc/test", `{"issuer":"x"}`, 400)
+		first.do(t, "POST", "/api/auth/oidc/test", `{"issuer":"x"}`, 200)
 	}
 	first.do(t, "POST", "/api/auth/oidc/test", `{"issuer":"x"}`, 429)
 }

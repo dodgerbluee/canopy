@@ -61,11 +61,19 @@ export interface OIDCSettings {
   displayName: string;
   issuer: string;
   clientId: string;
+  /** False when the saved one cannot be read any more. */
   hasSecret: boolean;
+  /** Separated by commas. */
+  scopes: string;
   enabled: boolean;
   autoJoin: boolean;
   revision: number;
   callbackUrl: string;
+}
+/** Works is null when only the address could be checked. */
+export interface ProviderCheck {
+  works: boolean | null;
+  reason: string;
 }
 export interface UserDraft {
   username: string;

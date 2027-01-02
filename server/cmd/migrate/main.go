@@ -6,10 +6,12 @@ import (
 	"errors"
 	"fmt"
 	"io/fs"
+	"log/slog"
 	"os"
 	"os/signal"
 	"strings"
 	"syscall"
+	"time"
 
 	"github.com/jackc/pgx/v5/pgconn"
 	_ "github.com/jackc/pgx/v5/stdlib"
@@ -24,6 +26,37 @@ import (
 func databaseFilesDenied(err error) bool {
 	var pg *pgconn.PgError
 	return errors.As(err, &pg) && pg.Code == "42501" && strings.HasSuffix(pg.Message, ": Permission denied")
+}
+
+// notReady tells a PostgreSQL that is still starting, or cannot be reached yet,
+// from one that answered with a problem waiting does not solve.
+func notReady(err error) bool {
+	var pg *pgconn.PgError
+	if errors.As(err, &pg) {
+		return pg.Code == "57P03" // cannot_connect_now
+	}
+	return err != nil
+}
+
+// waitForDatabase gives PostgreSQL time to start, as after a reboot of the
+// server. Any answer ends the wait: the steps that follow explain a refusal.
+func waitForDatabase(ctx context.Context, log *slog.Logger, ping func(context.Context) error, limit, pause time.Duration) error {
+	ctx, cancel := context.WithTimeout(ctx, limit)
+	defer cancel()
+	for waiting := false; ; waiting = true {
+		err := ping(ctx)
+		if !notReady(err) {
+			return nil
+		}
+		if !waiting {
+			log.Info("waiting for the database", "err", err)
+		}
+		select {
+		case <-ctx.Done():
+			return err
+		case <-time.After(pause):
+		}
+	}
 }
 
 func main() {
@@ -74,6 +107,11 @@ func main() {
 
 	switch cmd {
 	case "up":
+		if err := waitForDatabase(ctx, log, sqlDB.PingContext, time.Minute, time.Second); err != nil {
+			log.Error("the database does not answer, so Canopy did not start and nothing changed. "+
+				"Check that PostgreSQL is running and that DATABASE_URL has the right address", "err", err)
+			os.Exit(1)
+		}
 		if len(os.Args) > 2 && cfg.UpgradeWithoutCopy {
 			log.Warn("CANOPY_UPGRADE_WITHOUT_COPY is set, so the database is not copied before an upgrade")
 		} else if len(os.Args) > 2 {
